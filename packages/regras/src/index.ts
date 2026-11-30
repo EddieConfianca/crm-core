@@ -1,0 +1,7 @@
+/**
+ * Motor de regras de triagem.
+ *
+ * Funções puras, sem I/O: nada de rede, banco, relógio ou variáveis de ambiente.
+ * Parâmetros que mudam com o tempo (salário mínimo, limites) chegam por argumento.
+ */
+export const VERSAO_REGRAS = '0.0.0'
