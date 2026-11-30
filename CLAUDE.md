@@ -1,0 +1,63 @@
+# CRM Core — instruções para o Claude Code
+
+CRM multi-tenant para pequenos negócios, vendido como SaaS. A primeira conta (conta mestre,
+plano `interno`) é o escritório ColaresJur, que usa também os módulos de Atendimento (bot de
+triagem no WhatsApp) e Assinatura. O objetivo de longo prazo é virar o hub de operações
+advocatícias.
+
+## Documentação (ler antes de mudar algo na área)
+
+- `docs/core/` — tese de produto, feature list, schema Drizzle, policies RLS, migrations e seed, endpoints da API.
+- `docs/alinhamento.md` — ajustes do core e módulos para a automação (fonte de verdade quando conflitar com `docs/core/`).
+- `docs/roteiros.md` — roteiros de triagem do escritório e pontos ainda abertos.
+
+## Stack
+
+Next.js 15 + TypeScript, shadcn/ui + Tailwind, TanStack Query + Zustand, React Hook Form + Zod,
+Supabase (auto-hospedado) com Postgres + RLS, Drizzle + Supabase CLI, Vitest.
+Hospedagem: servidor Oracle com Docker (NÃO usar Vercel). pnpm workspaces.
+
+## Estrutura
+
+```
+apps/web/                 Next.js (UI + API em /api/v1)
+packages/db/              schema Drizzle, migrations, seed, testes de RLS
+  schema/                 core
+  schema/modulos/         atendimento.ts, assinatura.ts, plataforma.ts
+packages/regras/          motor de regras de triagem (TypeScript puro, sem I/O)
+supabase/migrations/      funções, policies, triggers (SQL)
+docs/
+```
+
+## Regras que não se quebram
+
+1. **Multi-tenant sempre.** Toda tabela nova tem `conta_id`, RLS habilitada e policies. Rodar `pnpm db:test` antes de concluir qualquer tarefa que toque o banco.
+2. **Schema no Drizzle, lógica no SQL do Supabase CLI.** Nunca editar migration já aplicada.
+3. **Core não conhece o bot.** Código de Atendimento e Assinatura fica em `schema/modulos/` e em rotas próprias; o core só é chamado pela API.
+4. **Rotas de integração rodam com service_role:** filtrar `conta_id` explicitamente, sempre a partir da chave de API. Nunca confiar em `conta_id` vindo do corpo da requisição.
+5. **Regras jurídicas são código puro em `packages/regras`,** com teste para cada caso dos roteiros. A IA do bot nunca decide desfecho; só extrai dados.
+6. **Dados sensíveis** (CPF, saúde) só cifrados (pgcrypto), na tabela `dado_sensivel`. Nunca em log, nunca em campo personalizado, nunca em seed com dado real.
+7. **Tabelas de evidência são somente inserção** (`evento_assinatura`, `evidencia_final`, `documento_assinavel`). Não criar rotas de UPDATE/DELETE para elas.
+8. **Auditoria:** toda alteração de dado gera `registro_auditoria`. Ações do bot usam o usuário de sistema "Bot".
+9. **Erros da API** no formato único da doc (`{ error: { code, message, details } }`).
+10. Nomes: tabelas no singular em snake_case; TypeScript em camelCase; textos de UI em português.
+
+## Comandos
+
+```
+pnpm install
+supabase start            # Supabase local
+pnpm db:generate          # gera migration do schema
+supabase db reset         # recria banco local (schema + funções + policies + seed)
+pnpm db:seed
+pnpm db:test              # testes de RLS e papéis
+pnpm --filter @crmcore/regras test
+pnpm --filter web dev
+```
+
+## Como trabalhar
+
+- Uma tarefa por sessão. Começar em modo de planejamento, mostrar o plano, esperar aprovação.
+- Escrever os testes antes do código em `packages/regras` e nas policies.
+- Mudanças pequenas, um commit por passo, mensagem em português.
+- Se a documentação estiver ambígua ou em conflito, perguntar em vez de adivinhar.
