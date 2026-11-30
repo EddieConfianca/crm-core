@@ -1,0 +1,94 @@
+// Módulo Assinatura — assinatura própria por link no WhatsApp, com evidências.
+// Regras: documento é congelado (hash); eventos só recebem INSERT (cadeia de hash);
+// evidência final é imutável. Bloqueios de UPDATE/DELETE estão no SQL de policies.
+
+import {
+  pgTable, pgEnum, uuid, text, jsonb, timestamp, integer, bigserial, primaryKey, uniqueIndex, index,
+} from 'drizzle-orm/pg-core'
+import { conta } from '../conta'
+import { contato } from '../contato'
+import { negocio } from '../negocio'
+import { usuario } from '../usuario'
+
+export const tipoDocumentoEnum = pgEnum('tipo_documento', ['contrato', 'procuracao', 'declaracao'])
+
+export const statusEnvelopeEnum = pgEnum('status_envelope', [
+  'enviado', 'aberto', 'assinado', 'expirado', 'cancelado',
+])
+
+export const tipoEventoAssinaturaEnum = pgEnum('tipo_evento_assinatura', [
+  'enviado', 'aberto', 'codigo_enviado', 'codigo_validado', 'codigo_invalido', 'aceite', 'concluido', 'expirado',
+])
+
+export const documentoAssinavel = pgTable('documento_assinavel', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  contaId: uuid('conta_id').notNull().references(() => conta.id, { onDelete: 'cascade' }),
+  negocioId: uuid('negocio_id').notNull().references(() => negocio.id, { onDelete: 'restrict' }),
+  contatoId: uuid('contato_id').notNull().references(() => contato.id, { onDelete: 'restrict' }),
+  tipo: tipoDocumentoEnum('tipo').notNull(),
+  versaoModelo: text('versao_modelo').notNull(),
+  caminhoPdf: text('caminho_pdf').notNull(),      // armazenamento de objetos, bucket com retenção
+  sha256: text('sha256').notNull(),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  criadoPor: uuid('criado_por').references(() => usuario.id),
+})
+
+export const envelope = pgTable('envelope', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  contaId: uuid('conta_id').notNull().references(() => conta.id, { onDelete: 'cascade' }),
+  negocioId: uuid('negocio_id').notNull().references(() => negocio.id, { onDelete: 'restrict' }),
+  contatoId: uuid('contato_id').notNull().references(() => contato.id, { onDelete: 'restrict' }),
+  nomeSignatario: text('nome_signatario').notNull(),
+  cpfSignatarioCifrado: text('cpf_signatario_cifrado'), // pgcrypto
+  numeroWhatsapp: text('numero_whatsapp').notNull(),     // mesmo número da triagem
+  tokenHash: text('token_hash').notNull(),               // só o hash do token do link
+  codigoHash: text('codigo_hash'),                       // código de 6 dígitos, só o hash
+  codigoExpiraEm: timestamp('codigo_expira_em', { withTimezone: true }),
+  tentativasCodigo: integer('tentativas_codigo').notNull().default(0),
+  status: statusEnvelopeEnum('status').notNull().default('enviado'),
+  expiraEm: timestamp('expira_em', { withTimezone: true }).notNull(), // 7 dias
+  assinadoEm: timestamp('assinado_em', { withTimezone: true }),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  criadoPor: uuid('criado_por').references(() => usuario.id),
+}, (t) => ({
+  unicoToken: uniqueIndex('unico_envelope_token').on(t.tokenHash),
+}))
+
+export const envelopeDocumento = pgTable('envelope_documento', {
+  envelopeId: uuid('envelope_id').notNull().references(() => envelope.id, { onDelete: 'restrict' }),
+  documentoId: uuid('documento_id').notNull().references(() => documentoAssinavel.id, { onDelete: 'restrict' }),
+  contaId: uuid('conta_id').notNull().references(() => conta.id, { onDelete: 'cascade' }),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.envelopeId, t.documentoId] }),
+}))
+
+// Append-only. hash = sha256(hashAnterior + tipo + ocorridoEm + ip + userAgent + dados).
+export const eventoAssinatura = pgTable('evento_assinatura', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  sequencia: bigserial('sequencia', { mode: 'number' }).notNull(),
+  contaId: uuid('conta_id').notNull().references(() => conta.id, { onDelete: 'cascade' }),
+  envelopeId: uuid('envelope_id').notNull().references(() => envelope.id, { onDelete: 'restrict' }),
+  tipo: tipoEventoAssinaturaEnum('tipo').notNull(),
+  ocorridoEm: timestamp('ocorrido_em', { withTimezone: true }).notNull().defaultNow(), // relógio do servidor
+  ip: text('ip'),
+  userAgent: text('user_agent'),
+  dados: jsonb('dados').$type<Record<string, unknown>>().notNull().default({}),
+  hashAnterior: text('hash_anterior'),
+  hash: text('hash').notNull(),
+}, (t) => ({
+  idxEnvelope: index('idx_evento_assinatura_envelope').on(t.envelopeId, t.sequencia),
+}))
+
+export const evidenciaFinal = pgTable('evidencia_final', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  contaId: uuid('conta_id').notNull().references(() => conta.id, { onDelete: 'cascade' }),
+  envelopeId: uuid('envelope_id').notNull().unique().references(() => envelope.id, { onDelete: 'restrict' }),
+  caminhoPdfAssinado: text('caminho_pdf_assinado').notNull(), // original + página de evidências
+  sha256Final: text('sha256_final').notNull(),
+  manifesto: jsonb('manifesto').notNull(),            // resumo dos eventos
+  carimboTempoTipo: text('carimbo_tempo_tipo'),       // 'rfc3161' | 'opentimestamps'
+  carimboTempo: text('carimbo_tempo'),                // token/prova em base64
+  enviadoClienteEm: timestamp('enviado_cliente_em', { withTimezone: true }),
+  guardarAte: timestamp('guardar_ate', { withTimezone: true }).notNull(), // fim do contrato + 5 anos
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+})
