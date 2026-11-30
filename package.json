@@ -6,6 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "supabase": "supabase",
     "dev": "pnpm --filter web dev",
     "build": "pnpm -r build",
     "lint": "eslint .",
