@@ -1,0 +1,30 @@
+{
+  "name": "crm-core",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test:regras": "pnpm --filter @crmcore/regras test",
+    "db:reset": "supabase db reset",
+    "db:generate": "pnpm --filter @crmcore/db generate",
+    "db:migrate": "pnpm --filter @crmcore/db migrate",
+    "db:seed": "pnpm --filter @crmcore/db seed",
+    "db:seed:test": "pnpm --filter @crmcore/db seed:test",
+    "db:test": "vitest run packages/db/tests",
+    "db:studio": "pnpm --filter @crmcore/db studio"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "supabase": "^3.4.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
