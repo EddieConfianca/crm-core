@@ -6,13 +6,17 @@ Roteiros de triagem do WhatsApp definidos pelo escritório, guardados como base 
 
 ## Como usar
 
-Cada fluxo termina num de três desfechos. Os códigos (M1, B1, A1) identificam cada passo para a configuração do bot.
+Cada fluxo termina num destes desfechos. Os códigos (M1, B1, A1) identificam cada passo para a configuração do bot.
 
 | Desfecho | O que o bot faz |
 | --- | --- |
 | **Marcar reunião** | Oferece horários com o advogado e registra o lead no CRM como qualificado |
 | **Desqualificado** | Encerra com mensagem educada e registra o motivo no CRM |
+| **Orientar empresa** | Explica que o benefício é pago pela empresa, orienta voltar se a empresa não pagar e encerra |
+| **Encaminhar a humano** | O bot não decide; a conversa passa para uma pessoa do escritório |
 | **Coletar documentos** | Pede os arquivos e salva na pasta do cliente |
+
+Além do desfecho, o motor de regras (`packages/regras`) devolve uma lista de **tags** que o CRM aplica no lead, e às vezes um **retorno em dias** para agendar.
 
 O fluxo começa pela leitura da primeira mensagem: o bot identifica o assunto (maternidade, BPC/autismo, aposentadoria) e abre o roteiro correspondente.
 
@@ -26,46 +30,73 @@ O fluxo começa pela leitura da primeira mensagem: o bot identifica o assunto (m
 **Ramo gestante**
 
 1. **M2.** Qual a data prevista do parto?
-2. **M3.** Você já trabalhou de carteira assinada?
+   - Informou → M3
+   - Não informou → perguntar de novo; se não souber → M2a
+2. **M2a.** Com quantos meses de gestação você está hoje?
+   - Bot estima a data do parto = hoje + (9 − meses) meses, segue para M3 e marca a tag `reabordar_data_estimada` (confirmar a data depois)
+3. **M3.** Você já trabalhou de carteira assinada?
    - Sim → M4
    - Não → **marcar reunião** (pode ter direito pagando uma guia no INSS)
-3. **M4.** Qual a data da última demissão? → análise do período de graça (PG), com a data prevista do parto
+4. **M4.** Qual a data da última demissão?
+   - Informou a data → análise do período de graça (PG), com a data prevista (ou estimada) do parto
+   - Ainda trabalha de carteira (não foi demitida) → **orientar empresa**
+   - Não informou → **encaminhar a humano**
 
 **Ramo filho já nascido**
 
 1. **M5.** Seu filho(a) tem até 5 anos?
-   - Sim → M6
-2. **M6.** Na época em que estava grávida, você trabalhava de carteira assinada?
+   - Sim → M5a
+   - Não → **desqualificado**
+2. **M5a.** Qual a data de nascimento do seu filho(a)? (fato gerador da PG)
+3. **M6.** Você já trabalhou de carteira assinada? (Quem foi demitida antes de engravidar pode estar no período de graça no parto: Decreto 3.048, art. 97, parágrafo único.)
    - Sim → M7
-3. **M7.** Qual a data da demissão?
-   - Informou a data → análise do período de graça (PG)
-   - Não informou, foi avulso ou ainda não foi demitida → **desqualificado**
+   - Não → M6a
+4. **M6a.** Na gravidez, você era MEI, autônoma ou trabalhadora rural?
+   - Registra a resposta (MEI, autônoma, rural ou nenhuma) → **marcar reunião**
+   - Se "nenhuma", marca a tag `m6a_nenhuma` para o advogado revisar
+5. **M7.** Qual a data da última demissão?
+   - Informou a data → análise do período de graça (PG), com a data de nascimento
+   - Não informou, trabalho sem registro ou ainda não foi demitida → **desqualificado**. A mensagem diz "trabalho sem registro", não "avulso"; para quem não foi demitida, explica que o benefício é pago pela empresa, sem dizer "você não tem direito"
 
-**PG — Análise do período de graça.** Compara a data do nascimento (fato gerador) com a data da última demissão de carteira assinada.
+**PG — Análise do período de graça.** Compara o fato gerador (data do nascimento ou data prevista do parto) com a data da última demissão de carteira assinada. A qualidade de segurada só se perde no **16º dia do 2º mês após o fim do prazo** (Lei 8.213, art. 15, § 4º); o motor calcula essa data real.
 
-| Fato gerador em até… após a demissão | Pergunta extra | Resultado |
+| Prazo após a demissão | Pergunta extra | Resultado |
 | --- | --- | --- |
 | 12 meses | — | **Marcar reunião** |
-| 24 meses | Recebeu seguro-desemprego dessa demissão? | Sim → **marcar reunião**. Não → perguntar tempo total de carteira: 10 anos ou mais → **marcar reunião** |
-| 36 meses | Recebeu seguro-desemprego? E quantos anos de carteira tem? | Seguro-desemprego **e** 10 anos ou mais → **marcar reunião** |
+| 24 meses | Recebeu seguro-desemprego dessa demissão? | Sim → **marcar reunião**. Não → perguntar tempo total de carteira: 10 anos ou mais → **marcar reunião**; menos → **desqualificado** |
+| 36 meses | Recebeu seguro-desemprego? E quantos anos de carteira tem? | Seguro-desemprego **e** 10 anos ou mais → **marcar reunião**; senão → **desqualificado** |
+| Além de 36 meses | — | **Desqualificado** |
+
+- O bot só faz as perguntas extras quando a resposta muda o desfecho.
+- "10 anos de carteira" é a pergunta do bot para as 120 contribuições da lei; o advogado confirma no CNIS.
+- Demissão no mesmo dia do fato gerador ou depois → **encaminhar a humano**, com a tag `demissao_apos_fato_gerador`.
 
 [conteúdo incorporado: salário-maternidade · 2 ramos e análise do período de graça]
 
-Os dois ramos terminam na mesma análise PG; só a falta de carteira na gestação (M3) leva direto à reunião.
+Os dois ramos terminam na mesma análise PG; só a falta de carteira (M3 e M6a) leva direto à reunião.
 
 ## Fluxo 2 — BPC/LOAS criança autista
 
 **B0. Leitura da mensagem.** Se o assunto for auxílio para criança autista ou no espectro autista, segue o formulário.
 
-1. **B1.** Quantas pessoas moram na sua casa?
-2. **B2.** Quanto entra de dinheiro na sua casa por mês?
-   - Bot calcula a renda por pessoa = B2 ÷ B1
-   - Acima de R$ 405 → **desqualificado**
-   - Igual ou abaixo de R$ 405 → B3
-3. **B3.** Recebe Bolsa Família? (sim ou não, segue para B4)
-4. **B4.** A criança já tem diagnóstico ou laudo médico de autismo?
+1. **B1.** Quem mora com a criança? (pergunta guiada, com opções)
+   - Contam, além da criança, se morarem na mesma casa: cônjuge; pai e mãe (padrasto ou madrasta só na falta de um deles, no máximo 2 nessa posição); irmãos solteiros; filhos e enteados solteiros; menores tutelados (Lei 8.742, art. 20, § 1º; Decreto 6.214, art. 4º)
+   - Outras pessoas (avó, tio, irmão casado) não entram na conta
+2. **B2.** Quanto entra de dinheiro na sua casa por mês? (com o Bolsa Família)
+   - Informou → B3
+   - Não sabe → B2a
+3. **B2a.** Perguntar por partes: quem trabalha e quanto ganha; alguém recebe benefício ou pensão, e quanto
+   - Estimou → bot soma as partes e usa como renda do B2 → B3
+   - Não conseguiu estimar → B3 e depois **encaminhar a humano**, com a tag `renda_desconhecida`
+4. **B3.** Recebe Bolsa Família? (perguntado antes do desfecho de renda; se sim, marca a tag `bpc_bolsa_familia`)
+   - Bot calcula a renda por pessoa = renda ÷ pessoas do B1
+   - Acima de 1/4 do salário mínimo (R$ 405,25 em 2026) → **desqualificado**
+   - Igual ou abaixo → B4
+5. **B4.** A criança já tem diagnóstico ou laudo médico de autismo?
    - Sim → **marcar reunião**
-   - Não → **desqualificado**
+   - Não → **desqualificado**, orientando buscar a avaliação, com retorno agendado em 60 dias
+
+O salário mínimo é parâmetro da configuração, atualizado todo janeiro.
 
 ## Fluxo 3 — Análise preliminar de aposentadoria
 
@@ -73,22 +104,25 @@ Os dois ramos terminam na mesma análise PG; só a falta de carteira na gestaç�
 
 ## Pontos para validar antes de pôr no ar
 
-Os roteiros acima ficam como o escritório definiu. Abaixo, lacunas que o bot precisa resolver e sugestões para decisão do advogado responsável.
+Lacunas levantadas na primeira versão dos roteiros e as decisões do advogado responsável em 01/12. Os fluxos acima já incorporam as decisões.
 
-| # | Passo | Ponto | Sugestão |
-| --- | --- | --- | --- |
-| 1 | M3 | Gestante que ainda trabalha de carteira não tem caminho; o benefício dela é pago pela empresa | Perguntar “Está trabalhando de carteira agora?”; se sim, mensagem orientativa e encerrar |
-| 2 | M4 | O roteiro não diz o que fazer após a data de demissão | Considerei que segue para a análise PG com a data prevista do parto: confirmar |
-| 3 | M6 | “Trabalhava de carteira na época da gravidez” exclui quem foi demitida pouco antes de engravidar e ainda estava no período de graça no parto | Usar a mesma pergunta do ramo gestante: “Já trabalhou de carteira? Data da última demissão?” |
-| 4 | M6 = não | Sem desfecho definido (MEI, contribuinte individual, trabalhadora rural) | Mesmo tratamento do M3 = não: marcar reunião |
-| 5 | M5 = não | Sem desfecho definido para filho com mais de 5 anos | Desqualificado: confirmar |
-| 6 | M7 | “Avulso” pode ser lido como bico, mas a trabalhadora avulsa da lei (porto, sindicato) é segurada do INSS | Trocar por “trabalho sem registro” no texto do bot |
-| 7 | M7 | “Ainda não foi demitida” não significa falta de direito: o benefício é pago pela empresa | Mensagem de encerramento explica isso, sem dizer “você não tem direito” |
-| 8 | PG | A qualidade de segurado só se perde no 16º dia do 2º mês após o fim do prazo ([Jornal Contábil](https://jornalcontabil.com.br/noticia/inss-qualidade-de-segurado-periodo-de-graca-e-carencia-tudo-para-nao-ter-seu-beneficio-negado/amp/)), o que acrescenta cerca de 1 mês e 15 dias a cada faixa ([IEPREV](https://www.ieprev.com.br/blog/qualidade-de-segurado-e-periodo-de-graca-no-inss-guia-pratico-atualizado)) | Calcular com a data real de perda, ou mandar para reunião todo caso até 2 meses além da faixa |
-| 9 | PG | “10 anos de carteira”: a lei fala em mais de 120 contribuições sem perda da qualidade de segurado ([Previdenciarista](https://previdenciarista.com/blog/periodos-de-graca-entenda-como-manter-qualidade-de-segurado-com-o-inss/)) | O bot pergunta “10 anos ou mais” e o advogado confirma no CNIS |
-| 10 | PG | Sem desfecho para quem passou de 36 meses ou respondeu “não” nas faixas de 24 e 36 meses | Desqualificado: confirmar |
-| 11 | B2/B3 | Desde o Decreto 12.534/2025, o Bolsa Família entra no cálculo da renda do BPC no INSS ([Migalhas](https://www.migalhas.com.br/depeso/460160/o-beneficio-de-prestacao-continuada-e-o-decreto-12-534-25)); há juízes afastando o decreto e excluindo o valor ([TRF3](https://web.trf3.jus.br/noticias-sjsp/Noticiar/ExibirNoticia/1891-bolsa-familia-nao-deve-integrar-calculo-da-renda-familiar)) | Perguntar a renda sem o Bolsa Família e o valor do Bolsa Família em separado. Se só passar do limite por causa dele, marcar reunião (tese judicial) |
-| 12 | B1 | “Quantas pessoas moram na casa” pode incluir quem não entra na conta. A família do BPC é requerente, cônjuge, pais (ou padrasto/madrasta), irmãos e filhos solteiros e menores tutelados sob o mesmo teto ([Decreto 6.214, art. 4º](https://www.legjur.com/legislacao/art/dec_00062142007-4)) | Pergunta guiada: “Quem mora com a criança?”, com opções |
-| 13 | B2 | R$ 405 vale para 2026 (1/4 de R$ 1.621 = R$ 405,25) | Guardar o limite como parâmetro e atualizar todo janeiro |
-| 14 | B4 | Sem laudo, o lead é descartado, mas pode virar cliente depois | Encerrar orientando a buscar a avaliação e agendar retorno em 60 dias |
-| 15 | A1 | Pedir RG e CPF pelo WhatsApp exige aviso de privacidade (LGPD) | Mensagem de consentimento antes de pedir documentos. Nunca pedir a senha do gov.br; enviar um passo a passo para a própria cliente baixar o CNIS |
+| # | Passo | Ponto | Sugestão | Decisão (01/12) |
+| --- | --- | --- | --- | --- |
+| 1 | M3 | Gestante que ainda trabalha de carteira não tem caminho; o benefício dela é pago pela empresa | Perguntar “Está trabalhando de carteira agora?”; se sim, mensagem orientativa e encerrar | No M4, "ainda não foi demitida" → **orientar empresa** (pago pela empresa; voltar se a empresa não pagar) |
+| 2 | M4 | O roteiro não diz o que fazer após a data de demissão | Considerei que segue para a análise PG com a data prevista do parto: confirmar | Confirmado. M2 sem data: perguntar de novo; sem saber, M2a (meses de gestação), data estimada e tag `reabordar_data_estimada`. M4 sem data → humano |
+| 3 | M6 | “Trabalhava de carteira na época da gravidez” exclui quem foi demitida pouco antes de engravidar e ainda estava no período de graça no parto | Usar a mesma pergunta do ramo gestante: “Já trabalhou de carteira? Data da última demissão?” | Aceita (Decreto 3.048, art. 97, parágrafo único). PG com a data de nascimento |
+| 4 | M6 = não | Sem desfecho definido (MEI, contribuinte individual, trabalhadora rural) | Mesmo tratamento do M3 = não: marcar reunião | Nova pergunta M6a (MEI, autônoma ou rural), registra a resposta → reunião; "nenhuma" → tag `m6a_nenhuma` |
+| 5 | M5 = não | Sem desfecho definido para filho com mais de 5 anos | Desqualificado: confirmar | Desqualificado |
+| 6 | M7 | “Avulso” pode ser lido como bico, mas a trabalhadora avulsa da lei (porto, sindicato) é segurada do INSS | Trocar por “trabalho sem registro” no texto do bot | Desqualificado, motivo `trabalho_sem_registro` |
+| 7 | M7 | “Ainda não foi demitida” não significa falta de direito: o benefício é pago pela empresa | Mensagem de encerramento explica isso, sem dizer “você não tem direito” | Desqualificado, motivo `ainda_empregada` |
+| 8 | PG | A qualidade de segurado só se perde no 16º dia do 2º mês após o fim do prazo ([Jornal Contábil](https://jornalcontabil.com.br/noticia/inss-qualidade-de-segurado-periodo-de-graca-e-carencia-tudo-para-nao-ter-seu-beneficio-negado/amp/)), o que acrescenta cerca de 1 mês e 15 dias a cada faixa ([IEPREV](https://www.ieprev.com.br/blog/qualidade-de-segurado-e-periodo-de-graca-no-inss-guia-pratico-atualizado)) | Calcular com a data real de perda, ou mandar para reunião todo caso até 2 meses além da faixa | Calcular com a data real de perda |
+| 9 | PG | “10 anos de carteira”: a lei fala em mais de 120 contribuições sem perda da qualidade de segurado ([Previdenciarista](https://previdenciarista.com/blog/periodos-de-graca-entenda-como-manter-qualidade-de-segurado-com-o-inss/)) | O bot pergunta “10 anos ou mais” e o advogado confirma no CNIS | Aceita |
+| 10 | PG | Sem desfecho para quem passou de 36 meses ou respondeu “não” nas faixas de 24 e 36 meses | Desqualificado: confirmar | Desqualificado |
+| 11 | B2/B3 | Desde o Decreto 12.534/2025, o Bolsa Família entra no cálculo da renda do BPC no INSS ([Migalhas](https://www.migalhas.com.br/depeso/460160/o-beneficio-de-prestacao-continuada-e-o-decreto-12-534-25)); há juízes afastando o decreto e excluindo o valor ([TRF3](https://web.trf3.jus.br/noticias-sjsp/Noticiar/ExibirNoticia/1891-bolsa-familia-nao-deve-integrar-calculo-da-renda-familiar)) | Perguntar a renda sem o Bolsa Família e o valor do Bolsa Família em separado. Se só passar do limite por causa dele, marcar reunião (tese judicial) | Bolsa Família entra na renda. B3 vem antes do desfecho de renda e marca a tag `bpc_bolsa_familia` |
+| 12 | B1 | “Quantas pessoas moram na casa” pode incluir quem não entra na conta. A família do BPC é requerente, cônjuge, pais (ou padrasto/madrasta), irmãos e filhos solteiros e menores tutelados sob o mesmo teto ([Decreto 6.214, art. 4º](https://www.legjur.com/legislacao/art/dec_00062142007-4)) | Pergunta guiada: “Quem mora com a criança?”, com opções | Pergunta guiada. Padrasto/madrasta só na falta de um dos pais: no máximo 2 nessa posição (Lei 8.742, art. 20, § 1º) |
+| 13 | B2 | R$ 405 vale para 2026 (1/4 de R$ 1.621 = R$ 405,25) | Guardar o limite como parâmetro e atualizar todo janeiro | 1/4 exato do salário mínimo, que vem por parâmetro |
+| 14 | B4 | Sem laudo, o lead é descartado, mas pode virar cliente depois | Encerrar orientando a buscar a avaliação e agendar retorno em 60 dias | Desqualificado com retorno em 60 dias |
+| 15 | A1 | Pedir RG e CPF pelo WhatsApp exige aviso de privacidade (LGPD) | Mensagem de consentimento antes de pedir documentos. Nunca pedir a senha do gov.br; enviar um passo a passo para a própria cliente baixar o CNIS | Em aberto (fora do motor de regras) |
+| A | M5–M7 | A PG compara com a data do nascimento, mas nenhum passo a perguntava | Nova pergunta da data de nascimento | M5a, após M5 = sim |
+| B | PG | Demissão no dia do fato gerador ou depois: estava empregada no parto | — | Encaminhar a humano, tag `demissao_apos_fato_gerador` |
+| — | B2 | Quem não sabe a renda da casa não tinha caminho | — | B2a: perguntar por partes; sem estimativa → humano, tag `renda_desconhecida` |
