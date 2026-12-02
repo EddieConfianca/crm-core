@@ -31,6 +31,8 @@ export const negocio = pgTable(
     dataFechamentoPrevista: date('data_fechamento_prevista'),
     status: statusNegocioEnum('status').notNull().default('aberto'),
     observacoes: text('observacoes'),
+    // Preenchido em POST /negocios/:id/perder; limpo quando o negócio volta a aberto.
+    motivoPerda: text('motivo_perda'),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
     // Ajuste de docs/alinhamento.md: filtro responsavelId e ação atribuir_usuario.
