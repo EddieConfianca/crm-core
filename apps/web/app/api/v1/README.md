@@ -2,7 +2,8 @@ Rotas da API v1 (T6 em diante). Contrato em `docs/core/endpoints-api.md`.
 
 - Erros sempre no formato `{ error: { code, message, details } }` (`lib/api/erros.ts`).
 - Autenticação: `Authorization: Bearer <jwt>` ou cookie de sessão do Supabase. Cliente com a chave
-  anon, sempre sob RLS (`lib/api/supabase.ts`); nunca service_role aqui.
+  anon, sempre sob RLS (`lib/api/supabase.ts`); nunca service_role aqui. Exceção: `/integracoes/*`
+  (abaixo).
 - Listas paginadas: `?page=1&limit=50` (máx. 200), `?orderBy=&order=asc|desc`; resposta `{ data, meta }`.
 - Ids referenciados no corpo são conferidos sob RLS: id de outra conta responde 404.
 - Corpos são estritos: campo desconhecido (ex.: `contaId`) é 400.
@@ -23,3 +24,47 @@ Decisões de T6 fora do texto da doc:
   vira nota no negócio.
 - `POST /negocios/:id/mover` aceita `ordem`, mas ignora (negócio não tem posição na etapa).
 - Observação de `POST /atividades/:id/concluir` vai para o fim da descrição.
+
+## Integrações (T7): `/integracoes/atendimento/*`
+
+Chamadas pelo n8n. Contrato em `docs/alinhamento.md` ("Rotas de integração").
+
+- Autenticação por chave de API da conta: `Authorization: Bearer crm_<43 caracteres>`
+  (`lib/api/integracao.ts`). O banco guarda só `prefixo` (8 primeiros caracteres) e o sha256
+  (`lib/api/chave-api.ts`). Exige: chave não revogada, escopo `atendimento`, módulo `atendimento`
+  ativo em `conta_modulo` e `usuario_sistema_id` (o "Bot") ativo na mesma conta.
+  Chave desconhecida ou revogada: 401 com a mesma mensagem. Sem escopo, módulo ou Bot: 403.
+  `ultimo_uso_em` é gravado no máximo uma vez por minuto.
+- Cliente service_role (`lib/api/supabase-servico.ts`), só nestas rotas. `conta_id` vem sempre da
+  chave; corpos estritos (`contaId` no corpo é 400). Leituras filtram `conta_id` à mão.
+- Gravações pelas funções `integracao_atendimento_*` (`supabase/migrations/*_integracao_atendimento.sql`):
+  uma transação por requisição e autoria do Bot. A função põe o id do Bot em `request.jwt.claims`
+  só na transação; `auth.uid()` devolve o Bot e o trigger `auditar()` registra o autor.
+- Erros das funções: `CRM03` validação de campo (400), `CRM04` não encontrado (404), `CRM05`
+  conflito (409), além de `CRM01`/`CRM02` do core.
+
+| Método | Rota                       | Observações                                                                                                                                                                                                              |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/contato?numero=`         | `{ existe, contato: { id, nome }, conversa: { id, status } }`; com e sem o 9º dígito                                                                                                                                     |
+| POST   | `/conversas`               | `{ numero, instancia, nome?, roteiro, versaoRegras, etapaAtual, servicoId? }` → 201 com os ids. Negócio na 1ª etapa do pipeline padrão. Número já cadastrado: 409 com `details: [{ field: 'contatoId', message: <id> }]` |
+| POST   | `/conversas/:id/mensagens` | `{ autor, tipo?, conteudo?, midiaCaminho?, idExterno? }` → 201 `{ id, criada: true }`; mesmo `idExterno`: 200 `{ id, criada: false }`                                                                                    |
+| PATCH  | `/triagens/:id`            | `{ etapaAtual?, campos?, tentativasInvalidas? }`; `campos` é mesclado. Triagem concluída: 409                                                                                                                            |
+| POST   | `/triagens/:id/concluir`   | `{ desfecho: reuniao\|desqualificado\|humano, motivo?, campos?, etapaId?, resumo? }`                                                                                                                                     |
+| POST   | `/consentimentos`          | `{ conversaId, finalidade, versaoTexto, aceitoEm }` → 201 `{ id }`                                                                                                                                                       |
+
+Decisões de T7 fora do texto da doc:
+
+- Escopo da chave: `atendimento` (não `atendimento:escrever`).
+- `concluir`: `campos` é `{ nome_interno: valor }` dos campos personalizados de negócio, validado
+  pelo tipo (número, booleano, data `AAAA-MM-DD`, seleção dentro das opções). `etapaId` é a etapa
+  de destino (o fluxo do n8n escolhe); sem ela o negócio não se move. `resumo` vira nota.
+  Grava evento `triagem.concluida` e soma em `uso_diario`. Desfecho `humano` passa a conversa
+  para `humano`.
+- Chaves sensíveis (cpf, rg, cid, diagnóstico, laudo, doença, saúde) em `campos` são recusadas
+  (400): esses dados vão para `dado_sensivel`, cifrados.
+- Mensagem do cliente soma `mensagens_recebidas` em `uso_diario`. `mensagem` não é auditada (o
+  histórico já é o registro); `conversa`, `triagem`, `consentimento` e `valor_campo_personalizado`
+  passaram a ser.
+- Chave sem `usuario_sistema_id`: 403 (o Bot não é criado na hora; vem do seed da conta, T8).
+- Criação e revogação de chaves (tela/rota de admin) ficam para depois; `gerarChaveApi()` já existe.
+- `POST /atendimento/conversas/:id/assumir` (usuário logado) não faz parte de T7.
