@@ -51,12 +51,9 @@ describe('rendaPorPessoa — casos-limite', () => {
   })
 
   it('R$ 405,10 por pessoa fica dentro do limite exato de R$ 405,25', () => {
-    // TODO(ponto 13): o texto do roteiro diz "acima de R$ 405 → desqualificado".
-    // Decisão do PO: usar 1/4 exato do salário mínimo. Confirmar com o advogado responsável.
+    // Ponto 13 (decisão de 01/12): 1/4 exato do salário mínimo, não R$ 405 redondo.
     expect(rendaPorPessoa(40_510, 1, SM_2026).dentroDoLimite).toBe(true)
   })
-
-  it.todo('ponto 13: advogado confirma limite 1/4 exato (R$ 405,25) em vez de R$ 405 redondo')
 })
 
 describe('rendaPorPessoa — entradas inválidas', () => {
