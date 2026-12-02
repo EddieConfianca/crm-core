@@ -45,3 +45,8 @@ export function formatarMes({ ano, mes }: AnoMes): MesISO {
 export function formatarData({ ano, mes }: AnoMes, dia: number): DataISO {
   return `${ano}-${dois(mes)}-${dois(dia)}`
 }
+
+/** Último dia do mês (28 a 31). */
+export function ultimoDiaDoMes({ ano, mes }: AnoMes): number {
+  return new Date(Date.UTC(ano, mes, 0)).getUTCDate()
+}
