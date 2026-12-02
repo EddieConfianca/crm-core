@@ -1,0 +1,34 @@
+import type { CampoBpc, CampoMaternidade, RespostasMaternidade } from '@crmcore/regras'
+
+/**
+ * Código do passo em docs/roteiros.md para o campo que o motor pediu.
+ * Só rótulo: quem decide o campo é o motor. M3/M6 e M4/M7 dependem do ramo (M1).
+ */
+const PASSO_MATERNIDADE: Record<CampoMaternidade, (r: RespostasMaternidade) => string> = {
+  situacao: () => 'M1',
+  dataPrevistaParto: () => 'M2',
+  mesesGestacao: () => 'M2a',
+  jaTrabalhouCarteira: (r) => (r.situacao === 'gestante' ? 'M3' : 'M6'),
+  demissao: (r) => (r.situacao === 'gestante' ? 'M4' : 'M7'),
+  filhoAte5Anos: () => 'M5',
+  dataNascimento: () => 'M5a',
+  atividadeSemCarteira: () => 'M6a',
+  recebeuSeguroDesemprego: () => 'PG',
+  anosCarteira: () => 'PG',
+}
+
+const PASSO_BPC: Record<CampoBpc, string> = {
+  familia: 'B1',
+  rendaFamiliar: 'B2',
+  rendaPorPartes: 'B2a',
+  recebeBolsaFamilia: 'B3',
+  temLaudo: 'B4',
+}
+
+export function passoMaternidade(campo: CampoMaternidade, r: RespostasMaternidade): string {
+  return PASSO_MATERNIDADE[campo](r)
+}
+
+export function passoBpc(campo: CampoBpc): string {
+  return PASSO_BPC[campo]
+}
