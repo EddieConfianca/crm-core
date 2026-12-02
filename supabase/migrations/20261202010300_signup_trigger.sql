@@ -3,6 +3,9 @@
 -- + configuracao_captura.
 -- TODO: signup de convidado também cria conta nova; aceitação de convite fica na Edge Function.
 
+-- Remove acentos no slug ("Escritório" -> "escritorio").
+create extension if not exists unaccent with schema extensions;
+
 create or replace function on_auth_user_created()
 returns trigger
 language plpgsql
@@ -25,7 +28,7 @@ begin
   );
 
   -- Slug único a partir do nome. Sufixo numérico sobre a base (x, x-1, x-2...).
-  v_slug_base := trim(both '-' from lower(regexp_replace(v_nome_conta, '[^a-zA-Z0-9]+', '-', 'g')));
+  v_slug_base := trim(both '-' from lower(regexp_replace(extensions.unaccent(v_nome_conta), '[^a-zA-Z0-9]+', '-', 'g')));
   if v_slug_base = '' then
     v_slug_base := 'conta';
   end if;
