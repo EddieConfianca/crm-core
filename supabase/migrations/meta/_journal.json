@@ -15,6 +15,13 @@
       "when": 1796178401268,
       "tag": "20261202022641_modulos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796217082237,
+      "tag": "20261202131122_negocio_motivo_perda",
+      "breakpoints": true
     }
   ]
 }

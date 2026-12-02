@@ -1,0 +1,1 @@
+ALTER TABLE "negocio" ADD COLUMN "motivo_perda" text;

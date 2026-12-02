@@ -20,6 +20,7 @@
     "db:seed": "pnpm --filter @crmcore/db seed",
     "db:seed:test": "pnpm --filter @crmcore/db seed:test",
     "db:test": "vitest run packages/db/tests",
+    "test:api": "pnpm --filter web test",
     "db:studio": "pnpm --filter @crmcore/db studio"
   },
   "devDependencies": {

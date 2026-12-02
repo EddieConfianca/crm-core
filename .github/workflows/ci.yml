@@ -39,7 +39,7 @@ jobs:
       - run: pnpm --filter @crmcore/regras test
 
   db:
-    name: Testes do banco (pnpm db:test)
+    name: Testes do banco e da API
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +63,8 @@ jobs:
             | grep -E '^(DATABASE_URL|SUPABASE_URL|SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=' \
             | sed 's/"//g' >> "$GITHUB_ENV"
       - run: pnpm db:test
+      # Testes de integração da API (apps/web/tests) contra o mesmo Supabase local.
+      - run: pnpm test:api
       - name: Parar Supabase
         if: always()
         run: pnpm supabase stop --no-backup
