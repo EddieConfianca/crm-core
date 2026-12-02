@@ -1,0 +1,14 @@
+import { pgTable, uuid, text, timestamp, boolean } from 'drizzle-orm/pg-core'
+import { planoEnum } from './enums'
+
+export const conta = pgTable('conta', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  nome: text('nome').notNull(),
+  slug: text('slug').notNull().unique(),
+  plano: planoEnum('plano').notNull().default('free'),
+  fusoHorario: text('fuso_horario').notNull().default('America/Sao_Paulo'),
+  ativo: boolean('ativo').notNull().default(true),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  deletadoEm: timestamp('deletado_em', { withTimezone: true }),
+})
