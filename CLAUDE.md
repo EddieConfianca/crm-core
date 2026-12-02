@@ -50,6 +50,7 @@ supabase start            # Supabase local
 pnpm db:generate          # gera migration do schema
 supabase db reset         # recria banco local (schema + funções + policies + seed)
 pnpm db:seed
+COLARESJUR_DONO_EMAIL=... pnpm db:seed:colaresjur [--gerar-chave]   # conta mestre (idempotente)
 pnpm db:test              # testes de RLS e papéis
 pnpm --filter @crmcore/regras test
 pnpm --filter web dev

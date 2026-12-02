@@ -15,6 +15,7 @@
     "studio": "drizzle-kit studio",
     "seed": "tsx seed/index.ts",
     "seed:test": "tsx seed/test-rls.ts",
+    "seed:colaresjur": "tsx seed/colaresjur.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
