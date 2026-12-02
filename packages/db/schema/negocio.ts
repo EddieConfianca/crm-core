@@ -38,5 +38,10 @@ export const negocio = pgTable(
     criadoPor: uuid('criado_por').references(() => usuario.id),
     deletadoEm: timestamp('deletado_em', { withTimezone: true }),
   },
-  (table) => [index('idx_negocio_responsavel').on(table.contaId, table.responsavelId)],
+  (table) => [
+    index('idx_negocio_responsavel').on(table.contaId, table.responsavelId),
+    index('idx_negocio_conta_status').on(table.contaId, table.status),
+    index('idx_negocio_pipeline_etapa').on(table.pipelineId, table.etapaId),
+    index('idx_negocio_contato').on(table.contatoId),
+  ],
 )

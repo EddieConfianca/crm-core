@@ -25,5 +25,10 @@ export const contato = pgTable(
     criadoPor: uuid('criado_por').references(() => usuario.id),
     deletadoEm: timestamp('deletado_em', { withTimezone: true }),
   },
-  (table) => [index('idx_contato_responsavel').on(table.contaId, table.responsavelId)],
+  (table) => [
+    index('idx_contato_responsavel').on(table.contaId, table.responsavelId),
+    index('idx_contato_conta_nome').on(table.contaId, table.nome),
+    index('idx_contato_conta_email').on(table.contaId, table.email),
+    index('idx_contato_conta_deletado').on(table.contaId, table.deletadoEm),
+  ],
 )

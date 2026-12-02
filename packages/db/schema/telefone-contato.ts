@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, boolean, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { pgTable, uuid, text, boolean, timestamp, uniqueIndex, index } from 'drizzle-orm/pg-core'
 import { conta } from './conta'
 import { contato } from './contato'
 import { labelTelefoneEnum } from './enums'
@@ -24,5 +24,7 @@ export const telefoneContato = pgTable(
   },
   (table) => [
     uniqueIndex('unico_ddd_telefone').on(table.contaId, table.ddd, table.telefoneNormalizado),
+    index('idx_telefone_conta').on(table.contaId),
+    index('idx_telefone_contato').on(table.contatoId),
   ],
 )
