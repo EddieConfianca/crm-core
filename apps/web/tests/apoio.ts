@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import postgres from 'postgres'
+import { gerarChaveApi } from '@/lib/api/chave-api'
 
 // Supabase local (padrões do `supabase start`; no CI vêm de `supabase status`).
 // A chave anon de demonstração é pública.
 process.env.SUPABASE_URL ??= 'http://127.0.0.1:54321'
 process.env.SUPABASE_ANON_KEY ??=
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
+// Chave service_role de demonstração do Supabase local (pública), usada pelas rotas de integração.
+process.env.SUPABASE_SERVICE_ROLE_KEY ??=
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU'
 const DATABASE_URL =
   process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 
@@ -120,4 +124,49 @@ export async function eventosDe(negocioId: string) {
     select tipo, payload from evento where payload->>'negocioId' = ${negocioId}
     order by criado_em, tipo
   `
+}
+
+export interface Integracao {
+  chave: string
+  chaveId: string
+  botId: string
+  instancia: string
+}
+
+/**
+ * Prepara a conta de `u` para a integração do Atendimento: usuário de sistema "Bot",
+ * módulo atendimento ativo, canal de WhatsApp e chave de API (escopo `atendimento`).
+ */
+export async function integracaoDe(
+  u: Usuario,
+  opcoes: { escopos?: string[]; modulo?: boolean; bot?: boolean } = {},
+): Promise<Integracao> {
+  const s = randomUUID().slice(0, 8)
+  let botId: string | null = null
+  if (opcoes.bot !== false) {
+    botId = randomUUID()
+    await sql`
+      insert into usuario (id, conta_id, nome, email, papel)
+      values (${botId}, ${u.contaId}, 'Bot', ${`bot-${s}@sistema.local`}, 'membro')
+    `
+  }
+  if (opcoes.modulo !== false) {
+    await sql`
+      insert into conta_modulo (conta_id, modulo) values (${u.contaId}, 'atendimento')
+      on conflict (conta_id, modulo) do update set ativo = true
+    `
+  }
+  const instancia = `instancia-${s}`
+  await sql`
+    insert into canal_whatsapp (conta_id, instancia, numero, conector)
+    values (${u.contaId}, ${instancia}, '5596900000000', 'evolution_baileys')
+  `
+  const { chave, prefixo, hash } = gerarChaveApi()
+  const [c] = await sql<{ id: string }[]>`
+    insert into chave_api (conta_id, nome, prefixo, hash, escopos, usuario_sistema_id, criado_por)
+    values (${u.contaId}, 'n8n teste', ${prefixo}, ${hash}, ${opcoes.escopos ?? ['atendimento']},
+      ${botId}, ${u.id})
+    returning id
+  `
+  return { chave, chaveId: c!.id, botId: botId ?? '', instancia }
 }

@@ -159,6 +159,11 @@ const TRIGGERS_IMUTAVEIS = [
 export async function removerFixture(sql: Sql, f: Fixture): Promise<void> {
   // Tudo numa transação: os triggers só ficam desligados para esta limpeza.
   await sql.begin(async (tx) => {
+    // Trava `conta` antes do DDL: o `delete from conta` de outra suíte em paralelo pega
+    // `conta` primeiro e depois as tabelas em cascata; o `alter table` pegava as tabelas
+    // imutáveis primeiro. Ordem invertida = deadlock esporádico. Com `conta` antes, as
+    // limpezas esperam umas às outras.
+    await tx`lock table conta in share row exclusive mode`
     for (const [tabela, trigger] of TRIGGERS_IMUTAVEIS) {
       await tx`alter table ${tx(tabela)} disable trigger ${tx(trigger)}`
     }

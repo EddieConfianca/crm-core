@@ -61,6 +61,16 @@ export function erroDoBanco(e: PostgrestError): ApiError {
       return new ApiError('VALIDACAO', 'Referência inválida.', [
         { field: e.details ?? undefined, message: 'Não pertence a esta conta.' },
       ])
+    // CRM03–CRM05: funções de integração (supabase/migrations/*_integracao_atendimento.sql).
+    // A mensagem é escrita na função, em português, sem dados da requisição.
+    case 'CRM03':
+      return new ApiError('VALIDACAO', e.message, [
+        { field: e.details || undefined, message: e.message },
+      ])
+    case 'CRM04':
+      return new ApiError('NAO_ENCONTRADO', e.message)
+    case 'CRM05':
+      return new ApiError('CONFLITO', e.message)
     case '23503':
       // FK: na prática, apagar algo ainda referenciado (referências da requisição são
       // conferidas antes de gravar).
