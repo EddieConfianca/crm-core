@@ -26,7 +26,7 @@ jobs:
       - run: pnpm typecheck
 
   regras:
-    name: Testes de packages/regras
+    name: Testes de packages/regras e da demo da triagem
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +37,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @crmcore/regras test
+      - run: pnpm --filter @crmcore/demo-triagem test
+      - run: pnpm --filter @crmcore/demo-triagem build
 
   db:
     name: Testes do banco e da API
