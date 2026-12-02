@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import postgres from 'postgres'
 
 // Conexão como postgres (fora da RLS) para montar fixtures e conferir resultados.
@@ -147,12 +147,58 @@ export async function criarFixture(sql: Sql): Promise<Fixture> {
   }
 }
 
+// Triggers que bloqueiam UPDATE/DELETE (evidências, documento congelado, roteiro publicado).
+// Conta com essas linhas não é apagada (guarda de 5 anos): só a limpeza de teste os desliga.
+const TRIGGERS_IMUTAVEIS = [
+  ['evento_assinatura', 'trg_evento_assinatura_imutavel'],
+  ['evidencia_final', 'trg_evidencia_final_imutavel'],
+  ['documento_assinavel', 'trg_documento_assinavel_imutavel'],
+  ['roteiro_versao', 'trg_roteiro_publicado_imutavel'],
+] as const
+
 export async function removerFixture(sql: Sql, f: Fixture): Promise<void> {
-  await sql`delete from conta where id in (${f.contaA}, ${f.contaB})`
+  // Tudo numa transação: os triggers só ficam desligados para esta limpeza.
+  await sql.begin(async (tx) => {
+    for (const [tabela, trigger] of TRIGGERS_IMUTAVEIS) {
+      await tx`alter table ${tx(tabela)} disable trigger ${tx(trigger)}`
+    }
+    await tx`delete from conta where id in (${f.contaA}, ${f.contaB})`
+    for (const [tabela, trigger] of TRIGGERS_IMUTAVEIS) {
+      await tx`alter table ${tx(tabela)} enable trigger ${tx(trigger)}`
+    }
+  })
   await sql`delete from auth.users where id in (${f.donoA}, ${f.adminA}, ${f.membroA}, ${f.donoB})`
 }
 
 type Linha = Record<string, unknown>
+
+/** Dia aleatório (uso_diario é único por conta + dia). */
+function diaUnico(): string {
+  return new Date(Date.UTC(2000, 0, 1) + randomInt(0, 1_000_000) * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+}
+
+export const TABELAS_UNICAS = ['configuracao_captura', 'config_ia', 'conta_modulo'] as const
+export type TabelaUnica = (typeof TABELAS_UNICAS)[number]
+export const eTabelaUnica = (t: string): t is TabelaUnica =>
+  (TABELAS_UNICAS as readonly string[]).includes(t)
+
+/**
+ * Tabelas com uma linha por conta (configuracao_captura, config_ia, conta_modulo): devolve a existente
+ * ou cria uma, para os testes de select/update/delete.
+ */
+export async function linhaUnica(
+  sql: Sql,
+  f: Fixture,
+  tabela: TabelaUnica,
+  conta: 'A' | 'B',
+): Promise<string> {
+  const contaId = conta === 'A' ? f.contaA : f.contaB
+  const [l] = await sql<{ id: string }[]>`select id from ${sql(tabela)} where conta_id = ${contaId}`
+  if (l) return l.id
+  return inserir(sql, tabela, await novaLinha(sql, f, tabela, conta))
+}
 
 /**
  * Linha mínima válida de cada tabela de conta, já ligada às entidades da conta indicada.
@@ -191,6 +237,29 @@ export async function novaLinha(
     `
     return novo!.id
   }
+  const negocioDaConta = async () => {
+    const [n] = await sql<{ id: string; contato_id: string }[]>`
+      select id, contato_id from negocio where conta_id = ${contaId} order by criado_em limit 1
+    `
+    if (n) return n
+    const [novo] = await sql<{ id: string; contato_id: string }[]>`
+      insert into negocio (conta_id, contato_id, pipeline_id, etapa_id)
+      values (${contaId}, ${await contatoDaConta()}, ${pipelineId}, ${etapaId})
+      returning id, contato_id
+    `
+    return novo!
+  }
+  const conversaDaConta = async () => {
+    const [c] = await sql<{ id: string }[]>`
+      select id from conversa where conta_id = ${contaId} order by criado_em limit 1
+    `
+    if (c) return c.id
+    return inserir(sql, 'conversa', await novaLinha(sql, f, 'conversa', conta))
+  }
+  const envelopeNovo = async () =>
+    inserir(sql, 'envelope', await novaLinha(sql, f, 'envelope', conta))
+  const documentoNovo = async () =>
+    inserir(sql, 'documento_assinavel', await novaLinha(sql, f, 'documento_assinavel', conta))
   const automacaoDaConta = async () => {
     const [a] = await sql<
       { id: string }[]
@@ -286,6 +355,117 @@ export async function novaLinha(
         hash: `hash-${u}`,
         escopos: ['atendimento:escrever'],
       }
+    // Módulo Atendimento
+    case 'conversa':
+      return {
+        conta_id: contaId,
+        contato_id: await contatoDaConta(),
+        numero_whatsapp: `55${u.replace(/\D/g, '').slice(0, 11)}`,
+        instancia: 'teste',
+      }
+    case 'mensagem':
+      return {
+        conta_id: contaId,
+        conversa_id: await conversaDaConta(),
+        autor: 'cliente',
+        conteudo: 'Olá',
+        id_externo: u,
+      }
+    case 'triagem':
+      return {
+        conta_id: contaId,
+        conversa_id: await conversaDaConta(),
+        contato_id: await contatoDaConta(),
+        roteiro: 'salario_maternidade',
+        versao_regras: '2026-12-01',
+        etapa_atual: 'M1',
+      }
+    case 'dado_sensivel':
+      // Valor fictício: nunca dado real em teste (CLAUDE.md, regra 6).
+      return {
+        conta_id: contaId,
+        contato_id: await contatoDaConta(),
+        tipo: 'cpf',
+        valor_cifrado: `cifrado-${u}`,
+      }
+    case 'consentimento':
+      return {
+        conta_id: contaId,
+        contato_id: await contatoDaConta(),
+        finalidade: 'triagem_e_contato',
+        versao_texto: 'v1',
+        aceito_em: new Date(),
+      }
+    // Módulo Assinatura
+    case 'documento_assinavel': {
+      const n = await negocioDaConta()
+      return {
+        conta_id: contaId,
+        negocio_id: n.id,
+        contato_id: n.contato_id,
+        tipo: 'contrato',
+        versao_modelo: 'v1',
+        caminho_pdf: `documentos/${u}.pdf`,
+        sha256: `sha-${u}`,
+      }
+    }
+    case 'envelope': {
+      const n = await negocioDaConta()
+      return {
+        conta_id: contaId,
+        negocio_id: n.id,
+        contato_id: n.contato_id,
+        nome_signatario: 'Signatário Teste',
+        numero_whatsapp: '5596991234567',
+        token_hash: `token-${u}`,
+        expira_em: new Date(Date.now() + 7 * 86_400_000),
+      }
+    }
+    case 'envelope_documento':
+      return {
+        conta_id: contaId,
+        envelope_id: await envelopeNovo(),
+        documento_id: await documentoNovo(),
+      }
+    case 'evento_assinatura':
+      return {
+        conta_id: contaId,
+        envelope_id: await envelopeNovo(),
+        tipo: 'enviado',
+        hash: `h-${u}`,
+      }
+    case 'evidencia_final':
+      return {
+        conta_id: contaId,
+        envelope_id: await envelopeNovo(),
+        caminho_pdf_assinado: `assinados/${u}.pdf`,
+        sha256_final: `sha-${u}`,
+        manifesto: sql.json({ eventos: [] }),
+        guardar_ate: new Date(Date.now() + 5 * 365 * 86_400_000),
+      }
+    // Plataforma
+    case 'conta_modulo':
+      // Única por conta + módulo: use linhaUnica() para a existente.
+      return { conta_id: contaId, modulo: 'atendimento' }
+    case 'canal_whatsapp':
+      return {
+        conta_id: contaId,
+        instancia: `instancia-${u}`,
+        numero: '5596991234567',
+        conector: 'evolution_cloud',
+      }
+    case 'roteiro_versao':
+      return {
+        conta_id: contaId,
+        chave: `roteiro_${u}`,
+        versao: 1,
+        definicao: sql.json({ etapas: [] }),
+      }
+    case 'config_ia':
+      // Única por conta: a fábrica devolve a linha nova; use linhaUnica() para a existente.
+      return { conta_id: contaId, modelo: 'modelo-teste' }
+    case 'uso_diario':
+      return { conta_id: contaId, dia: diaUnico() }
     case 'convite':
       return {
         conta_id: contaId,

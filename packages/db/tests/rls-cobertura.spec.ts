@@ -60,7 +60,10 @@ describe('cobertura de RLS', () => {
       from pg_proc p
       join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public'
-        and p.proname in ('auth_conta_id', 'auth_papel', 'auth_e_admin', 'auth_e_dono', 'on_auth_user_created')
+        and p.proname in (
+          'auth_conta_id', 'auth_papel', 'auth_e_admin', 'auth_e_dono', 'on_auth_user_created',
+          'buscar_contato_por_numero'
+        )
       order by 1
     `
     expect(funcoes.map((f) => f.nome)).toEqual([
@@ -68,6 +71,7 @@ describe('cobertura de RLS', () => {
       'auth_e_admin',
       'auth_e_dono',
       'auth_papel',
+      'buscar_contato_por_numero',
       'on_auth_user_created',
     ])
     for (const f of funcoes) {

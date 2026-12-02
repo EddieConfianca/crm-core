@@ -1,4 +1,4 @@
-// Schema do core. Módulos ficam em ./modulos (T5).
+// Schema do core. Módulos ficam em ./modulos e não são exportados daqui (core não conhece o bot).
 export * from './enums'
 export * from './conta'
 export * from './usuario'

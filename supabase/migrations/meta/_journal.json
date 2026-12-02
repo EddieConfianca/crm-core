@@ -8,6 +8,13 @@
       "when": 1796172838004,
       "tag": "20261202005358_schema_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796178401268,
+      "tag": "20261202022641_modulos",
+      "breakpoints": true
     }
   ]
 }
