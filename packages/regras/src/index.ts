@@ -8,3 +8,4 @@ export const VERSAO_REGRAS = '0.1.0'
 
 export type { DataISO, MesISO } from './datas'
 export * from './periodo-de-graca'
+export * from './renda'
