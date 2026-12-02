@@ -4,7 +4,9 @@ import {
   conectar,
   criarFixture,
   erroDe,
+  eTabelaUnica,
   inserir,
+  linhaUnica,
   novaLinha,
   removerFixture,
   SEM_PERMISSAO,
@@ -49,15 +51,25 @@ const TABELAS = [
   'integracao_google_agenda',
   'chave_api',
   'convite',
+  // Módulos (envelope_documento tem PK composta: teste próprio em modulos.spec.ts).
+  'conversa',
+  'mensagem',
+  'triagem',
+  'dado_sensivel',
+  'consentimento',
+  'documento_assinavel',
+  'envelope',
+  'evento_assinatura',
+  'evidencia_final',
+  'conta_modulo',
+  'canal_whatsapp',
+  'roteiro_versao',
+  'config_ia',
+  'uso_diario',
 ] as const
 
 async function idDaLinha(tabela: string, conta: 'A' | 'B'): Promise<string> {
-  if (tabela === 'configuracao_captura') {
-    const [l] = await sql<{ id: string }[]>`
-      select id from configuracao_captura where conta_id = ${conta === 'A' ? f.contaA : f.contaB}
-    `
-    return l!.id
-  }
+  if (eTabelaUnica(tabela)) return linhaUnica(sql, f, tabela, conta)
   return inserir(sql, tabela, await novaLinha(sql, f, tabela, conta))
 }
 

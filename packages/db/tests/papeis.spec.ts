@@ -4,7 +4,9 @@ import {
   conectar,
   criarFixture,
   erroDe,
+  eTabelaUnica,
   inserir,
+  linhaUnica,
   novaLinha,
   removerFixture,
   SEM_PERMISSAO,
@@ -123,15 +125,74 @@ const MATRIZ: Record<string, Record<Papel, Permissoes>> = {
     admin: [true, true, true, false],
     membro: [false, false, false, false],
   },
+  // Módulos. Somente inserção (evento_assinatura, evidencia_final, documento_assinavel)
+  // e envelope_documento ficam em modulos.spec.ts.
+  // Atendimento: todos leem, inserem e atualizam; ninguém apaga.
+  conversa: {
+    dono: [true, true, true, false],
+    admin: [true, true, true, false],
+    membro: [true, true, true, false],
+  },
+  mensagem: {
+    dono: [true, true, true, false],
+    admin: [true, true, true, false],
+    membro: [true, true, true, false],
+  },
+  triagem: {
+    dono: [true, true, true, false],
+    admin: [true, true, true, false],
+    membro: [true, true, true, false],
+  },
+  envelope: {
+    dono: [true, true, true, false],
+    admin: [true, true, true, false],
+    membro: [true, true, true, false],
+  },
+  // Consentimento LGPD é prova: insere e lê; sem update nem delete.
+  consentimento: {
+    dono: [true, true, false, false],
+    admin: [true, true, false, false],
+    membro: [true, true, false, false],
+  },
+  // Dado sensível: só admin lê; escrita só service_role.
+  dado_sensivel: {
+    dono: [true, false, false, false],
+    admin: [true, false, false, false],
+    membro: [false, false, false, false],
+  },
+  // Plataforma: a conta só lê; quem escreve é a plataforma (service_role).
+  conta_modulo: {
+    dono: [true, false, false, false],
+    admin: [true, false, false, false],
+    membro: [true, false, false, false],
+  },
+  uso_diario: {
+    dono: [true, false, false, false],
+    admin: [true, false, false, false],
+    membro: [true, false, false, false],
+  },
+  // Todos leem, só admin atualiza.
+  canal_whatsapp: {
+    dono: [true, false, true, false],
+    admin: [true, false, true, false],
+    membro: [true, false, false, false],
+  },
+  // Só admin lê e atualiza.
+  config_ia: {
+    dono: [true, false, true, false],
+    admin: [true, false, true, false],
+    membro: [false, false, false, false],
+  },
+  // Todos leem; só admin cria e edita rascunho; ninguém apaga.
+  roteiro_versao: {
+    dono: [true, true, true, false],
+    admin: [true, true, true, false],
+    membro: [true, false, false, false],
+  },
 }
 
 async function linhaExistente(tabela: string): Promise<string> {
-  if (tabela === 'configuracao_captura') {
-    const [l] = await sql<
-      { id: string }[]
-    >`select id from configuracao_captura where conta_id = ${f.contaA}`
-    return l!.id
-  }
+  if (eTabelaUnica(tabela)) return linhaUnica(sql, f, tabela, 'A')
   return inserir(sql, tabela, await novaLinha(sql, f, tabela, 'A'))
 }
 
@@ -146,7 +207,8 @@ describe.each(Object.keys(MATRIZ))('papéis em %s', (tabela) => {
     it(`${podeInserir ? 'insere' : 'não insere'}`, async () => {
       const linha = await novaLinha(sql, f, tabela, 'A')
       if (tabela === 'importacao' || tabela === 'exportacao') linha.usuario_id = uid(papel)
-      // configuracao_captura é única por conta: a RLS barra a segunda antes do índice único.
+      // Tabelas de linha única (configuracao_captura, config_ia, conta_modulo):
+      // a RLS barra a segunda antes do índice único.
       expect(await insere(papel, tabela, linha)).toBe(podeInserir)
     })
 
