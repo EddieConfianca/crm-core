@@ -4,7 +4,7 @@ import { defineConfig } from 'drizzle-kit'
 // com prefixo de timestamp, para o `supabase db reset` aplicar o schema gerado pelo Drizzle
 // na mesma sequência das migrations SQL de funções e policies.
 export default defineConfig({
-  schema: './schema/index.ts',
+  schema: ['./schema/index.ts', './schema/modulos/index.ts'],
   out: '../../supabase/migrations',
   migrations: {
     prefix: 'supabase',
