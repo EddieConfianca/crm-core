@@ -2,7 +2,8 @@ import { pgEnum } from 'drizzle-orm/pg-core'
 
 export const papelUsuarioEnum = pgEnum('papel_usuario', ['dono', 'admin', 'membro'])
 
-export const planoEnum = pgEnum('plano', ['free', 'pro', 'business'])
+// 'interno' = conta mestre (ColaresJur): sem limites, fora da tela de planos (docs/alinhamento.md).
+export const planoEnum = pgEnum('plano', ['free', 'pro', 'business', 'interno'])
 
 export const origemContatoEnum = pgEnum('origem_contato', [
   'manual',
