@@ -19,7 +19,11 @@ class Rollback extends Error {}
  * Roda `fn` como o usuário `uid` (role authenticated + claims do JWT), numa transação
  * que sempre é desfeita. Nada do que o teste fizer fica no banco.
  */
-export async function comoUsuario<T>(sql: Sql, uid: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+export async function comoUsuario<T>(
+  sql: Sql,
+  uid: string,
+  fn: (tx: Tx) => Promise<T>,
+): Promise<T> {
   let resultado: T | undefined
   try {
     await sql.begin(async (tx) => {
@@ -154,7 +158,12 @@ type Linha = Record<string, unknown>
  * Linha mínima válida de cada tabela de conta, já ligada às entidades da conta indicada.
  * Valores únicos a cada chamada (pode inserir várias vezes).
  */
-export async function novaLinha(sql: Sql | Tx, f: Fixture, tabela: string, conta: 'A' | 'B'): Promise<Linha> {
+export async function novaLinha(
+  sql: Sql | Tx,
+  f: Fixture,
+  tabela: string,
+  conta: 'A' | 'B',
+): Promise<Linha> {
   const contaId = conta === 'A' ? f.contaA : f.contaB
   const pipelineId = conta === 'A' ? f.pipelineA : f.pipelineB
   const etapaId = conta === 'A' ? f.etapaA : f.etapaB
@@ -183,7 +192,9 @@ export async function novaLinha(sql: Sql | Tx, f: Fixture, tabela: string, conta
     return novo!.id
   }
   const automacaoDaConta = async () => {
-    const [a] = await sql<{ id: string }[]>`select id from automacao where conta_id = ${contaId} limit 1`
+    const [a] = await sql<
+      { id: string }[]
+    >`select id from automacao where conta_id = ${contaId} limit 1`
     if (a) return a.id
     const [nova] = await sql<{ id: string }[]>`
       insert into automacao (conta_id, nome, gatilho) values (${contaId}, 'Base', 'contato.criado') returning id
@@ -229,7 +240,13 @@ export async function novaLinha(sql: Sql | Tx, f: Fixture, tabela: string, conta
         tamanho_bytes: 10,
       }
     case 'campo_personalizado':
-      return { conta_id: contaId, entidade: 'contato', nome_interno: `c_${u}`, label: 'Campo', tipo: 'texto' }
+      return {
+        conta_id: contaId,
+        entidade: 'contato',
+        nome_interno: `c_${u}`,
+        label: 'Campo',
+        tipo: 'texto',
+      }
     case 'valor_campo_personalizado':
       return { conta_id: contaId, campo_id: await campoDaConta(), entidade_id: u, valor: 'x' }
     case 'evento':
@@ -243,14 +260,24 @@ export async function novaLinha(sql: Sql | Tx, f: Fixture, tabela: string, conta
     case 'exportacao':
       return { conta_id: contaId, usuario_id: usuarioId, entidade: 'contato', formato: 'csv' }
     case 'registro_auditoria':
-      return { conta_id: contaId, usuario_id: usuarioId, entidade: 'contato', entidade_id: u, acao: 'criar' }
+      return {
+        conta_id: contaId,
+        usuario_id: usuarioId,
+        entidade: 'contato',
+        entidade_id: u,
+        acao: 'criar',
+      }
     case 'configuracao_label':
       return { conta_id: contaId, chave: `chave_${u}`, valor: 'Valor' }
     case 'configuracao_captura':
       // Única por conta: a linha já criada no signup serve para select/update/delete.
       return { conta_id: contaId }
     case 'integracao_google_agenda':
-      return { conta_id: contaId, usuario_id: usuarioId, refresh_token_criptografado: `cifrado-${u}` }
+      return {
+        conta_id: contaId,
+        usuario_id: usuarioId,
+        refresh_token_criptografado: `cifrado-${u}`,
+      }
     case 'chave_api':
       return {
         conta_id: contaId,

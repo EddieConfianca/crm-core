@@ -71,12 +71,20 @@ describe.each(TABELAS)('isolamento entre contas: %s', (tabela) => {
   })
 
   it('dono de A vê a linha da própria conta', async () => {
-    const linhas = await comoUsuario(sql, f.donoA, (tx) => tx`select id from ${tx(tabela)} where id = ${idA}`)
+    const linhas = await comoUsuario(
+      sql,
+      f.donoA,
+      (tx) => tx`select id from ${tx(tabela)} where id = ${idA}`,
+    )
     expect(linhas).toHaveLength(1)
   })
 
   it('dono de A não vê a linha de B', async () => {
-    const linhas = await comoUsuario(sql, f.donoA, (tx) => tx`select id from ${tx(tabela)} where id = ${idB}`)
+    const linhas = await comoUsuario(
+      sql,
+      f.donoA,
+      (tx) => tx`select id from ${tx(tabela)} where id = ${idB}`,
+    )
     expect(linhas).toHaveLength(0)
   })
 
@@ -111,13 +119,19 @@ describe.each(TABELAS)('isolamento entre contas: %s', (tabela) => {
 
 describe('isolamento: conta e usuario', () => {
   it('dono de A vê só a própria conta', async () => {
-    const contas = await comoUsuario(sql, f.donoA, (tx) => tx<{ id: string }[]>`select id from conta`)
+    const contas = await comoUsuario(
+      sql,
+      f.donoA,
+      (tx) => tx<{ id: string }[]>`select id from conta`,
+    )
     expect(contas.map((c) => c.id)).toEqual([f.contaA])
   })
 
   it('dono de A não atualiza nem apaga a conta de B', async () => {
     await comoUsuario(sql, f.donoA, async (tx) => {
-      expect(await tx`update conta set nome = 'x' where id = ${f.contaB} returning id`).toHaveLength(0)
+      expect(
+        await tx`update conta set nome = 'x' where id = ${f.contaB} returning id`,
+      ).toHaveLength(0)
       expect(await tx`delete from conta where id = ${f.contaB} returning id`).toHaveLength(0)
     })
   })
@@ -130,13 +144,19 @@ describe('isolamento: conta e usuario', () => {
   })
 
   it('dono de A vê só os usuários de A', async () => {
-    const usuarios = await comoUsuario(sql, f.donoA, (tx) => tx<{ id: string }[]>`select id from usuario`)
+    const usuarios = await comoUsuario(
+      sql,
+      f.donoA,
+      (tx) => tx<{ id: string }[]>`select id from usuario`,
+    )
     expect(usuarios.map((u) => u.id).sort()).toEqual([f.donoA, f.adminA, f.membroA].sort())
   })
 
   it('dono de A não altera nem remove usuário de B', async () => {
     await comoUsuario(sql, f.donoA, async (tx) => {
-      expect(await tx`update usuario set nome = 'x' where id = ${f.donoB} returning id`).toHaveLength(0)
+      expect(
+        await tx`update usuario set nome = 'x' where id = ${f.donoB} returning id`,
+      ).toHaveLength(0)
       expect(await tx`delete from usuario where id = ${f.donoB} returning id`).toHaveLength(0)
     })
   })
@@ -166,7 +186,8 @@ describe('isolamento: mover linha e entidades de outra conta', () => {
     const erro = await comoUsuario(sql, f.donoA, (tx) =>
       erroDe(
         tx,
-        (sp) => sp`insert into etapa (pipeline_id, nome, ordem) values (${f.pipelineB}, 'Invasão', 50)`,
+        (sp) =>
+          sp`insert into etapa (pipeline_id, nome, ordem) values (${f.pipelineB}, 'Invasão', 50)`,
       ),
     )
     expect(erro?.code).toBe(SEM_PERMISSAO)

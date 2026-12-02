@@ -27,7 +27,11 @@ type Papel = 'dono' | 'admin' | 'membro'
 const uid = (p: Papel) => (p === 'dono' ? f.donoA : p === 'admin' ? f.adminA : f.membroA)
 
 async function vê(papel: Papel, tabela: string, id: string) {
-  const linhas = await comoUsuario(sql, uid(papel), (tx) => tx`select id from ${tx(tabela)} where id = ${id}`)
+  const linhas = await comoUsuario(
+    sql,
+    uid(papel),
+    (tx) => tx`select id from ${tx(tabela)} where id = ${id}`,
+  )
   return linhas.length === 1
 }
 
@@ -62,7 +66,11 @@ async function apaga(papel: Papel, tabela: string, id: string) {
 type Permissoes = [boolean, boolean, boolean, boolean]
 const MATRIZ: Record<string, Record<Papel, Permissoes>> = {
   // Template: todos fazem tudo.
-  contato: { dono: [true, true, true, true], admin: [true, true, true, true], membro: [true, true, true, true] },
+  contato: {
+    dono: [true, true, true, true],
+    admin: [true, true, true, true],
+    membro: [true, true, true, true],
+  },
   // Só admin.
   automacao: {
     dono: [true, true, true, true],
@@ -119,7 +127,9 @@ const MATRIZ: Record<string, Record<Papel, Permissoes>> = {
 
 async function linhaExistente(tabela: string): Promise<string> {
   if (tabela === 'configuracao_captura') {
-    const [l] = await sql<{ id: string }[]>`select id from configuracao_captura where conta_id = ${f.contaA}`
+    const [l] = await sql<
+      { id: string }[]
+    >`select id from configuracao_captura where conta_id = ${f.contaA}`
     return l!.id
   }
   return inserir(sql, tabela, await novaLinha(sql, f, tabela, 'A'))
@@ -226,7 +236,9 @@ describe('usuario: papéis e proteção de campos', () => {
   })
 
   it('membro não altera o nome de outro usuário', async () => {
-    await expect(atualizaUsuario('membro', f.adminA, { nome: 'x' })).rejects.toThrow('nenhuma linha')
+    await expect(atualizaUsuario('membro', f.adminA, { nome: 'x' })).rejects.toThrow(
+      'nenhuma linha',
+    )
   })
 
   it.each([
@@ -239,7 +251,9 @@ describe('usuario: papéis e proteção de campos', () => {
   })
 
   it('membro não muda a própria conta_id', async () => {
-    expect((await atualizaUsuario('membro', f.membroA, { conta_id: f.contaB }))?.code).toBe(SEM_PERMISSAO)
+    expect((await atualizaUsuario('membro', f.membroA, { conta_id: f.contaB }))?.code).toBe(
+      SEM_PERMISSAO,
+    )
   })
 
   it('admin não se promove a dono', async () => {
