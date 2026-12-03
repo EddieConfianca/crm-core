@@ -10,6 +10,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  log:
+    name: Log de desenvolvimento atualizado
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Regra 11 do CLAUDE.md: PR que altera código tem de tocar em docs/log-desenvolvimento.md.
+      - name: Conferir docs/log-desenvolvimento.md
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          alterados=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          codigo=$(printf '%s\n' "$alterados" | grep -vE '^docs/|\.md$' | grep -v '^$' || true)
+          if [ -z "$codigo" ]; then
+            echo "PR sem alteração de código; log opcional."
+            exit 0
+          fi
+          if printf '%s\n' "$alterados" | grep -qx 'docs/log-desenvolvimento.md'; then
+            echo "docs/log-desenvolvimento.md atualizado."
+            exit 0
+          fi
+          echo "::error file=docs/log-desenvolvimento.md::Este PR altera código e não atualiza docs/log-desenvolvimento.md (regra 11 do CLAUDE.md)."
+          printf 'Arquivos de código alterados:\n%s\n' "$codigo"
+          exit 1
+
   lint:
     name: Lint, formatação e tipos
     runs-on: ubuntu-latest
