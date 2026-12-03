@@ -375,18 +375,115 @@ describe('desfechoMaternidade — análise PG', () => {
   })
 
   it.each(['2024-01-05', '2024-03-10'])(
-    'nascimento em %s, antes ou no dia da demissão: humano + tag (lacuna B)',
+    'nascimento em %s, antes ou no dia da demissão: pergunta M7a (decisão de 02/12)',
     (dataNascimento) => {
       expect(m(nascido({ dataNascimento }))).toEqual({
-        tipo: 'desfecho',
-        desfecho: 'encaminhar_humano',
-        motivo: 'demissao_apos_fato_gerador',
-        tags: ['demissao_apos_fato_gerador'],
+        tipo: 'pergunta',
+        campo: 'trabalhavaNoNascimento',
       })
     },
   )
 
+  it('gestante com demissão no dia do parto (data estimada): humano, sem tag', () => {
+    expect(m(gestante({ dataPrevistaParto: '2024-03-10' }))).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'encaminhar_humano',
+      motivo: 'demissao_apos_fato_gerador',
+      tags: [],
+    })
+  })
+
   it('rejeita data de nascimento inválida', () => {
     expect(() => m(nascido({ dataNascimento: '2025-13-01' }))).toThrow(RangeError)
+  })
+})
+
+describe('desfechoMaternidade — M7a a M7c: saída no dia do nascimento ou depois (decisão de 02/12)', () => {
+  /** Nasceu em 10/01/2024 e a última saída foi em 10/03/2024, depois do nascimento. */
+  const depois = (r: Partial<RespostasMaternidade> = {}) =>
+    nascido({ dataNascimento: '2024-01-10', ...r })
+
+  it('M7a sim: pergunta M7b (licença paga pela empresa)', () => {
+    expect(m(depois({ trabalhavaNoNascimento: true }))).toEqual({
+      tipo: 'pergunta',
+      campo: 'licencaPagaPelaEmpresa',
+    })
+  })
+
+  it('M7b sim: desqualificado, licença já recebida', () => {
+    expect(m(depois({ trabalhavaNoNascimento: true, licencaPagaPelaEmpresa: true }))).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'desqualificado',
+      motivo: 'licenca_ja_recebida',
+      tags: [],
+    })
+  })
+
+  it('M7b não: reunião com tag licenca_nao_paga', () => {
+    expect(m(depois({ trabalhavaNoNascimento: true, licencaPagaPelaEmpresa: false }))).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'marcar_reuniao',
+      motivo: 'licenca_nao_paga',
+      tags: ['licenca_nao_paga'],
+    })
+  })
+
+  it('M7a não: pergunta M7c (saída do último emprego antes do nascimento)', () => {
+    expect(m(depois({ trabalhavaNoNascimento: false }))).toEqual({
+      tipo: 'pergunta',
+      campo: 'saidaAntesDoNascimento',
+    })
+  })
+
+  it('M7c: análise PG com a nova data (12 meses → reunião)', () => {
+    expect(
+      m(depois({ trabalhavaNoNascimento: false, saidaAntesDoNascimento: '2023-06-01' })),
+    ).toMatchObject({
+      tipo: 'desfecho',
+      desfecho: 'marcar_reuniao',
+      motivo: 'periodo_de_graca',
+      tags: [],
+      periodoDeGraca: { meses: 12 },
+    })
+  })
+
+  it('M7c: análise PG com a nova data (além de 36 meses → desqualificado)', () => {
+    expect(
+      m(depois({ trabalhavaNoNascimento: false, saidaAntesDoNascimento: '2019-01-01' })),
+    ).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'desqualificado',
+      motivo: 'fora_do_periodo_de_graca',
+      tags: [],
+    })
+  })
+
+  it('M7c: faixa de 24 meses pergunta o seguro-desemprego', () => {
+    expect(
+      m(depois({ trabalhavaNoNascimento: false, saidaAntesDoNascimento: '2022-06-01' })),
+    ).toEqual({ tipo: 'pergunta', campo: 'recebeuSeguroDesemprego' })
+  })
+
+  it.each(['2024-01-10', '2024-02-01'])(
+    'M7c em %s, no dia do nascimento ou depois: pergunta de novo',
+    (saidaAntesDoNascimento) => {
+      expect(m(depois({ trabalhavaNoNascimento: false, saidaAntesDoNascimento }))).toEqual({
+        tipo: 'pergunta',
+        campo: 'saidaAntesDoNascimento',
+      })
+    },
+  )
+
+  it('M7a/M7b não são perguntados quando a saída foi antes do nascimento', () => {
+    expect(m(nascido({ dataNascimento: '2024-06-01' }))).toMatchObject({
+      tipo: 'desfecho',
+      motivo: 'periodo_de_graca',
+    })
+  })
+
+  it('rejeita data inválida no M7c', () => {
+    expect(() =>
+      m(depois({ trabalhavaNoNascimento: false, saidaAntesDoNascimento: '2023-02-30' })),
+    ).toThrow(RangeError)
   })
 })
