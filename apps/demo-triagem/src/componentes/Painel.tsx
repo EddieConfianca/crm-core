@@ -122,6 +122,20 @@ export function Painel({
           <p className="text-sm text-slate-400">{PAINEL.semRespostas}</p>
         )}
 
+        {conversa.anotacoes.length > 0 && (
+          <>
+            <h3 className="mt-3 mb-1 text-sm text-slate-500">{PAINEL.anotacoes}</h3>
+            <ul className="space-y-1 text-sm">
+              {conversa.anotacoes.map((a, i) => (
+                <li key={i} className="rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
+                  <code className={codigo}>{a.passo}</code> {a.pergunta}
+                  <span className="mt-0.5 block font-medium">“{a.texto}”</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
         <p className="mt-3 text-xs text-slate-500">
           {PAINEL.versaoRegras}: <code>{VERSAO_REGRAS}</code>. {PAINEL.nadaSalvo}
         </p>

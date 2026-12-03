@@ -26,14 +26,12 @@ export const inicio = (nomeEscritorio: string): Baloes => [
   'Como posso te ajudar hoje?',
 ]
 
+export const OPCOES_FLUXO =
+  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)'
+
 export const ESCOLHA_FLUXO: Baloes = [
   'Não entendi bem o assunto. Para eu te ajudar melhor, me responde com o número:',
-  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)',
-]
-
-export const ESCOLHA_FLUXO_DE_NOVO: Baloes = [
-  'Desculpe, não entendi. Me responde só com o número 1 ou 2:',
-  '1 - salário-maternidade\n2 - benefício para criança autista',
+  OPCOES_FLUXO,
 ]
 
 export const BOAS_VINDAS: Record<Fluxo, Baloes> = {
@@ -49,10 +47,18 @@ export const BOAS_VINDAS: Record<Fluxo, Baloes> = {
 
 /* ---------------------------- Salário-maternidade ---------------------------- */
 
+/** Listas numeradas das escolhas; o bot repete a lista quando não entende. */
+export const LISTA = {
+  situacao: '1 - estou grávida\n2 - meu filho já nasceu',
+  atividade:
+    '1 - era MEI\n2 - trabalhava por conta própria (autônoma)\n3 - trabalhava na roça\n4 - nenhuma dessas',
+  demissao: '1 - ainda trabalho de carteira\n2 - era trabalho sem registro',
+}
+
 export const MATERNIDADE = {
   situacao: [
     'Você está grávida ou o bebê já nasceu?',
-    'Me responde com o número:\n1 - estou grávida\n2 - meu filho já nasceu',
+    `Me responde com o número:\n${LISTA.situacao}`,
   ],
   dataPrevistaParto: [
     'Que bênção! Qual é a data prevista para o parto?',
@@ -68,17 +74,28 @@ export const MATERNIDADE = {
     'Qual foi a data da sua última saída de um emprego de carteira assinada?',
     'Pode mandar assim: 10/03/2025.\nSe ainda trabalha de carteira, responda 1.\nSe o trabalho era sem registro, responda 2.',
   ],
+  /** Variantes de "não entendi" do M4/M7 (data ou opção). */
+  demissaoDeNovo: [
+    [
+      'Desculpe, não entendi.',
+      'Pode mandar a data assim: 10/03/2025.\nSe ainda trabalha de carteira, responda 1.\nSe o trabalho era sem registro, responda 2.',
+    ],
+    [
+      `Me responde com o número:\n${LISTA.demissao}`,
+      'Ou mande a data da saída, assim: 10/03/2025. Se não lembrar, diga "não sei".',
+    ],
+  ],
   filhoAte5Anos: ['Seu filho ou sua filha tem até 5 anos de idade?'],
   dataNascimento: ['Qual é a data de nascimento do seu bebê?', 'Pode mandar assim: 15/03/2025'],
   atividadeSemCarteira: [
     'Durante a gravidez, você trabalhava por conta própria? Me responde com o número:',
-    '1 - era MEI\n2 - trabalhava por conta própria (autônoma)\n3 - trabalhava na roça\n4 - nenhuma dessas',
+    LISTA.atividade,
   ],
   recebeuSeguroDesemprego: ['Quando você saiu desse emprego, recebeu seguro-desemprego?'],
   anosCarteira: [
     'Somando todos os empregos de carteira assinada, quantos anos você trabalhou, mais ou menos?',
   ],
-} satisfies Record<string, Baloes>
+} satisfies Record<string, Baloes | readonly Baloes[]>
 
 /* -------------------------------- BPC/LOAS -------------------------------- */
 
@@ -116,24 +133,68 @@ export const BPC = {
 
 /* ------------------------- Quando o bot não entende ------------------------- */
 
+/**
+ * Cada item é uma lista de variantes (cada variante = balões). A 1ª vai na primeira vez
+ * que o bot não entende; depois as outras se alternam, para nunca repetir a mesma frase
+ * em seguida. Na 2ª vez, sim/não e escolhas viram opções numeradas.
+ */
+const SIM_NAO_NUMERADO = 'Me responde com o número:\n1 - sim\n2 - não'
+
 export const NAO_ENTENDI = {
-  simNao: ['Desculpe, não entendi. Pode me responder só com sim ou não?'],
-  naoSeiSimNao: ['Tudo bem não ter certeza. Me diga o que você acha: sim ou não?'],
-  data: ['Desculpe, não entendi a data. Pode mandar assim: 15/03/2025?'],
-  dataFutura: ['Essa data ainda não chegou. Pode conferir e mandar de novo? Exemplo: 15/03/2025'],
+  simNao: [
+    ['Desculpe, não entendi. Pode me responder só com sim ou não?'],
+    [SIM_NAO_NUMERADO],
+    ['Ainda não consegui entender. Responda só 1 para sim ou 2 para não.'],
+  ],
+  naoSeiSimNao: [
+    ['Tudo bem não ter certeza. Me diga o que você acha: sim ou não?'],
+    [SIM_NAO_NUMERADO],
+    ['Se ficar na dúvida, escolha o que parece mais certo: 1 para sim ou 2 para não.'],
+  ],
+  data: [
+    ['Desculpe, não entendi a data. Pode mandar assim: 15/03/2025?'],
+    ['Pode mandar o dia, o mês e o ano com números, separados por barra. Exemplo: 05/11/2024'],
+    ['Se não lembrar o dia, pode mandar só o mês e o ano. Exemplo: março de 2025'],
+  ],
+  dataFutura: [
+    ['Essa data ainda não chegou. Pode conferir e mandar de novo? Exemplo: 15/03/2025'],
+    ['Hmm, essa data fica no futuro. Confere de novo, por favor? Exemplo: 05/11/2024'],
+  ],
   partoPassado: [
-    'Essa data já passou. Pode conferir a data prevista do parto? Exemplo: 20/05/2027',
+    ['Essa data já passou. Pode conferir a data prevista do parto? Exemplo: 20/05/2027'],
+    ['Essa data fica no passado. Se não souber a data prevista, pode dizer "não sei".'],
   ],
-  valor: ['Desculpe, não entendi o valor. Pode mandar só o número, assim: 1200'],
-  meses: ['Desculpe, não entendi. Me diga só o número de meses, de 0 a 9. Exemplo: 4'],
-  anos: ['Desculpe, não entendi. Me diga só o número de anos. Exemplo: 6'],
-  irmaos: ['Desculpe, não entendi. Me diga só quantos são. Exemplo: 2 (ou 0, se não tiver)'],
-  naoSeiNumero: ['Tudo bem não saber certinho. Me diga um número aproximado.'],
-  escolha: ['Desculpe, não entendi. Me responde só com o número de uma das opções.'],
-  encerrada: [
-    'Esta conversa de simulação já terminou. Para testar de novo, use o menu e toque em "Recomeçar".',
+  valor: [
+    ['Desculpe, não entendi o valor. Pode mandar só o número, assim: 1200'],
+    ['Escreva só o valor em reais, com números. Exemplo: 850'],
+    ['Se não souber o valor certinho, mande um valor aproximado ou diga "não sei".'],
   ],
-} satisfies Record<string, Baloes>
+  meses: [
+    ['Desculpe, não entendi. Me diga só o número de meses, de 0 a 9. Exemplo: 4'],
+    ['Me manda só um número de 0 a 9. Se for menos de 1 mês, mande 0.'],
+  ],
+  anos: [
+    ['Desculpe, não entendi. Me diga só o número de anos. Exemplo: 6'],
+    ['Pode ser um número aproximado, só com algarismos. Exemplo: 12'],
+  ],
+  irmaos: [
+    ['Desculpe, não entendi. Me diga só quantos são. Exemplo: 2 (ou 0, se não tiver)'],
+    ['Me manda só o número de irmãos e irmãs solteiros na casa. Se não tiver nenhum, mande 0.'],
+  ],
+  naoSeiNumero: [
+    ['Tudo bem não saber certinho. Me diga um número aproximado.'],
+    ['Pode chutar um número, a equipe confirma depois com você.'],
+  ],
+  escolha: [
+    ['Desculpe, não entendi. Me responde só com o número de uma das opções.'],
+    ['Vou repetir as opções. Me responde só com o número:'],
+    ['Ainda não consegui entender. Pode mandar só o número? Por exemplo: 1'],
+  ],
+} satisfies Record<string, readonly Baloes[]>
+
+export const ENCERRADA: Baloes = [
+  'Esta conversa de simulação já terminou. Para testar de novo, use o menu e toque em "Recomeçar".',
+]
 
 /** Data com só mês e ano: o bot avisa que vai considerar o dia 1. */
 export function avisoDia1(mesAno: string): string {
@@ -235,6 +296,7 @@ export const PAINEL = {
   >,
   passo: 'Passo do roteiro',
   respostas: 'Respostas coletadas',
+  anotacoes: 'Anotações para a equipe',
   semRespostas: 'Nenhuma ainda',
   desfecho: 'Desfecho',
   motivo: 'Motivo',

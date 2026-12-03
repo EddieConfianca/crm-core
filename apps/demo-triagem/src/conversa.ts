@@ -27,6 +27,9 @@ import {
   interpretarInteiro,
   interpretarSimNao,
   interpretarValor,
+  RE_NINGUEM_MAIS,
+  RE_PESSOAS,
+  type ContextoSimNao,
   type OpcaoTexto,
 } from './interpretar'
 import {
@@ -37,7 +40,9 @@ import {
   DESFECHO_MATERNIDADE,
   ERRO,
   ESCOLHA_FLUXO,
-  ESCOLHA_FLUXO_DE_NOVO,
+  ENCERRADA,
+  LISTA,
+  OPCOES_FLUXO,
   inicio,
   MATERNIDADE,
   NAO_ENTENDI,
@@ -70,12 +75,20 @@ export type Leitura =
     }
   | { fluxo: 'bpc'; respostas: RespostasBpc; resultado: ResultadoBpc | Erro }
 
+/** Texto livre que o bot guarda para a equipe ler (não vai para o motor). */
+export interface Anotacao {
+  passo: string
+  pergunta: string
+  texto: string
+}
+
 export interface Conversa {
   baloes: Balao[]
   /** Passo do roteiro da pergunta em aberto (ou da última respondida, no desfecho). */
   passo: string
   /** `null` enquanto o fluxo não foi escolhido. */
   leitura: Leitura | null
+  anotacoes: Anotacao[]
   encerrada: boolean
 }
 
@@ -100,6 +113,7 @@ interface Sessao {
   bpc: RespostasBpc
   b1: EstadoB1
   b2a: { etapa: EtapaB2a; parcelas: ParcelaRenda[] }
+  anotacoes: Anotacao[]
 }
 
 type Resposta = { tipo: 'avancar'; baloes?: Baloes } | { tipo: 'repetir'; baloes: Baloes }
@@ -107,28 +121,52 @@ type Resposta = { tipo: 'avancar'; baloes?: Baloes } | { tipo: 'repetir'; baloes
 interface Pergunta {
   passo: string
   baloes: Baloes
-  responder: (texto: string) => Resposta
+  /** `falhas`: quantas vezes seguidas o bot já não entendeu esta pergunta. */
+  responder: (texto: string, falhas: number) => Resposta
 }
 
 const avancar = (baloes?: Baloes): Resposta => ({ tipo: 'avancar', baloes })
 const repetir = (baloes: Baloes): Resposta => ({ tipo: 'repetir', baloes })
 
+/**
+ * Variante da mensagem de "não entendi": a 1ª na primeira falha, depois as outras
+ * se alternam, para o bot nunca mandar a mesma frase duas vezes seguidas.
+ */
+export function variante<T>(variantes: readonly T[], falhas: number): T {
+  if (variantes.length < 2 || falhas === 0) return variantes[0]!
+  return variantes[1 + ((falhas - 1) % (variantes.length - 1))]!
+}
+
+const repetirVariante = (variantes: readonly Baloes[], falhas: number) =>
+  repetir(variante(variantes, falhas))
+
 /* ---------------------------- Tipos de pergunta ---------------------------- */
+
+interface OpcoesSimNao {
+  aoNaoSei?: () => Resposta
+  contexto?: ContextoSimNao
+}
 
 function simNao(
   passo: string,
   baloes: Baloes,
-  aplicar: (v: boolean) => Resposta | void,
-  aoNaoSei?: () => Resposta,
+  aplicar: (v: boolean, texto: string) => Resposta | void,
+  { aoNaoSei, contexto }: OpcoesSimNao = {},
 ): Pergunta {
   return {
     passo,
     baloes,
-    responder: (t) => {
-      const r = interpretarSimNao(t)
-      if (r.tipo === 'ok') return aplicar(r.valor) ?? avancar()
-      if (r.tipo === 'naoSei') return aoNaoSei ? aoNaoSei() : repetir(NAO_ENTENDI.naoSeiSimNao)
-      return repetir(NAO_ENTENDI.simNao)
+    responder: (t, falhas) => {
+      // Depois da 1ª falha o bot oferece "1 - sim, 2 - não"; aceita o número.
+      const numero = falhas > 0 ? /^\s*([12])\s*$/.exec(t) : null
+      const r = numero
+        ? { tipo: 'ok' as const, valor: numero[1] === '1' }
+        : interpretarSimNao(t, contexto)
+      if (r.tipo === 'ok') return aplicar(r.valor, t) ?? avancar()
+      if (r.tipo === 'naoSei') {
+        return aoNaoSei ? aoNaoSei() : repetirVariante(NAO_ENTENDI.naoSeiSimNao, falhas)
+      }
+      return repetirVariante(NAO_ENTENDI.simNao, falhas)
     },
   }
 }
@@ -140,12 +178,17 @@ function lerData(
   texto: string,
   hoje: string,
   limite: LimiteData,
+  falhas: number,
 ): { iso: string; aviso?: Baloes } | Resposta | 'naoSei' | 'invalido' {
   const r = interpretarData(texto, hoje)
   if (r.tipo === 'naoSei') return 'naoSei'
   if (r.tipo === 'invalido') return 'invalido'
-  if (limite === 'ate_hoje' && r.valor > hoje) return repetir(NAO_ENTENDI.dataFutura)
-  if (limite === 'de_hoje_em_diante' && r.valor < hoje) return repetir(NAO_ENTENDI.partoPassado)
+  if (limite === 'ate_hoje' && r.valor > hoje) {
+    return repetirVariante(NAO_ENTENDI.dataFutura, falhas)
+  }
+  if (limite === 'de_hoje_em_diante' && r.valor < hoje) {
+    return repetirVariante(NAO_ENTENDI.partoPassado, falhas)
+  }
   return { iso: r.valor, aviso: 'soMes' in r ? [avisoDia1(formatarMesAno(r.valor))] : undefined }
 }
 
@@ -160,10 +203,10 @@ function data(
   return {
     passo,
     baloes,
-    responder: (t) => {
-      const r = lerData(t, hoje, limite)
-      if (r === 'naoSei') return aoNaoSei ? aoNaoSei() : repetir(NAO_ENTENDI.data)
-      if (r === 'invalido') return repetir(NAO_ENTENDI.data)
+    responder: (t, falhas) => {
+      const r = lerData(t, hoje, limite, falhas)
+      if (r === 'naoSei' && aoNaoSei) return aoNaoSei()
+      if (r === 'naoSei' || r === 'invalido') return repetirVariante(NAO_ENTENDI.data, falhas)
       if ('tipo' in r) return r
       aplicar(r.iso)
       return avancar(r.aviso)
@@ -180,10 +223,10 @@ function valor(
   return {
     passo,
     baloes,
-    responder: (t) => {
+    responder: (t, falhas) => {
       const r = interpretarValor(t)
       if (r.tipo === 'naoSei') return aoNaoSei()
-      if (r.tipo === 'invalido') return repetir(NAO_ENTENDI.valor)
+      if (r.tipo === 'invalido') return repetirVariante(NAO_ENTENDI.valor, falhas)
       aplicar(r.valor)
       return avancar()
     },
@@ -194,44 +237,49 @@ function inteiro(
   passo: string,
   baloes: Baloes,
   faixa: { min: number; max: number },
-  seInvalido: Baloes,
+  seInvalido: readonly Baloes[],
   aplicar: (n: number) => void,
 ): Pergunta {
   return {
     passo,
     baloes,
-    responder: (t) => {
+    responder: (t, falhas) => {
       const r = interpretarInteiro(t, faixa)
-      if (r.tipo === 'naoSei') return repetir(NAO_ENTENDI.naoSeiNumero)
-      if (r.tipo === 'invalido') return repetir(seInvalido)
+      if (r.tipo === 'naoSei') return repetirVariante(NAO_ENTENDI.naoSeiNumero, falhas)
+      if (r.tipo === 'invalido') return repetirVariante(seInvalido, falhas)
       aplicar(r.valor)
       return avancar()
     },
   }
 }
 
+/** Na falha, a 2ª variante repete a lista numerada (`listaNumerada`). */
+function naoEntendiEscolha(listaNumerada: string, falhas: number): Resposta {
+  const v = variante(NAO_ENTENDI.escolha, falhas)
+  return repetir(v === NAO_ENTENDI.escolha[1] ? [...v, listaNumerada] : v)
+}
+
 function escolha<T>(
   passo: string,
   baloes: Baloes,
+  listaNumerada: string,
   opcoes: readonly OpcaoTexto<T>[],
-  aplicar: (v: T) => void,
-  seInvalido: Baloes = NAO_ENTENDI.escolha,
+  aplicar: (v: T) => Resposta | void,
 ): Pergunta {
   return {
     passo,
     baloes,
-    responder: (t) => {
+    responder: (t, falhas) => {
       const r = interpretarEscolha(t, opcoes)
-      if (r.tipo !== 'ok') return repetir(seInvalido)
-      aplicar(r.valor)
-      return avancar()
+      if (r.tipo !== 'ok') return naoEntendiEscolha(listaNumerada, falhas)
+      return aplicar(r.valor) ?? avancar()
     },
   }
 }
 
 /* --------------------------------- Início --------------------------------- */
 
-const OPCOES_FLUXO: OpcaoTexto<Fluxo>[] = [
+const OPCOES_DE_FLUXO: OpcaoTexto<Fluxo>[] = [
   { valor: 'maternidade', palavras: /maternidade|gravida|gestante|bebe|parto|nasceu/ },
   { valor: 'bpc', palavras: /autis|\bbpc\b|\bloas\b|\btea\b|espectro|crianca/ },
 ]
@@ -252,16 +300,10 @@ function perguntaInicio(s: Sessao): Pergunta {
       },
     }
   }
-  return {
-    passo: 'B0',
-    baloes: ESCOLHA_FLUXO,
-    responder: (t) => {
-      const r = interpretarEscolha(t, OPCOES_FLUXO)
-      if (r.tipo !== 'ok') return repetir(ESCOLHA_FLUXO_DE_NOVO)
-      s.fluxo = r.valor
-      return avancar(BOAS_VINDAS[r.valor])
-    },
-  }
+  return escolha('B0', ESCOLHA_FLUXO, OPCOES_FLUXO, OPCOES_DE_FLUXO, (f) => {
+    s.fluxo = f
+    return avancar(BOAS_VINDAS[f])
+  })
 }
 
 /* ---------------------------- Salário-maternidade ---------------------------- */
@@ -292,7 +334,9 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
   const passo = passoMaternidade(campo, r)
   switch (campo) {
     case 'situacao':
-      return escolha(passo, MATERNIDADE.situacao, OPCOES_SITUACAO, (v) => (r.situacao = v))
+      return escolha(passo, MATERNIDADE.situacao, LISTA.situacao, OPCOES_SITUACAO, (v) => {
+        r.situacao = v
+      })
     case 'dataPrevistaParto':
       return data(
         passo,
@@ -336,9 +380,15 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
         r.dataNascimento = v
       })
     case 'atividadeSemCarteira':
-      return escolha(passo, MATERNIDADE.atividadeSemCarteira, OPCOES_ATIVIDADE, (v) => {
-        r.atividadeSemCarteira = v
-      })
+      return escolha(
+        passo,
+        MATERNIDADE.atividadeSemCarteira,
+        LISTA.atividade,
+        OPCOES_ATIVIDADE,
+        (v) => {
+          r.atividadeSemCarteira = v
+        },
+      )
     case 'anosCarteira':
       return inteiro(
         passo,
@@ -353,12 +403,12 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
       return {
         passo,
         baloes: MATERNIDADE.demissao,
-        responder: (t) => {
+        responder: (t, falhas) => {
           if (ehNaoSei(t)) {
             r.demissao = { tipo: 'nao_informou' }
             return avancar()
           }
-          const d = lerData(t, hoje, 'ate_hoje')
+          const d = lerData(t, hoje, 'ate_hoje', falhas)
           if (d !== 'invalido' && d !== 'naoSei') {
             if ('tipo' in d) return d
             r.demissao = { tipo: 'data', data: d.iso }
@@ -369,7 +419,7 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
             r.demissao = { tipo: e.valor }
             return avancar()
           }
-          return repetir(['Desculpe, não entendi.', MATERNIDADE.demissao[1]!])
+          return repetirVariante(MATERNIDADE.demissaoDeNovo, falhas)
         },
       }
   }
@@ -381,9 +431,14 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
 function perguntaB1(s: Sessao): Pergunta {
   const b = s.b1
   if (b.mae === undefined) {
-    return simNao('B1', [BPC.b1Intro, ...BPC.b1Mae], (v) => {
-      b.mae = v
-    })
+    return simNao(
+      'B1',
+      [BPC.b1Intro, ...BPC.b1Mae],
+      (v) => {
+        b.mae = v
+      },
+      { contexto: { sim: RE_MAE_RESPONDENDO } },
+    )
   }
   if (b.pai === undefined) {
     return simNao('B1', BPC.b1Pai, (v) => {
@@ -400,16 +455,27 @@ function perguntaB1(s: Sessao): Pergunta {
       b.irmaos = v
     })
   }
-  return simNao('B1', BPC.b1Outros, (outros) => {
-    const familia: MembroFamilia[] = []
-    if (b.mae) familia.push('pai_mae')
-    if (b.pai) familia.push('pai_mae')
-    if (b.padrasto) familia.push('padrasto_madrasta')
-    for (let i = 0; i < (b.irmaos ?? 0); i++) familia.push('irmao_solteiro')
-    if (outros) familia.push('outro')
-    s.bpc.familia = familia
-  })
+  return simNao(
+    'B1',
+    BPC.b1Outros,
+    (outros, texto) => {
+      if (outros) s.anotacoes.push({ passo: 'B1', pergunta: BPC.b1Outros[0]!, texto })
+      const familia: MembroFamilia[] = []
+      if (b.mae) familia.push('pai_mae')
+      if (b.pai) familia.push('pai_mae')
+      if (b.padrasto) familia.push('padrasto_madrasta')
+      for (let i = 0; i < (b.irmaos ?? 0); i++) familia.push('irmao_solteiro')
+      if (outros) familia.push('outro')
+      s.bpc.familia = familia
+    },
+    // Quem cita pessoas ("minha mãe", "o tio") está dizendo que sim.
+    { contexto: { nao: RE_NINGUEM_MAIS, sim: RE_PESSOAS } },
+  )
 }
+
+/** Na pergunta da mãe, quem responde costuma ser a própria mãe ("sou eu", "moro com ele"). */
+const RE_MAE_RESPONDENDO =
+  /\b(sou eu|eu mesma|a mae sou eu|eu moro|moro com|moro sozinha|so eu e (ele|ela))\b/
 
 /** B2a pessoa por pessoa: primeiro quem trabalha, depois benefícios e pensões. */
 function perguntaB2a(s: Sessao): Pergunta {
@@ -426,12 +492,9 @@ function perguntaB2a(s: Sessao): Pergunta {
 
   switch (b.etapa) {
     case 'trabalho':
-      return simNao(
-        'B2a',
-        BPC.b2aTrabalho,
-        (v) => ir(v ? 'trabalhoValor' : 'beneficio'),
-        naoEstimou,
-      )
+      return simNao('B2a', BPC.b2aTrabalho, (v) => ir(v ? 'trabalhoValor' : 'beneficio'), {
+        aoNaoSei: naoEstimou,
+      })
     case 'trabalhoValor':
       return valor(
         'B2a',
@@ -449,7 +512,7 @@ function perguntaB2a(s: Sessao): Pergunta {
         'B2a',
         BPC.b2aBeneficio,
         (v) => (v ? ir('beneficioValor') : concluir({ tipo: 'estimada', parcelas: b.parcelas })),
-        naoEstimou,
+        { aoNaoSei: naoEstimou },
       )
     case 'beneficioValor':
       return valor(
@@ -563,6 +626,7 @@ export function conversar(
     bpc: {},
     b1: {},
     b2a: { etapa: 'trabalho', parcelas: [] },
+    anotacoes: [],
   }
   const baloes: Balao[] = []
   const falar = (autor: Balao['autor'], textos: Baloes, hora: string) => {
@@ -572,17 +636,22 @@ export function conversar(
   let leitura = ler(s)
   let pergunta = proxima(s, leitura)
   let passo = pergunta?.passo ?? ''
+  let falhas = 0
   if (pergunta) falar('bot', pergunta.baloes, horaInicio)
 
   for (const { texto, hora } of digitadas) {
     falar('pessoa', [texto], hora)
     if (!pergunta) {
-      falar('bot', NAO_ENTENDI.encerrada, hora)
+      falar('bot', ENCERRADA, hora)
       continue
     }
-    const r = pergunta.responder(texto)
+    const r = pergunta.responder(texto, falhas)
     if (r.baloes) falar('bot', r.baloes, hora)
-    if (r.tipo === 'repetir') continue
+    if (r.tipo === 'repetir') {
+      falhas++
+      continue
+    }
+    falhas = 0
 
     leitura = ler(s)
     pergunta = proxima(s, leitura)
@@ -594,5 +663,5 @@ export function conversar(
     }
   }
 
-  return { baloes, passo, leitura, encerrada: pergunta === null }
+  return { baloes, passo, leitura, anotacoes: s.anotacoes, encerrada: pergunta === null }
 }
