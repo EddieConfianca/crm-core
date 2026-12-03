@@ -85,6 +85,37 @@ export const MATERNIDADE = {
       'Ou mande a data da saída, assim: 10/03/2025. Se não lembrar, diga "não sei".',
     ],
   ],
+  /** M7a: a saída informada no M7 foi no dia do nascimento ou depois. */
+  trabalhavaNoNascimento: [
+    'Entendi, essa saída foi depois do bebê nascer.',
+    'Quando o bebê nasceu, você estava trabalhando de carteira assinada?',
+  ],
+  /** M7b */
+  licencaPagaPelaEmpresa: ['Você tirou a licença-maternidade e recebeu normalmente pela empresa?'],
+  /** M7c */
+  saidaAntesDoNascimento: [
+    'Certo. Então me conta: qual foi a data de saída do último emprego de carteira assinada antes do bebê nascer?',
+    'Pode mandar assim: 10/03/2023',
+  ],
+  /** M7c: a data veio no dia do nascimento ou depois; o motor pede de novo. */
+  saidaAntesDeNovo: [
+    [
+      'Essa data é do dia do nascimento ou depois dele.',
+      'Aqui eu preciso da saída de um emprego de carteira de antes do bebê nascer. Pode mandar assim: 10/03/2023',
+    ],
+    [
+      'Hum, essa data ainda não é de antes do nascimento.',
+      'Olha na carteira de trabalho o emprego anterior a esse e me manda a data de saída dele.',
+    ],
+  ],
+  /** M7c: "não sei". */
+  saidaAntesNaoSei: [
+    ['Sem problema. Se não lembrar o dia, pode mandar só o mês e o ano, assim: março de 2023.'],
+    [
+      'A data fica na carteira de trabalho ou no app Carteira de Trabalho Digital.',
+      'Pode mandar só o mês e o ano, assim: março de 2023.',
+    ],
+  ],
   filhoAte5Anos: ['Seu filho ou sua filha tem até 5 anos de idade?'],
   dataNascimento: ['Qual é a data de nascimento do seu bebê?', 'Pode mandar assim: 15/03/2025'],
   atividadeSemCarteira: [
@@ -249,6 +280,15 @@ export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
   filho_acima_de_5_anos: [
     'Obrigado por responder. O salário-maternidade só pode ser pedido até 5 anos depois do nascimento.',
     'Por isso, infelizmente, não dá para pedir agora. Se precisar de outra ajuda, é só chamar.',
+  ],
+  licenca_ja_recebida: [
+    'Obrigado por me contar.',
+    'Como você tirou a licença e a empresa pagou, o salário-maternidade deste bebê já foi recebido. Ele é pago uma vez só por nascimento.',
+    'Por isso não há o que pedir agora. Se precisar de outra ajuda, é só chamar.',
+  ],
+  licenca_nao_paga: [
+    'Obrigado por me contar! Se você estava de carteira e não recebeu a licença, vale a pena o advogado olhar o seu caso.',
+    REUNIAO,
   ],
   demissao_apos_fato_gerador: [
     'Obrigado por responder! O seu caso precisa de uma olhada com mais calma.',
