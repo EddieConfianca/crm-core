@@ -1,25 +1,31 @@
 # Demo da triagem
 
-SPA estática que simula a conversa do bot de triagem nos dois fluxos de
+SPA estática que simula, como conversa de celular, o bot de triagem nos dois fluxos de
 [`docs/roteiros.md`](../../docs/roteiros.md): salário-maternidade e BPC/LOAS para criança autista.
 Feita para o advogado responsável revisar perguntas, textos e desfechos antes de o bot ir ao ar.
 
+- **Só texto, como no WhatsApp.** Sem botões de resposta: escolhas vêm numeradas na própria
+  mensagem e o bot aceita o número ou a palavra; datas e valores são digitados livres
+  (`15/3/25`, `março de 2025`, `R$ 1.200,00`, `1.200`). Se não entender, o bot pede de novo
+  com um exemplo. "Não sei" vale onde o motor aceita.
 - **A próxima pergunta e o desfecho vêm sempre do motor real** (`@crmcore/regras`:
-  `desfechoMaternidade` e `desfechoBpc`). A UI só mostra o controle do campo que o motor pediu.
+  `desfechoMaternidade` e `desfechoBpc`). A demo só decide como perguntar e como ler o texto.
+  B1 (quem mora com a criança) e B2a (renda por partes) são sequências de perguntas simples
+  que montam um único campo do motor.
 - **Nada é salvo nem enviado.** Sem backend, sem chamadas externas, sem IA, sem `localStorage`.
   A faixa do topo avisa para não digitar dados reais.
-- B0 (escolha do assunto) é por palavra-chave simples na primeira mensagem
-  (`src/palavras-chave.ts`); na versão real, quem lê a mensagem é o bot.
+- O que o CRM receberia fica atrás do botão **Ver o que o escritório recebe**.
 
 ## Onde mexer
 
-| Arquivo            | O quê                                                                        |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `src/mensagens.ts` | **Todos os textos do bot.** Texto provisório, aguarda aprovação do advogado. |
-| `src/config.ts`    | Salário mínimo (2026: R$ 1.621) e data de hoje, passados ao motor.           |
-| `src/estado.ts`    | Reducer da conversa (responder, voltar, recomeçar) e leitura pelo motor.     |
-| `src/passos.ts`    | Código do passo do roteiro (M1, M5a, B2a...) para cada campo pedido.         |
-| `tests/`           | Vitest: caminhos completos dos dois fluxos pelo estado.                      |
+| Arquivo              | O quê                                                                        |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `src/mensagens.ts`   | **Todos os textos do bot.** Texto provisório, aguarda aprovação do advogado. |
+| `src/config.ts`      | Nome do escritório, salário mínimo (2026: R$ 1.621) e data de hoje.          |
+| `src/conversa.ts`    | Motor de diálogo: repassa as mensagens digitadas pelo motor de regras.       |
+| `src/interpretar.ts` | Leitura de sim/não, opção numerada, data, valor e número digitados.          |
+| `src/passos.ts`      | Código do passo do roteiro (M1, M5a, B2a...) para cada campo pedido.         |
+| `tests/`             | Vitest: conversas completas digitando texto e os interpretadores.            |
 
 ## Comandos
 
