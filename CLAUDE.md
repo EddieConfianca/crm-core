@@ -17,10 +17,15 @@ Next.js 15 + TypeScript, shadcn/ui + Tailwind, TanStack Query + Zustand, React H
 Supabase (auto-hospedado) com Postgres + RLS, Drizzle + Supabase CLI, Vitest.
 Hospedagem: servidor Oracle com Docker (NÃO usar Vercel). pnpm workspaces.
 
+Exceção única à regra da Vercel: `apps/demo-triagem`, demo estática para revisão interna, sem
+backend e sem dados (ver o README do app). A regra continua valendo para o produto e para
+qualquer outro app.
+
 ## Estrutura
 
 ```
 apps/web/                 Next.js (UI + API em /api/v1)
+apps/demo-triagem/        demo estática da triagem (Vite + React), usa packages/regras
 packages/db/              schema Drizzle, migrations, seed, testes de RLS
   schema/                 core
   schema/modulos/         atendimento.ts, assinatura.ts, plataforma.ts
@@ -53,6 +58,7 @@ pnpm db:seed
 pnpm db:test              # testes de RLS e papéis
 pnpm --filter @crmcore/regras test
 pnpm --filter web dev
+pnpm --filter @crmcore/demo-triagem dev
 ```
 
 ## Como trabalhar
