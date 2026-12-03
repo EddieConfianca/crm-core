@@ -1,64 +1,598 @@
-import type { Mensagem } from './componentes/Balao'
-import type { Estado, Leitura } from './estado'
+/**
+ * Motor de diálogo da simulação: repassa as mensagens digitadas, uma a uma, pelos
+ * interpretadores de texto e pelo motor de regras real.
+ *
+ * Quem decide qual campo perguntar e o desfecho é sempre `desfechoMaternidade` /
+ * `desfechoBpc`. Aqui só se decide COMO perguntar (texto, subperguntas de B1 e B2a)
+ * e como ler a resposta digitada.
+ */
 import {
+  desfechoBpc,
+  desfechoMaternidade,
+  type CampoMaternidade,
+  type MembroFamilia,
+  type ParcelaRenda,
+  type RendaPorPartes,
+  type ResultadoBpc,
+  type ResultadoMaternidade,
+  type RespostasBpc,
+  type RespostasMaternidade,
+} from '@crmcore/regras'
+import type { ConfigDemo } from './config'
+import {
+  ehNaoSei,
+  formatarMesAno,
+  interpretarData,
+  interpretarEscolha,
+  interpretarInteiro,
+  interpretarSimNao,
+  interpretarValor,
+  type OpcaoTexto,
+} from './interpretar'
+import {
+  avisoDia1,
   BOAS_VINDAS,
+  BPC,
   DESFECHO_BPC,
   DESFECHO_MATERNIDADE,
   ERRO,
-  INICIO,
-  NOTA_DESFECHO,
-  PERGUNTA_BPC,
-  PERGUNTA_M2_REPETIDA,
-  PERGUNTA_MATERNIDADE,
+  ESCOLHA_FLUXO,
+  ESCOLHA_FLUXO_DE_NOVO,
+  inicio,
+  MATERNIDADE,
+  NAO_ENTENDI,
 } from './mensagens'
-import { textoRespostaBpc, textoRespostaMaternidade } from './texto-respostas'
+import { detectarFluxo, type Fluxo } from './palavras-chave'
+import { passoBpc, passoMaternidade } from './passos'
 
-/** Balões da conversa, montados só a partir do estado e da leitura do motor. */
-export function montarMensagens(estado: Estado, leitura: Leitura | null): Mensagem[] {
-  const msgs: Mensagem[] = []
-  const add = (autor: Mensagem['autor'], texto: string) =>
-    msgs.push({ id: String(msgs.length), autor, texto })
+type Baloes = readonly string[]
 
-  add('bot', INICIO.saudacao)
-
-  if (estado.tela === 'inicio' || leitura === null) {
-    if (estado.tela === 'inicio') {
-      for (const texto of estado.naoEntendidas) {
-        add('pessoa', texto)
-        add('bot', INICIO.naoEntendi)
-      }
-    }
-    return msgs
-  }
-
-  add('pessoa', estado.mensagemInicial ?? INICIO.fluxo[estado.fluxo])
-  add('bot', BOAS_VINDAS[estado.fluxo])
-
-  if (leitura.fluxo === 'maternidade') {
-    for (const t of leitura.turnos) {
-      add('bot', t.repetida ? PERGUNTA_M2_REPETIDA : PERGUNTA_MATERNIDADE[t.campo])
-      if (t.entrada) add('pessoa', textoRespostaMaternidade(t.entrada))
-    }
-  } else {
-    for (const t of leitura.turnos) {
-      add('bot', PERGUNTA_BPC[t.campo])
-      if (t.entrada) add('pessoa', textoRespostaBpc(t.entrada))
-    }
-  }
-
-  const r = leitura.resultado
-  if (r.tipo === 'erro') {
-    add('bot', ERRO)
-  } else if (r.tipo === 'desfecho') {
-    add('bot', textoDesfecho(leitura))
-    add('nota', NOTA_DESFECHO[r.desfecho])
-  }
-  return msgs
+export interface MensagemDigitada {
+  texto: string
+  /** Hora mostrada no balão (HH:MM). */
+  hora: string
 }
 
-function textoDesfecho(l: Leitura): string {
-  if (l.fluxo === 'maternidade') {
-    return l.resultado.tipo === 'desfecho' ? DESFECHO_MATERNIDADE[l.resultado.motivo] : ''
+export interface Balao {
+  id: number
+  autor: 'bot' | 'pessoa'
+  texto: string
+  hora: string
+}
+
+type Erro = { tipo: 'erro'; mensagem: string }
+
+export type Leitura =
+  | {
+      fluxo: 'maternidade'
+      respostas: RespostasMaternidade
+      resultado: ResultadoMaternidade | Erro
+    }
+  | { fluxo: 'bpc'; respostas: RespostasBpc; resultado: ResultadoBpc | Erro }
+
+export interface Conversa {
+  baloes: Balao[]
+  /** Passo do roteiro da pergunta em aberto (ou da última respondida, no desfecho). */
+  passo: string
+  /** `null` enquanto o fluxo não foi escolhido. */
+  leitura: Leitura | null
+  encerrada: boolean
+}
+
+/* ------------------------------ Sessão interna ------------------------------ */
+
+interface EstadoB1 {
+  mae?: boolean
+  pai?: boolean
+  padrasto?: boolean
+  irmaos?: number
+}
+
+type EtapaB2a =
+  'trabalho' | 'trabalhoValor' | 'maisTrabalho' | 'beneficio' | 'beneficioValor' | 'maisBeneficio'
+
+interface Sessao {
+  config: ConfigDemo
+  fluxo: Fluxo | null
+  pediuEscolha: boolean
+  mat: RespostasMaternidade
+  m2Repetida: boolean
+  bpc: RespostasBpc
+  b1: EstadoB1
+  b2a: { etapa: EtapaB2a; parcelas: ParcelaRenda[] }
+}
+
+type Resposta = { tipo: 'avancar'; baloes?: Baloes } | { tipo: 'repetir'; baloes: Baloes }
+
+interface Pergunta {
+  passo: string
+  baloes: Baloes
+  responder: (texto: string) => Resposta
+}
+
+const avancar = (baloes?: Baloes): Resposta => ({ tipo: 'avancar', baloes })
+const repetir = (baloes: Baloes): Resposta => ({ tipo: 'repetir', baloes })
+
+/* ---------------------------- Tipos de pergunta ---------------------------- */
+
+function simNao(
+  passo: string,
+  baloes: Baloes,
+  aplicar: (v: boolean) => Resposta | void,
+  aoNaoSei?: () => Resposta,
+): Pergunta {
+  return {
+    passo,
+    baloes,
+    responder: (t) => {
+      const r = interpretarSimNao(t)
+      if (r.tipo === 'ok') return aplicar(r.valor) ?? avancar()
+      if (r.tipo === 'naoSei') return aoNaoSei ? aoNaoSei() : repetir(NAO_ENTENDI.naoSeiSimNao)
+      return repetir(NAO_ENTENDI.simNao)
+    },
   }
-  return l.resultado.tipo === 'desfecho' ? DESFECHO_BPC[l.resultado.motivo] : ''
+}
+
+type LimiteData = 'ate_hoje' | 'de_hoje_em_diante'
+
+/** Lê a data; devolve o ISO e os balões de aviso, ou a resposta de repetir. */
+function lerData(
+  texto: string,
+  hoje: string,
+  limite: LimiteData,
+): { iso: string; aviso?: Baloes } | Resposta | 'naoSei' | 'invalido' {
+  const r = interpretarData(texto, hoje)
+  if (r.tipo === 'naoSei') return 'naoSei'
+  if (r.tipo === 'invalido') return 'invalido'
+  if (limite === 'ate_hoje' && r.valor > hoje) return repetir(NAO_ENTENDI.dataFutura)
+  if (limite === 'de_hoje_em_diante' && r.valor < hoje) return repetir(NAO_ENTENDI.partoPassado)
+  return { iso: r.valor, aviso: 'soMes' in r ? [avisoDia1(formatarMesAno(r.valor))] : undefined }
+}
+
+function data(
+  passo: string,
+  baloes: Baloes,
+  hoje: string,
+  limite: LimiteData,
+  aplicar: (iso: string) => void,
+  aoNaoSei?: () => Resposta,
+): Pergunta {
+  return {
+    passo,
+    baloes,
+    responder: (t) => {
+      const r = lerData(t, hoje, limite)
+      if (r === 'naoSei') return aoNaoSei ? aoNaoSei() : repetir(NAO_ENTENDI.data)
+      if (r === 'invalido') return repetir(NAO_ENTENDI.data)
+      if ('tipo' in r) return r
+      aplicar(r.iso)
+      return avancar(r.aviso)
+    },
+  }
+}
+
+function valor(
+  passo: string,
+  baloes: Baloes,
+  aplicar: (centavos: number) => void,
+  aoNaoSei: () => Resposta,
+): Pergunta {
+  return {
+    passo,
+    baloes,
+    responder: (t) => {
+      const r = interpretarValor(t)
+      if (r.tipo === 'naoSei') return aoNaoSei()
+      if (r.tipo === 'invalido') return repetir(NAO_ENTENDI.valor)
+      aplicar(r.valor)
+      return avancar()
+    },
+  }
+}
+
+function inteiro(
+  passo: string,
+  baloes: Baloes,
+  faixa: { min: number; max: number },
+  seInvalido: Baloes,
+  aplicar: (n: number) => void,
+): Pergunta {
+  return {
+    passo,
+    baloes,
+    responder: (t) => {
+      const r = interpretarInteiro(t, faixa)
+      if (r.tipo === 'naoSei') return repetir(NAO_ENTENDI.naoSeiNumero)
+      if (r.tipo === 'invalido') return repetir(seInvalido)
+      aplicar(r.valor)
+      return avancar()
+    },
+  }
+}
+
+function escolha<T>(
+  passo: string,
+  baloes: Baloes,
+  opcoes: readonly OpcaoTexto<T>[],
+  aplicar: (v: T) => void,
+  seInvalido: Baloes = NAO_ENTENDI.escolha,
+): Pergunta {
+  return {
+    passo,
+    baloes,
+    responder: (t) => {
+      const r = interpretarEscolha(t, opcoes)
+      if (r.tipo !== 'ok') return repetir(seInvalido)
+      aplicar(r.valor)
+      return avancar()
+    },
+  }
+}
+
+/* --------------------------------- Início --------------------------------- */
+
+const OPCOES_FLUXO: OpcaoTexto<Fluxo>[] = [
+  { valor: 'maternidade', palavras: /maternidade|gravida|gestante|bebe|parto|nasceu/ },
+  { valor: 'bpc', palavras: /autis|\bbpc\b|\bloas\b|\btea\b|espectro|crianca/ },
+]
+
+function perguntaInicio(s: Sessao): Pergunta {
+  if (!s.pediuEscolha) {
+    return {
+      passo: 'B0',
+      baloes: inicio(s.config.nomeEscritorio),
+      responder: (t) => {
+        const f = detectarFluxo(t)
+        if (!f) {
+          s.pediuEscolha = true
+          return avancar()
+        }
+        s.fluxo = f
+        return avancar(BOAS_VINDAS[f])
+      },
+    }
+  }
+  return {
+    passo: 'B0',
+    baloes: ESCOLHA_FLUXO,
+    responder: (t) => {
+      const r = interpretarEscolha(t, OPCOES_FLUXO)
+      if (r.tipo !== 'ok') return repetir(ESCOLHA_FLUXO_DE_NOVO)
+      s.fluxo = r.valor
+      return avancar(BOAS_VINDAS[r.valor])
+    },
+  }
+}
+
+/* ---------------------------- Salário-maternidade ---------------------------- */
+
+const OPCOES_SITUACAO: OpcaoTexto<'gestante' | 'nascido'>[] = [
+  { valor: 'gestante', palavras: /gravida|gestante|gravidez|esperando|nao nasceu/ },
+  { valor: 'nascido', palavras: /(?<!nao )(nasceu|nascido|nascida)/ },
+]
+
+const OPCOES_ATIVIDADE: OpcaoTexto<'mei' | 'autonoma' | 'rural' | 'nenhuma'>[] = [
+  { valor: 'mei', palavras: /\bmei\b/ },
+  { valor: 'autonoma', palavras: /autonom|conta propria|diarista|vendia|costur|faxina/ },
+  { valor: 'rural', palavras: /rural|roca|lavoura|agricult|plantava|campo/ },
+  { valor: 'nenhuma', palavras: /nenhum|nao trabalhava|^nao$|^n$/ },
+]
+
+const OPCOES_DEMISSAO: OpcaoTexto<'nao_demitida' | 'avulso'>[] = [
+  {
+    valor: 'nao_demitida',
+    palavras: /ainda trabalho|trabalhando|nao fui demitida|nao sai|ainda estou|continuo|empregada/,
+  },
+  { valor: 'avulso', palavras: /sem registro|sem carteira|informal|bico|nao era registrad/ },
+]
+
+function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
+  const r = s.mat
+  const hoje = s.config.hoje
+  const passo = passoMaternidade(campo, r)
+  switch (campo) {
+    case 'situacao':
+      return escolha(passo, MATERNIDADE.situacao, OPCOES_SITUACAO, (v) => (r.situacao = v))
+    case 'dataPrevistaParto':
+      return data(
+        passo,
+        s.m2Repetida ? MATERNIDADE.dataPrevistaPartoRepetida : MATERNIDADE.dataPrevistaParto,
+        hoje,
+        'de_hoje_em_diante',
+        (v) => (r.dataPrevistaParto = v),
+        () => {
+          if (!s.m2Repetida) {
+            s.m2Repetida = true
+            return avancar()
+          }
+          r.dataPrevistaParto = 'nao_sabe'
+          return avancar()
+        },
+      )
+    case 'mesesGestacao':
+      return inteiro(
+        passo,
+        MATERNIDADE.mesesGestacao,
+        { min: 0, max: 9 },
+        NAO_ENTENDI.meses,
+        (v) => {
+          r.mesesGestacao = v
+        },
+      )
+    case 'jaTrabalhouCarteira':
+      return simNao(passo, MATERNIDADE.jaTrabalhouCarteira, (v) => {
+        r.jaTrabalhouCarteira = v
+      })
+    case 'filhoAte5Anos':
+      return simNao(passo, MATERNIDADE.filhoAte5Anos, (v) => {
+        r.filhoAte5Anos = v
+      })
+    case 'recebeuSeguroDesemprego':
+      return simNao(passo, MATERNIDADE.recebeuSeguroDesemprego, (v) => {
+        r.recebeuSeguroDesemprego = v
+      })
+    case 'dataNascimento':
+      return data(passo, MATERNIDADE.dataNascimento, hoje, 'ate_hoje', (v) => {
+        r.dataNascimento = v
+      })
+    case 'atividadeSemCarteira':
+      return escolha(passo, MATERNIDADE.atividadeSemCarteira, OPCOES_ATIVIDADE, (v) => {
+        r.atividadeSemCarteira = v
+      })
+    case 'anosCarteira':
+      return inteiro(
+        passo,
+        MATERNIDADE.anosCarteira,
+        { min: 0, max: 60 },
+        NAO_ENTENDI.anos,
+        (v) => {
+          r.anosCarteira = v
+        },
+      )
+    case 'demissao':
+      return {
+        passo,
+        baloes: MATERNIDADE.demissao,
+        responder: (t) => {
+          if (ehNaoSei(t)) {
+            r.demissao = { tipo: 'nao_informou' }
+            return avancar()
+          }
+          const d = lerData(t, hoje, 'ate_hoje')
+          if (d !== 'invalido' && d !== 'naoSei') {
+            if ('tipo' in d) return d
+            r.demissao = { tipo: 'data', data: d.iso }
+            return avancar(d.aviso)
+          }
+          const e = interpretarEscolha(t, OPCOES_DEMISSAO)
+          if (e.tipo === 'ok') {
+            r.demissao = { tipo: e.valor }
+            return avancar()
+          }
+          return repetir(['Desculpe, não entendi.', MATERNIDADE.demissao[1]!])
+        },
+      }
+  }
+}
+
+/* -------------------------------- BPC/LOAS -------------------------------- */
+
+/** B1 em perguntas simples; monta o `MembroFamilia[]` do motor na última resposta. */
+function perguntaB1(s: Sessao): Pergunta {
+  const b = s.b1
+  if (b.mae === undefined) {
+    return simNao('B1', [BPC.b1Intro, ...BPC.b1Mae], (v) => {
+      b.mae = v
+    })
+  }
+  if (b.pai === undefined) {
+    return simNao('B1', BPC.b1Pai, (v) => {
+      b.pai = v
+    })
+  }
+  if ((!b.mae || !b.pai) && b.padrasto === undefined) {
+    return simNao('B1', BPC.b1Padrasto, (v) => {
+      b.padrasto = v
+    })
+  }
+  if (b.irmaos === undefined) {
+    return inteiro('B1', BPC.b1Irmaos, { min: 0, max: 20 }, NAO_ENTENDI.irmaos, (v) => {
+      b.irmaos = v
+    })
+  }
+  return simNao('B1', BPC.b1Outros, (outros) => {
+    const familia: MembroFamilia[] = []
+    if (b.mae) familia.push('pai_mae')
+    if (b.pai) familia.push('pai_mae')
+    if (b.padrasto) familia.push('padrasto_madrasta')
+    for (let i = 0; i < (b.irmaos ?? 0); i++) familia.push('irmao_solteiro')
+    if (outros) familia.push('outro')
+    s.bpc.familia = familia
+  })
+}
+
+/** B2a pessoa por pessoa: primeiro quem trabalha, depois benefícios e pensões. */
+function perguntaB2a(s: Sessao): Pergunta {
+  const b = s.b2a
+  const concluir = (renda: RendaPorPartes): Resposta => {
+    s.bpc.rendaPorPartes = renda
+    return avancar()
+  }
+  const naoEstimou = () => concluir({ tipo: 'nao_estimou' })
+  const ir = (etapa: EtapaB2a) => {
+    b.etapa = etapa
+  }
+  const tem = (origem: ParcelaRenda['origem']) => b.parcelas.some((p) => p.origem === origem)
+
+  switch (b.etapa) {
+    case 'trabalho':
+      return simNao(
+        'B2a',
+        BPC.b2aTrabalho,
+        (v) => ir(v ? 'trabalhoValor' : 'beneficio'),
+        naoEstimou,
+      )
+    case 'trabalhoValor':
+      return valor(
+        'B2a',
+        tem('trabalho') ? BPC.b2aTrabalhoValorOutro : BPC.b2aTrabalhoValor,
+        (v) => {
+          b.parcelas.push({ origem: 'trabalho', valor: v })
+          ir('maisTrabalho')
+        },
+        naoEstimou,
+      )
+    case 'maisTrabalho':
+      return simNao('B2a', BPC.b2aMaisTrabalho, (v) => ir(v ? 'trabalhoValor' : 'beneficio'))
+    case 'beneficio':
+      return simNao(
+        'B2a',
+        BPC.b2aBeneficio,
+        (v) => (v ? ir('beneficioValor') : concluir({ tipo: 'estimada', parcelas: b.parcelas })),
+        naoEstimou,
+      )
+    case 'beneficioValor':
+      return valor(
+        'B2a',
+        tem('beneficio') ? BPC.b2aBeneficioValorOutro : BPC.b2aBeneficioValor,
+        (v) => {
+          b.parcelas.push({ origem: 'beneficio', valor: v })
+          ir('maisBeneficio')
+        },
+        naoEstimou,
+      )
+    case 'maisBeneficio':
+      return simNao('B2a', BPC.b2aMaisBeneficio, (v) =>
+        v ? ir('beneficioValor') : concluir({ tipo: 'estimada', parcelas: b.parcelas }),
+      )
+  }
+}
+
+function perguntaBpc(s: Sessao, campo: keyof RespostasBpc): Pergunta {
+  const r = s.bpc
+  const passo = passoBpc(campo)
+  switch (campo) {
+    case 'familia':
+      return perguntaB1(s)
+    case 'rendaPorPartes':
+      return perguntaB2a(s)
+    case 'rendaFamiliar':
+      return valor(
+        passo,
+        BPC.rendaFamiliar,
+        (v) => (r.rendaFamiliar = v),
+        () => {
+          r.rendaFamiliar = 'nao_sabe'
+          return avancar()
+        },
+      )
+    case 'recebeBolsaFamilia':
+      return simNao(passo, BPC.recebeBolsaFamilia, (v) => {
+        r.recebeBolsaFamilia = v
+      })
+    case 'temLaudo':
+      return simNao(passo, BPC.temLaudo, (v) => {
+        r.temLaudo = v
+      })
+  }
+}
+
+/* ------------------------------ Passo a passo ------------------------------ */
+
+function chamar<R>(f: () => R): R | Erro {
+  try {
+    return f()
+  } catch (e) {
+    return { tipo: 'erro', mensagem: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+function ler(s: Sessao): Leitura | null {
+  if (s.fluxo === 'maternidade') {
+    const { hoje } = s.config
+    return {
+      fluxo: 'maternidade',
+      respostas: s.mat,
+      resultado: chamar(() => desfechoMaternidade(s.mat, { hoje })),
+    }
+  }
+  if (s.fluxo === 'bpc') {
+    const { salarioMinimo } = s.config
+    return {
+      fluxo: 'bpc',
+      respostas: s.bpc,
+      resultado: chamar(() => desfechoBpc(s.bpc, { salarioMinimo })),
+    }
+  }
+  return null
+}
+
+/** Próxima pergunta, pedida pelo motor; `null` quando há desfecho (ou erro). */
+function proxima(s: Sessao, l: Leitura | null): Pergunta | null {
+  if (l === null) return perguntaInicio(s)
+  if (l.resultado.tipo !== 'pergunta') return null
+  return l.fluxo === 'maternidade'
+    ? perguntaMaternidade(s, l.resultado.campo)
+    : perguntaBpc(s, l.resultado.campo)
+}
+
+function baloesFinais(l: Leitura): Baloes {
+  if (l.fluxo === 'maternidade') {
+    const r = l.resultado
+    return r.tipo === 'desfecho' ? DESFECHO_MATERNIDADE[r.motivo] : r.tipo === 'erro' ? ERRO : []
+  }
+  const r = l.resultado
+  return r.tipo === 'desfecho' ? DESFECHO_BPC[r.motivo] : r.tipo === 'erro' ? ERRO : []
+}
+
+/**
+ * Repassa a conversa inteira a partir das mensagens digitadas. Função pura: a mesma lista
+ * de mensagens sempre gera a mesma conversa.
+ */
+export function conversar(
+  digitadas: readonly MensagemDigitada[],
+  config: ConfigDemo,
+  horaInicio: string,
+): Conversa {
+  const s: Sessao = {
+    config,
+    fluxo: null,
+    pediuEscolha: false,
+    mat: {},
+    m2Repetida: false,
+    bpc: {},
+    b1: {},
+    b2a: { etapa: 'trabalho', parcelas: [] },
+  }
+  const baloes: Balao[] = []
+  const falar = (autor: Balao['autor'], textos: Baloes, hora: string) => {
+    for (const texto of textos) baloes.push({ id: baloes.length, autor, texto, hora })
+  }
+
+  let leitura = ler(s)
+  let pergunta = proxima(s, leitura)
+  let passo = pergunta?.passo ?? ''
+  if (pergunta) falar('bot', pergunta.baloes, horaInicio)
+
+  for (const { texto, hora } of digitadas) {
+    falar('pessoa', [texto], hora)
+    if (!pergunta) {
+      falar('bot', NAO_ENTENDI.encerrada, hora)
+      continue
+    }
+    const r = pergunta.responder(texto)
+    if (r.baloes) falar('bot', r.baloes, hora)
+    if (r.tipo === 'repetir') continue
+
+    leitura = ler(s)
+    pergunta = proxima(s, leitura)
+    if (pergunta) {
+      passo = pergunta.passo
+      falar('bot', pergunta.baloes, hora)
+    } else if (leitura) {
+      falar('bot', baloesFinais(leitura), hora)
+    }
+  }
+
+  return { baloes, passo, leitura, encerrada: pergunta === null }
 }

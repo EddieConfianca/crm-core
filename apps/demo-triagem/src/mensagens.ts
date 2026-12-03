@@ -3,186 +3,236 @@
  *  TEXTO PROVISÓRIO, AGUARDA APROVAÇÃO DO ADVOGADO RESPONSÁVEL.
  *
  *  Todas as mensagens que o bot manda na simulação estão neste arquivo.
- *  Público: mães e pessoas em situação vulnerável. Frases curtas, palavras
- *  simples, sem termo jurídico e sem dizer "você não tem direito".
+ *  Público: mães e pessoas em situação vulnerável. Mensagens curtas (1 ou 2 frases
+ *  por balão), linguagem simples e acolhedora, sem juridiquês, tratando por "você".
+ *  Cada item é uma lista: cada texto vira um balão, enviados em sequência.
  *  Para revisar: altere só os textos entre aspas; os nomes à esquerda não mudam.
  * ============================================================================
  */
-import type {
-  AtividadeSemCarteira,
-  CampoBpc,
-  CampoMaternidade,
-  Desfecho,
-  MembroFamilia,
-  MotivoBpc,
-  MotivoMaternidade,
-  ParcelaRenda,
-} from '@crmcore/regras'
+import type { MotivoBpc, MotivoMaternidade } from '@crmcore/regras'
 import type { Fluxo } from './palavras-chave'
+
+type Baloes = readonly string[]
 
 export const STATUS_TEXTO = 'Texto provisório, aguarda aprovação'
 
 export const AVISO_TOPO = 'Simulação para revisão interna — não digite dados reais'
 
-export const INICIO = {
-  saudacao:
-    'Olá! Aqui é o atendimento do escritório. Me conte em poucas palavras o que você precisa, ou toque numa das opções abaixo.',
-  naoEntendi: 'Desculpe, não consegui entender o assunto. Você pode tocar numa das opções abaixo?',
-  placeholder: 'Escreva sua mensagem',
-  fluxo: {
-    maternidade: 'Salário-maternidade',
-    bpc: 'Benefício (BPC/LOAS) para criança autista',
-  } satisfies Record<Fluxo, string>,
+/* --------------------------------- Início --------------------------------- */
+
+export const inicio = (nomeEscritorio: string): Baloes => [
+  `Olá! Aqui é do escritório ${nomeEscritorio}. Que bom que você chamou.`,
+  'Antes de começar: o que você contar aqui é usado só pela nossa equipe para entender o seu caso, com sigilo e seguindo a LGPD. Você não precisa mandar documentos agora.',
+  'Como posso te ajudar hoje?',
+]
+
+export const ESCOLHA_FLUXO: Baloes = [
+  'Não entendi bem o assunto. Para eu te ajudar melhor, me responde com o número:',
+  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)',
+]
+
+export const ESCOLHA_FLUXO_DE_NOVO: Baloes = [
+  'Desculpe, não entendi. Me responde só com o número 1 ou 2:',
+  '1 - salário-maternidade\n2 - benefício para criança autista',
+]
+
+export const BOAS_VINDAS: Record<Fluxo, Baloes> = {
+  maternidade: [
+    'Entendi, é sobre o salário-maternidade.',
+    'Vou te fazer algumas perguntas rápidas. Pode responder do seu jeito.',
+  ],
+  bpc: [
+    'Entendi, é sobre o benefício para a criança.',
+    'Vou te fazer algumas perguntas rápidas. Pode responder do seu jeito.',
+  ],
 }
 
-export const BOAS_VINDAS: Record<Fluxo, string> = {
-  maternidade:
-    'Certo! Vou fazer algumas perguntas rápidas sobre o salário-maternidade. É só tocar na resposta ou escrever.',
-  bpc: 'Certo! Vou fazer algumas perguntas rápidas sobre o benefício para a criança. É só tocar na resposta ou escrever.',
-}
+/* ---------------------------- Salário-maternidade ---------------------------- */
 
-/* ------------------------------ Perguntas ------------------------------ */
-
-export const PERGUNTA_MATERNIDADE: Record<CampoMaternidade, string> = {
-  situacao: 'Você está grávida ou o bebê já nasceu?',
-  dataPrevistaParto: 'Qual é a data prevista para o parto? Está no cartão da gestante.',
-  mesesGestacao: 'Sem problema. Com quantos meses de gravidez você está hoje?',
-  jaTrabalhouCarteira: 'Você já trabalhou de carteira assinada alguma vez?',
-  demissao: 'Qual foi a data da sua última demissão de um trabalho de carteira assinada?',
-  filhoAte5Anos: 'Seu filho ou sua filha tem até 5 anos de idade?',
-  dataNascimento: 'Qual é a data de nascimento do seu filho ou da sua filha?',
-  atividadeSemCarteira:
-    'Durante a gravidez, você trabalhava por conta própria? Escolha a opção mais parecida.',
-  recebeuSeguroDesemprego: 'Quando foi demitida desse trabalho, você recebeu seguro-desemprego?',
-  anosCarteira:
+export const MATERNIDADE = {
+  situacao: [
+    'Você está grávida ou o bebê já nasceu?',
+    'Me responde com o número:\n1 - estou grávida\n2 - meu filho já nasceu',
+  ],
+  dataPrevistaParto: [
+    'Que bênção! Qual é a data prevista para o parto?',
+    'Ela fica no cartão da gestante. Pode mandar assim: 20/05/2027',
+  ],
+  dataPrevistaPartoRepetida: [
+    'Sem problema. Dá uma olhadinha no cartão da gestante ou no último ultrassom.',
+    'Se achar, me manda a data. Se não tiver, é só dizer "não sei".',
+  ],
+  mesesGestacao: ['Tudo bem! Com quantos meses de gravidez você está hoje?'],
+  jaTrabalhouCarteira: ['Você já trabalhou de carteira assinada alguma vez?'],
+  demissao: [
+    'Qual foi a data da sua última saída de um emprego de carteira assinada?',
+    'Pode mandar assim: 10/03/2025.\nSe ainda trabalha de carteira, responda 1.\nSe o trabalho era sem registro, responda 2.',
+  ],
+  filhoAte5Anos: ['Seu filho ou sua filha tem até 5 anos de idade?'],
+  dataNascimento: ['Qual é a data de nascimento do seu bebê?', 'Pode mandar assim: 15/03/2025'],
+  atividadeSemCarteira: [
+    'Durante a gravidez, você trabalhava por conta própria? Me responde com o número:',
+    '1 - era MEI\n2 - trabalhava por conta própria (autônoma)\n3 - trabalhava na roça\n4 - nenhuma dessas',
+  ],
+  recebeuSeguroDesemprego: ['Quando você saiu desse emprego, recebeu seguro-desemprego?'],
+  anosCarteira: [
     'Somando todos os empregos de carteira assinada, quantos anos você trabalhou, mais ou menos?',
+  ],
+} satisfies Record<string, Baloes>
+
+/* -------------------------------- BPC/LOAS -------------------------------- */
+
+export const BPC = {
+  b1Intro: 'Agora quero entender quem mora com a criança.',
+  b1Mae: ['A mãe da criança mora com ela?'],
+  b1Pai: ['E o pai?'],
+  b1Padrasto: ['Tem padrasto ou madrasta morando junto?'],
+  b1Irmaos: [
+    'Quantos irmãos ou irmãs solteiros moram na mesma casa?',
+    'Pode contar meio-irmãos também. Se não tiver, responda 0.',
+  ],
+  b1Outros: [
+    'Mora mais alguém com vocês? Por exemplo avós ou tios.',
+    'Essas pessoas não entram na conta do benefício, mas é bom eu saber.',
+  ],
+  rendaFamiliar: [
+    'Somando tudo o que entra na casa por mês (salários, bicos, pensão, aposentadoria e também o Bolsa Família), quanto dá mais ou menos?',
+    'Pode mandar só o número, assim: 1200',
+  ],
+  b2aTrabalho: [
+    'Tudo bem, vamos por partes.',
+    'Alguém da casa trabalha, faz bico ou tem algum ganho?',
+  ],
+  b2aTrabalhoValor: ['Quanto essa pessoa ganha por mês, mais ou menos?'],
+  b2aTrabalhoValorOutro: ['E quanto essa outra pessoa ganha por mês?'],
+  b2aMaisTrabalho: ['Mais alguém da casa trabalha ou faz bico?'],
+  b2aBeneficio: ['Alguém da casa recebe aposentadoria, pensão, Bolsa Família ou outro benefício?'],
+  b2aBeneficioValor: ['Quanto é por mês?'],
+  b2aBeneficioValorOutro: ['E quanto é esse outro, por mês?'],
+  b2aMaisBeneficio: ['Mais alguém recebe algum benefício ou pensão?'],
+  recebeBolsaFamilia: ['Alguém da casa recebe Bolsa Família?'],
+  temLaudo: ['A criança já tem diagnóstico ou laudo médico de autismo?'],
+} satisfies Record<string, Baloes | string>
+
+/* ------------------------- Quando o bot não entende ------------------------- */
+
+export const NAO_ENTENDI = {
+  simNao: ['Desculpe, não entendi. Pode me responder só com sim ou não?'],
+  naoSeiSimNao: ['Tudo bem não ter certeza. Me diga o que você acha: sim ou não?'],
+  data: ['Desculpe, não entendi a data. Pode mandar assim: 15/03/2025?'],
+  dataFutura: ['Essa data ainda não chegou. Pode conferir e mandar de novo? Exemplo: 15/03/2025'],
+  partoPassado: [
+    'Essa data já passou. Pode conferir a data prevista do parto? Exemplo: 20/05/2027',
+  ],
+  valor: ['Desculpe, não entendi o valor. Pode mandar só o número, assim: 1200'],
+  meses: ['Desculpe, não entendi. Me diga só o número de meses, de 0 a 9. Exemplo: 4'],
+  anos: ['Desculpe, não entendi. Me diga só o número de anos. Exemplo: 6'],
+  irmaos: ['Desculpe, não entendi. Me diga só quantos são. Exemplo: 2 (ou 0, se não tiver)'],
+  naoSeiNumero: ['Tudo bem não saber certinho. Me diga um número aproximado.'],
+  escolha: ['Desculpe, não entendi. Me responde só com o número de uma das opções.'],
+  encerrada: [
+    'Esta conversa de simulação já terminou. Para testar de novo, use o menu e toque em "Recomeçar".',
+  ],
+} satisfies Record<string, Baloes>
+
+/** Data com só mês e ano: o bot avisa que vai considerar o dia 1. */
+export function avisoDia1(mesAno: string): string {
+  return `Anotei 1º de ${mesAno}, porque você não disse o dia. Depois a equipe confirma com você.`
 }
 
-/** M2 de novo, quando a pessoa não soube a data na primeira vez. */
-export const PERGUNTA_M2_REPETIDA =
-  'Tente olhar no cartão da gestante ou no último exame de ultrassom. Sabe a data prevista do parto?'
+/* -------------------------------- Desfechos -------------------------------- */
 
-export const PERGUNTA_BPC: Record<CampoBpc, string> = {
-  familia:
-    'Quem mora na mesma casa que a criança? Toque em + para cada pessoa. Não conte a própria criança.',
-  rendaFamiliar:
-    'Quanto entra de dinheiro na casa por mês, somando tudo? Conte salário, bicos, pensão, benefícios e também o Bolsa Família.',
-  rendaPorPartes:
-    'Vamos fazer por partes. Para cada pessoa da casa que ganha algum dinheiro, diga de onde vem e quanto é por mês.',
-  recebeBolsaFamilia: 'Alguém da casa recebe Bolsa Família?',
-  temLaudo: 'A criança já tem diagnóstico ou laudo médico de autismo?',
+const REUNIAO = 'Vou passar o seu contato para o advogado marcar um horário com você.'
+const HUMANO = 'Uma pessoa da nossa equipe vai continuar com você aqui mesmo, tá bom?'
+
+export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
+  sem_carteira_guia_inss: [
+    'Obrigado por responder!',
+    'Mesmo sem carteira assinada, pode haver um caminho pagando uma guia do INSS.',
+    REUNIAO,
+  ],
+  sem_carteira_atividade_propria: ['Obrigado por responder!', REUNIAO],
+  periodo_de_graca: [
+    'Obrigado por responder! Pelas datas que você contou, vale a pena o advogado olhar o seu caso.',
+    REUNIAO,
+  ],
+  fora_do_periodo_de_graca: [
+    'Obrigado por responder. Pelas datas que você contou, já passou muito tempo desde a sua última carteira assinada.',
+    'Por isso, infelizmente, não dá para pedir o salário-maternidade agora.',
+    'Se alguma data estiver diferente, é só me chamar de novo.',
+  ],
+  demissao_nao_informada: [
+    'Obrigado por responder. Sem a data da sua última saída de um emprego de carteira, não consigo seguir agora.',
+    'Essa data fica na carteira de trabalho ou no app Carteira de Trabalho Digital. Quando tiver, é só me chamar.',
+  ],
+  trabalho_sem_registro: [
+    'Obrigado por responder. Quando o trabalho é sem registro na carteira, esse pedido infelizmente não costuma dar certo.',
+    'Se você teve algum emprego de carteira assinada, me chama de novo.',
+  ],
+  ainda_empregada: [
+    'Obrigado por responder. Como você ainda trabalha de carteira assinada, quem paga o salário-maternidade é a própria empresa.',
+    'Se a empresa não pagar, me chama que a gente te ajuda.',
+  ],
+  gestante_ainda_empregada: [
+    'Que bom que você está trabalhando! Nesse caso, quem paga o salário-maternidade é a própria empresa, quando o bebê nascer.',
+    'Se a empresa não pagar, me chama que a gente te ajuda.',
+  ],
+  gestante_sem_data_demissao: ['Obrigado por responder!', HUMANO],
+  filho_acima_de_5_anos: [
+    'Obrigado por responder. O salário-maternidade só pode ser pedido até 5 anos depois do nascimento.',
+    'Por isso, infelizmente, não dá para pedir agora. Se precisar de outra ajuda, é só chamar.',
+  ],
+  demissao_apos_fato_gerador: [
+    'Obrigado por responder! O seu caso precisa de uma olhada com mais calma.',
+    HUMANO,
+  ],
 }
 
-/* ------------------------- Opções de resposta ------------------------- */
-
-export const OPCOES = {
-  sim: 'Sim',
-  nao: 'Não',
-  naoSei: 'Não sei',
-  confirmar: 'Enviar',
-  situacao: { gestante: 'Estou grávida', nascido: 'O bebê já nasceu' },
-  mesesMenosDeUm: 'Menos de 1 mês',
-  meses: (n: number) => (n === 1 ? '1 mês' : `${n} meses`),
-  atividade: {
-    mei: 'Era MEI',
-    autonoma: 'Trabalhava por conta própria (autônoma)',
-    rural: 'Trabalhava na roça (rural)',
-    nenhuma: 'Nenhuma dessas',
-  } satisfies Record<AtividadeSemCarteira, string>,
-  demissao: {
-    naoDemitida: 'Ainda trabalho de carteira',
-    avulso: 'Era trabalho sem registro',
-    naoInformou: 'Não lembro / prefiro não dizer',
-  },
-  anos: (n: number) => (n === 1 ? '1 ano' : `${n} anos`),
-  familia: {
-    pai_mae: 'Mãe ou pai',
-    padrasto_madrasta: 'Padrasto ou madrasta',
-    conjuge: 'Marido, esposa ou companheiro(a) da criança',
-    irmao_solteiro: 'Irmão ou irmã solteiro(a)',
-    filho_solteiro: 'Filho ou filha solteiro(a) da criança',
-    enteado_solteiro: 'Enteado(a) solteiro(a) da criança',
-    menor_tutelado: 'Criança sob tutela',
-    outro: 'Outra pessoa (avó, tio, irmão casado...)',
-  } satisfies Record<MembroFamilia, string>,
-  familiaNinguem: 'A criança mora sozinha comigo',
-  origem: {
-    trabalho: 'Trabalho ou bico',
-    beneficio: 'Benefício do governo',
-    pensao: 'Pensão',
-  } satisfies Record<ParcelaRenda['origem'], string>,
-  adicionarParte: 'Adicionar',
-  somarPartes: 'Pronto, pode somar',
-  ninguemTemRenda: 'Ninguém da casa tem renda',
-  naoConsigoEstimar: 'Não consigo dizer',
-  valorPlaceholder: '0,00',
-  anosPlaceholder: 'anos',
+export const DESFECHO_BPC: Record<MotivoBpc, Baloes> = {
+  renda_acima_do_limite: [
+    'Obrigado por responder. Pela renda da casa e pelo número de pessoas, o benefício infelizmente não pode ser pedido agora.',
+    'A regra do governo é bem apertada. Se a renda da casa diminuir, me chama de novo.',
+  ],
+  renda_desconhecida: [
+    'Obrigado por responder! Para entender a renda da casa com calma, vou chamar alguém da equipe.',
+    HUMANO,
+  ],
+  sem_laudo: [
+    'Obrigado por responder. Para pedir o benefício, a criança precisa de um laudo médico.',
+    'Procure o posto de saúde ou o CAPS da sua cidade para fazer a avaliação.',
+    'Daqui a uns 2 meses a gente volta a falar com você, combinado?',
+  ],
+  renda_dentro_do_limite_com_laudo: [
+    'Obrigado por responder! Vale a pena o advogado olhar o caso da criança.',
+    REUNIAO,
+  ],
 }
 
-/* --------------------- Respostas mostradas no balão --------------------- */
+export const ERRO: Baloes = [
+  'Desculpe, algo deu errado com essa resposta. Use o menu e toque em "Voltar uma resposta" para tentar de novo.',
+]
 
-export const RESPOSTA = {
-  naoSei: 'Não sei',
-  familiaVazia: 'Ninguém além da criança',
-  rendaNaoSabe: 'Não sei',
-  partesNaoEstimou: 'Não consigo dizer',
-  partesNenhuma: 'Ninguém tem renda',
+/* ---------------------------- Tela e painel ---------------------------- */
+
+export const TELA = {
+  placeholder: 'Mensagem',
+  enviar: 'Enviar',
+  digitando: 'digitando...',
+  online: 'online',
+  menu: 'Mais opções',
+  voltar: 'Voltar uma resposta',
+  recomecar: 'Recomeçar',
+  verPainel: 'Ver o que o escritório recebe',
+  fecharPainel: 'Fechar',
 }
-
-/* ------------------------------ Desfechos ------------------------------ */
-
-export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, string> = {
-  sem_carteira_guia_inss:
-    'Obrigado pelas respostas! Mesmo sem carteira assinada, pode haver um caminho pagando uma guia do INSS. Vamos marcar uma conversa com o advogado para ver o seu caso.',
-  sem_carteira_atividade_propria:
-    'Obrigado pelas respostas! Vamos marcar uma conversa com o advogado para olhar o seu caso com calma.',
-  periodo_de_graca:
-    'Boa notícia: pelas datas que você passou, vale a pena o advogado olhar o seu caso. Vamos marcar uma conversa.',
-  fora_do_periodo_de_graca:
-    'Obrigado pelas respostas. Pelas datas informadas, infelizmente não conseguimos seguir com o pedido agora. Se alguma data estiver diferente, é só mandar mensagem de novo.',
-  demissao_nao_informada:
-    'Obrigado pelas respostas. Sem a data da última demissão, não conseguimos seguir agora. Quando tiver essa data (está na carteira de trabalho), mande mensagem de novo.',
-  trabalho_sem_registro:
-    'Obrigado pelas respostas. Quando o trabalho é sem registro na carteira, este pedido não costuma dar certo. Se você teve algum emprego de carteira assinada, mande mensagem de novo.',
-  ainda_empregada:
-    'Obrigado pelas respostas. Como você ainda trabalha de carteira assinada, quem paga o salário-maternidade é a própria empresa. Se a empresa não pagar, fale com a gente.',
-  gestante_ainda_empregada:
-    'Que bom que você ainda está trabalhando! Nesse caso, quem paga o salário-maternidade é a própria empresa, quando o bebê nascer. Se a empresa não pagar, volte a falar com a gente.',
-  gestante_sem_data_demissao:
-    'Obrigado! Vou passar a sua conversa para uma pessoa da nossa equipe, que vai continuar o atendimento por aqui.',
-  filho_acima_de_5_anos:
-    'Obrigado pelas respostas. O salário-maternidade só pode ser pedido até 5 anos depois do nascimento, então não conseguimos seguir com este pedido.',
-  demissao_apos_fato_gerador:
-    'Obrigado! O seu caso precisa de uma olhada mais de perto. Vou passar a conversa para uma pessoa da nossa equipe.',
-}
-
-export const DESFECHO_BPC: Record<MotivoBpc, string> = {
-  renda_acima_do_limite:
-    'Obrigado pelas respostas. Pela renda da casa, este benefício não pode ser pedido agora. Se a renda diminuir, mande mensagem de novo.',
-  renda_desconhecida:
-    'Obrigado! Para entender a renda da casa, vou passar a conversa para uma pessoa da nossa equipe.',
-  sem_laudo:
-    'Obrigado pelas respostas. Para pedir o benefício, a criança precisa de um laudo médico. Procure o posto de saúde ou o CAPS para fazer a avaliação. Daqui a uns 2 meses a gente volta a falar com você.',
-  renda_dentro_do_limite_com_laudo:
-    'Obrigado pelas respostas! Vale a pena o advogado olhar o caso da criança. Vamos marcar uma conversa.',
-}
-
-/** Nota da simulação: o que o bot de verdade faria em seguida (docs/roteiros.md). */
-export const NOTA_DESFECHO: Record<Desfecho, string> = {
-  marcar_reuniao: 'Na versão real, o bot oferece horários com o advogado.',
-  desqualificado: 'Na versão real, a conversa termina aqui e o motivo fica registrado no CRM.',
-  orientar_empresa: 'Na versão real, a conversa termina aqui com a orientação acima.',
-  encaminhar_humano: 'Na versão real, a conversa passa para uma pessoa do escritório.',
-}
-
-export const ERRO =
-  'Algo deu errado com esta resposta. Toque em "Voltar uma resposta" e tente de novo.'
-
-/* ---------------------------- Painel do CRM ---------------------------- */
 
 export const PAINEL = {
-  titulo: 'O que o CRM receberia',
+  titulo: 'O que o escritório recebe',
   fluxo: 'Fluxo',
+  fluxos: { maternidade: 'Salário-maternidade', bpc: 'BPC/LOAS criança autista' } satisfies Record<
+    Fluxo,
+    string
+  >,
   passo: 'Passo do roteiro',
   respostas: 'Respostas coletadas',
   semRespostas: 'Nenhuma ainda',
@@ -195,10 +245,4 @@ export const PAINEL = {
   nenhum: '—',
   versaoRegras: 'Versão das regras',
   nadaSalvo: 'Nada é salvo nem enviado. Os dados somem ao recarregar a página.',
-}
-
-export const BOTOES = {
-  voltar: 'Voltar uma resposta',
-  recomecar: 'Recomeçar',
-  enviar: 'Enviar',
 }
