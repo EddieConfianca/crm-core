@@ -213,6 +213,13 @@ export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
     REUNIAO,
   ],
   sem_carteira_atividade_propria: ['Obrigado por responder!', REUNIAO],
+  sem_qualidade_segurada: [
+    'Obrigado por me contar tudo isso.',
+    'Pelo que você falou, quando o bebê nasceu você não tinha vínculo com o INSS: não trabalhava de carteira nem pagava o INSS por conta própria.',
+    'Por isso, infelizmente, não dá para pedir o salário-maternidade desta vez.',
+    'Uma dica importante: numa próxima gravidez, se você pagar a guia do INSS como contribuinte facultativa antes do parto, já garante o direito ao benefício.',
+    'Se quiser saber como pagar essa guia, é só me chamar.',
+  ],
   periodo_de_graca: [
     'Obrigado por responder! Pelas datas que você contou, vale a pena o advogado olhar o seu caso.',
     REUNIAO,

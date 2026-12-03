@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { ConfigDemo } from '../src/config'
 import { conversar, type Conversa } from '../src/conversa'
 import { estadoInicial, reduzir, type Acao } from '../src/estado'
-import { BPC, ENCERRADA, LISTA, MATERNIDADE, NAO_ENTENDI } from '../src/mensagens'
+import {
+  BPC,
+  DESFECHO_MATERNIDADE,
+  ENCERRADA,
+  LISTA,
+  MATERNIDADE,
+  NAO_ENTENDI,
+} from '../src/mensagens'
 
 const CONFIG: ConfigDemo = {
   nomeEscritorio: 'Escritório Teste',
@@ -112,7 +119,7 @@ describe('salário-maternidade, ramo gestante', () => {
 })
 
 describe('salário-maternidade, ramo nascido', () => {
-  it('respostas mal formatadas e data só com mês: reunião com tag m6a_nenhuma', () => {
+  it('respostas mal formatadas, data só com mês e M6a nenhuma: desqualificado', () => {
     const c = digitar(
       'quero saber do salário maternidade',
       'meu filho já nasceu',
@@ -141,10 +148,26 @@ describe('salário-maternidade, ramo nascido', () => {
       jaTrabalhouCarteira: false,
       atividadeSemCarteira: 'nenhuma',
     })
+    expect(resultado(c)).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'desqualificado',
+      motivo: 'sem_qualidade_segurada',
+      tags: [],
+    })
+    expect(doBot(c).slice(-5)).toEqual([...DESFECHO_MATERNIDADE.sem_qualidade_segurada])
+    expect(doBot(c).some((t) => t.includes('contribuinte facultativa antes do parto'))).toBe(true)
+  })
+
+  it.each([
+    ['1', 'MEI'],
+    ['trabalhava por conta própria', 'autônoma'],
+    ['3', 'rural'],
+  ])('M6a "%s" (%s): reunião', (texto) => {
+    const c = digitar('maternidade', '2', 'sim', '01/05/2026', 'não', texto)
     expect(resultado(c)).toMatchObject({
       desfecho: 'marcar_reuniao',
       motivo: 'sem_carteira_atividade_propria',
-      tags: ['m6a_nenhuma'],
+      tags: [],
     })
   })
 
