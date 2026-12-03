@@ -19,6 +19,7 @@
     "db:migrate": "pnpm --filter @crmcore/db migrate",
     "db:seed": "pnpm --filter @crmcore/db seed",
     "db:seed:test": "pnpm --filter @crmcore/db seed:test",
+    "db:seed:colaresjur": "pnpm --filter @crmcore/db seed:colaresjur",
     "db:test": "vitest run packages/db/tests",
     "test:api": "pnpm --filter web test",
     "db:studio": "pnpm --filter @crmcore/db studio"
