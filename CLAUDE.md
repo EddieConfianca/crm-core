@@ -10,6 +10,7 @@ advocatícias.
 - `docs/core/` — tese de produto, feature list, schema Drizzle, policies RLS, migrations e seed, endpoints da API.
 - `docs/alinhamento.md` — ajustes do core e módulos para a automação (fonte de verdade quando conflitar com `docs/core/`).
 - `docs/roteiros.md` — roteiros de triagem do escritório e pontos ainda abertos.
+- `docs/log-desenvolvimento.md` — log único do projeto: épicos, marcos, registro cronológico dos PRs e índice de decisões.
 
 ## Stack
 
@@ -46,6 +47,7 @@ docs/
 8. **Auditoria:** toda alteração de dado gera `registro_auditoria`. Ações do bot usam o usuário de sistema "Bot".
 9. **Erros da API** no formato único da doc (`{ error: { code, message, details } }`).
 10. Nomes: tabelas no singular em snake_case; TypeScript em camelCase; textos de UI em português.
+11. **Log de desenvolvimento em todo PR.** Todo PR atualiza `docs/log-desenvolvimento.md` no mesmo PR: entrada no registro cronológico (data, PR, épico, o que mudou, decisões, pendências), status do épico, tabela de marcos e índice de decisões quando houver decisão nova. O CI (job `log`) falha se o PR alterar código (qualquer arquivo fora de `docs/` que não seja `.md`) sem tocar no log.
 
 ## Comandos
 
