@@ -33,12 +33,28 @@ export function ehNaoSei(texto: string): boolean {
 
 /* --------------------------------- Sim/não --------------------------------- */
 
-const SIM = new Set([
+/** Decidem sozinhas, em qualquer posição: a primeira que aparecer vale. */
+const SIM_FORTE = new Set([
   'sim',
   's',
   'ss',
   'isso',
   'claro',
+  'aham',
+  'uhum',
+  'positivo',
+  'certo',
+  'exato',
+  'yes',
+  'certeza',
+])
+const NAO = new Set(['nao', 'n', 'nunca', 'nenhum', 'nenhuma', 'negativo', 'ninguem', 'nem'])
+
+/**
+ * Verbos que indicam "sim" numa resposta natural ("recebo", "tem laudo", "mora com a gente").
+ * Só valem sem números no texto: "ele tem 7 anos" não é um sim.
+ */
+const SIM_FRACO = new Set([
   'tenho',
   'tem',
   'temos',
@@ -46,29 +62,53 @@ const SIM = new Set([
   'recebe',
   'recebo',
   'recebemos',
+  'recebia',
   'trabalhei',
   'trabalho',
+  'trabalhava',
   'mora',
   'moram',
+  'moramos',
   'ja',
-  'aham',
-  'uhum',
-  'positivo',
-  'certo',
-  'exato',
-  'yes',
   'possui',
   'tinha',
+  'tive',
 ])
-const NAO = new Set(['nao', 'n', 'nunca', 'nenhum', 'nenhuma', 'negativo', 'ninguem', 'nem'])
 
-export function interpretarSimNao(texto: string): Interpretacao<boolean> {
+/** Frases que querem dizer "não" mesmo sem a palavra "não". */
+const RE_FRASES_NAO =
+  /\b(sozinh[ao]|so nos|so a gente|mais ninguem|so eu e (ele|ela)|faleceu|falecid[ao]|morreu|separad[ao]s?|foi embora|abandonou|mora em outra|mora longe|outra casa|preso|presa)\b/
+
+/** "Mora mais alguém?": respostas que dizem que não. */
+export const RE_NINGUEM_MAIS =
+  /\b(ninguem|nenhum|nenhuma|so nos|so a gente|so eu|sozinh[ao]|mais ninguem|so (os|as) (dois|duas|tres))\b/
+
+/** "Mora mais alguém?": citar uma pessoa já é dizer que sim. */
+export const RE_PESSOAS =
+  /\b(avo|avos|vo|vovo|vovos|bisavo|mae|pai|tio|tia|tios|tias|primo|prima|primos|primas|cunhad[ao]s?|namorad[ao]|noiv[ao]|madrinha|padrinho|sobrinh[ao]s?|amig[ao]s?|companheir[ao]|marido|esposa|irma|irmao|irmas|irmaos|parentes?|sogr[ao]|net[ao]s?|genro|nora|padrasto|madrasta|filh[ao]s?|entead[ao]s?|pessoas?|alguem)\b/
+
+/** Regras extras da pergunta, testadas antes das gerais (texto sem acento, minúsculas). */
+export interface ContextoSimNao {
+  sim?: RegExp
+  nao?: RegExp
+}
+
+export function interpretarSimNao(
+  texto: string,
+  contexto: ContextoSimNao = {},
+): Interpretacao<boolean> {
   if (ehNaoSei(texto)) return NAO_SEI
-  if (/\bsou eu\b/.test(limpar(texto))) return ok(true)
-  for (const p of palavras(texto)) {
+  const t = limpar(texto)
+  if (contexto.nao?.test(t)) return ok(false)
+  if (contexto.sim?.test(t)) return ok(true)
+  if (/\bsou eu\b/.test(t)) return ok(true)
+  if (RE_FRASES_NAO.test(t)) return ok(false)
+  const ps = palavras(t)
+  for (const p of ps) {
     if (NAO.has(p)) return ok(false)
-    if (SIM.has(p)) return ok(true)
+    if (SIM_FORTE.has(p)) return ok(true)
   }
+  if (!/\d/.test(t) && ps.some((p) => SIM_FRACO.has(p))) return ok(true)
   return INVALIDO
 }
 
