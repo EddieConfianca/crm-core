@@ -399,6 +399,33 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
           r.anosCarteira = v
         },
       )
+    case 'trabalhavaNoNascimento':
+      return simNao(passo, MATERNIDADE.trabalhavaNoNascimento, (v) => {
+        r.trabalhavaNoNascimento = v
+      })
+    case 'licencaPagaPelaEmpresa':
+      return simNao(passo, MATERNIDADE.licencaPagaPelaEmpresa, (v) => {
+        r.licencaPagaPelaEmpresa = v
+      })
+    case 'saidaAntesDoNascimento':
+      return {
+        passo,
+        baloes: MATERNIDADE.saidaAntesDoNascimento,
+        responder: (t, falhas) => {
+          const d = lerData(t, hoje, 'ate_hoje', falhas)
+          if (d === 'naoSei') return repetirVariante(MATERNIDADE.saidaAntesNaoSei, falhas)
+          if (d === 'invalido') return repetirVariante(NAO_ENTENDI.data, falhas)
+          if ('tipo' in d) return d
+          r.saidaAntesDoNascimento = d.iso
+          // Quem decide se a data serve é o motor: se ele pedir o M7c de novo, a data não vale.
+          const proximo = desfechoMaternidade(r, { hoje })
+          if (proximo.tipo === 'pergunta' && proximo.campo === 'saidaAntesDoNascimento') {
+            delete r.saidaAntesDoNascimento
+            return repetirVariante(MATERNIDADE.saidaAntesDeNovo, falhas)
+          }
+          return avancar(d.aviso)
+        },
+      }
     case 'demissao':
       return {
         passo,

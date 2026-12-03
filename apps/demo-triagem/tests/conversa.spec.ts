@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { ConfigDemo } from '../src/config'
 import { conversar, type Conversa } from '../src/conversa'
 import { estadoInicial, reduzir, type Acao } from '../src/estado'
-import { BPC, ENCERRADA, LISTA, MATERNIDADE, NAO_ENTENDI } from '../src/mensagens'
+import {
+  BPC,
+  DESFECHO_MATERNIDADE,
+  ENCERRADA,
+  LISTA,
+  MATERNIDADE,
+  NAO_ENTENDI,
+} from '../src/mensagens'
 
 const CONFIG: ConfigDemo = {
   nomeEscritorio: 'Escritório Teste',
@@ -112,7 +119,7 @@ describe('salário-maternidade, ramo gestante', () => {
 })
 
 describe('salário-maternidade, ramo nascido', () => {
-  it('respostas mal formatadas e data só com mês: reunião com tag m6a_nenhuma', () => {
+  it('respostas mal formatadas, data só com mês e M6a nenhuma: desqualificado', () => {
     const c = digitar(
       'quero saber do salário maternidade',
       'meu filho já nasceu',
@@ -141,10 +148,26 @@ describe('salário-maternidade, ramo nascido', () => {
       jaTrabalhouCarteira: false,
       atividadeSemCarteira: 'nenhuma',
     })
+    expect(resultado(c)).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'desqualificado',
+      motivo: 'sem_qualidade_segurada',
+      tags: [],
+    })
+    expect(doBot(c).slice(-5)).toEqual([...DESFECHO_MATERNIDADE.sem_qualidade_segurada])
+    expect(doBot(c).some((t) => t.includes('contribuinte facultativa antes do parto'))).toBe(true)
+  })
+
+  it.each([
+    ['1', 'MEI'],
+    ['trabalhava por conta própria', 'autônoma'],
+    ['3', 'rural'],
+  ])('M6a "%s" (%s): reunião', (texto) => {
+    const c = digitar('maternidade', '2', 'sim', '01/05/2026', 'não', texto)
     expect(resultado(c)).toMatchObject({
       desfecho: 'marcar_reuniao',
       motivo: 'sem_carteira_atividade_propria',
-      tags: ['m6a_nenhuma'],
+      tags: [],
     })
   })
 
@@ -358,5 +381,84 @@ describe('quando o bot não entende, reformula em vez de repetir', () => {
     ).toMatchObject({
       motivo: 'trabalho_sem_registro',
     })
+  })
+})
+
+describe('maternidade, saída no nascimento ou depois (M7a a M7c, decisão de 02/12)', () => {
+  /** Bebê nasceu em 01/06/2026; última saída em 15/07/2026, depois do nascimento. */
+  const base = ['maternidade', '2', 'sim', '01/06/2026', 'sim', '15/07/2026'] as const
+  const ate = (...mais: string[]) => digitar(...base, ...mais)
+
+  it('saída depois do nascimento leva ao M7a', () => {
+    const c = ate()
+    expect(c.passo).toBe('M7a')
+    expect(doBot(c).slice(-2)).toEqual([...MATERNIDADE.trabalhavaNoNascimento])
+  })
+
+  it('saída no próprio dia do nascimento também leva ao M7a', () => {
+    expect(digitar('maternidade', '2', 'sim', '01/06/2026', 'sim', '01/06/2026').passo).toBe('M7a')
+  })
+
+  it('M7a sim, M7b sim: desqualificado, licença já recebida', () => {
+    const c = ate('sim, estava', 'recebi sim')
+    expect(resultado(c)).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'desqualificado',
+      motivo: 'licenca_ja_recebida',
+      tags: [],
+    })
+    expect(doBot(c).slice(-3)).toEqual([...DESFECHO_MATERNIDADE.licenca_ja_recebida])
+  })
+
+  it('M7a sim, M7b não: reunião com tag licenca_nao_paga', () => {
+    const c = ate('sim', 'não recebi nada')
+    expect(c.passo).toBe('M7b')
+    expect(resultado(c)).toEqual({
+      tipo: 'desfecho',
+      desfecho: 'marcar_reuniao',
+      motivo: 'licenca_nao_paga',
+      tags: ['licenca_nao_paga'],
+    })
+  })
+
+  it('M7a não, M7c com data antes do nascimento: análise PG (reunião)', () => {
+    const c = ate('não', '10/03/2026')
+    expect(respostas(c)).toMatchObject({
+      trabalhavaNoNascimento: false,
+      saidaAntesDoNascimento: '2026-03-10',
+    })
+    expect(resultado(c)).toMatchObject({ desfecho: 'marcar_reuniao', motivo: 'periodo_de_graca' })
+  })
+
+  it('M7c aceita mês e ano (dia 1, com aviso)', () => {
+    const c = ate('não', 'março de 2026')
+    expect(respostas(c)).toMatchObject({ saidaAntesDoNascimento: '2026-03-01' })
+    expect(resultado(c)).toMatchObject({ motivo: 'periodo_de_graca' })
+  })
+
+  it('M7c com data no nascimento ou depois: pergunta de novo, sem repetir a frase', () => {
+    const c = ate('não', '01/06/2026')
+    expect(c.passo).toBe('M7c')
+    expect(resultado(c)).toEqual({ tipo: 'pergunta', campo: 'saidaAntesDoNascimento' })
+    expect(respostas(c)).not.toHaveProperty('saidaAntesDoNascimento')
+    expect(doBot(c).slice(-2)).toEqual([...MATERNIDADE.saidaAntesDeNovo[0]!])
+
+    const c2 = ate('não', '01/06/2026', '20/06/2026')
+    expect(doBot(c2).slice(-2)).toEqual([...MATERNIDADE.saidaAntesDeNovo[1]!])
+
+    const c3 = ate('não', '01/06/2026', '20/06/2026', '10/01/2023')
+    expect(resultado(c3)).toMatchObject({ tipo: 'desfecho', motivo: 'fora_do_periodo_de_graca' })
+  })
+
+  it('M7c "não sei" pede o mês e o ano', () => {
+    const c = ate('não', 'não lembro')
+    expect(c.passo).toBe('M7c')
+    expect(doBot(c).slice(-1)).toEqual([...MATERNIDADE.saidaAntesNaoSei[0]!])
+  })
+
+  it('saída antes do nascimento não passa pelo M7a', () => {
+    const c = digitar('maternidade', '2', 'sim', '01/06/2026', 'sim', '10/03/2026')
+    expect(resultado(c)).toMatchObject({ motivo: 'periodo_de_graca' })
+    expect(respostas(c)).not.toHaveProperty('trabalhavaNoNascimento')
   })
 })

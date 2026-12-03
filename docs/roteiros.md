@@ -52,11 +52,21 @@ O fluxo começa pela leitura da primeira mensagem: o bot identifica o assunto (m
    - Sim → M7
    - Não → M6a
 4. **M6a.** Na gravidez, você era MEI, autônoma ou trabalhadora rural?
-   - Registra a resposta (MEI, autônoma, rural ou nenhuma) → **marcar reunião**
-   - Se "nenhuma", marca a tag `m6a_nenhuma` para o advogado revisar
+   - MEI, autônoma ou rural → registra a resposta e **marcar reunião**
+   - Nenhuma dessas → **desqualificado**, motivo `sem_qualidade_segurada`: sem vínculo com o INSS quando o bebê nasceu. A mensagem explica isso com cuidado e orienta que, numa próxima gravidez, pagar a guia do INSS como facultativa antes do parto garante o benefício (decisão de 02/12)
 5. **M7.** Qual a data da última demissão?
-   - Informou a data → análise do período de graça (PG), com a data de nascimento
+   - Informou data anterior ao nascimento → análise do período de graça (PG), com a data de nascimento
+   - Informou data no dia do nascimento ou depois → M7a (decisão de 02/12)
    - Não informou, trabalho sem registro ou ainda não foi demitida → **desqualificado**. A mensagem diz "trabalho sem registro", não "avulso"; para quem não foi demitida, explica que o benefício é pago pela empresa, sem dizer "você não tem direito"
+6. **M7a.** Quando o bebê nasceu, você estava trabalhando de carteira assinada?
+   - Sim → M7b
+   - Não (estava sem carteira no nascimento) → M7c
+7. **M7b.** Você tirou a licença-maternidade e recebeu normalmente pela empresa?
+   - Sim → **desqualificado**, motivo `licenca_ja_recebida`
+   - Não → **marcar reunião**, motivo e tag `licenca_nao_paga`
+8. **M7c.** Qual foi a data de saída do último emprego de carteira antes do nascimento?
+   - Data anterior ao nascimento → análise do período de graça (PG) com essa data e a data de nascimento
+   - Data no dia do nascimento ou depois → perguntar de novo
 
 **PG — Análise do período de graça.** Compara o fato gerador (data do nascimento ou data prevista do parto) com a data da última demissão de carteira assinada. A qualidade de segurada só se perde no **16º dia do 2º mês após o fim do prazo** (Lei 8.213, art. 15, § 4º); o motor calcula essa data real.
 
@@ -69,11 +79,11 @@ O fluxo começa pela leitura da primeira mensagem: o bot identifica o assunto (m
 
 - O bot só faz as perguntas extras quando a resposta muda o desfecho.
 - "10 anos de carteira" é a pergunta do bot para as 120 contribuições da lei; o advogado confirma no CNIS.
-- Demissão no mesmo dia do fato gerador ou depois → **encaminhar a humano**, com a tag `demissao_apos_fato_gerador`.
+- Ramo filho já nascido: saída no dia do nascimento ou depois → M7a a M7c (decisão de 02/12). Ramo gestante: demissão no dia da data prevista (ou estimada) do parto ou depois → **encaminhar a humano**, motivo `demissao_apos_fato_gerador`, sem tag.
 
 [conteúdo incorporado: salário-maternidade · 2 ramos e análise do período de graça]
 
-Os dois ramos terminam na mesma análise PG; só a falta de carteira (M3 e M6a) leva direto à reunião.
+Os dois ramos terminam na mesma análise PG; só a falta de carteira (M3, e M6a com MEI, autônoma ou rural) leva direto à reunião.
 
 ## Fluxo 2 — BPC/LOAS criança autista
 
@@ -104,14 +114,14 @@ O salário mínimo é parâmetro da configuração, atualizado todo janeiro.
 
 ## Pontos para validar antes de pôr no ar
 
-Lacunas levantadas na primeira versão dos roteiros e as decisões do advogado responsável em 01/12. Os fluxos acima já incorporam as decisões.
+Lacunas levantadas na primeira versão dos roteiros e as decisões do advogado responsável em 01/12 (com as revisões de 02/12 no ponto 4 e na lacuna B). Os fluxos acima já incorporam as decisões.
 
 | # | Passo | Ponto | Sugestão | Decisão (01/12) |
 | --- | --- | --- | --- | --- |
 | 1 | M3 | Gestante que ainda trabalha de carteira não tem caminho; o benefício dela é pago pela empresa | Perguntar “Está trabalhando de carteira agora?”; se sim, mensagem orientativa e encerrar | No M4, "ainda não foi demitida" → **orientar empresa** (pago pela empresa; voltar se a empresa não pagar) |
 | 2 | M4 | O roteiro não diz o que fazer após a data de demissão | Considerei que segue para a análise PG com a data prevista do parto: confirmar | Confirmado. M2 sem data: perguntar de novo; sem saber, M2a (meses de gestação), data estimada e tag `reabordar_data_estimada`. M4 sem data → humano |
 | 3 | M6 | “Trabalhava de carteira na época da gravidez” exclui quem foi demitida pouco antes de engravidar e ainda estava no período de graça no parto | Usar a mesma pergunta do ramo gestante: “Já trabalhou de carteira? Data da última demissão?” | Aceita (Decreto 3.048, art. 97, parágrafo único). PG com a data de nascimento |
-| 4 | M6 = não | Sem desfecho definido (MEI, contribuinte individual, trabalhadora rural) | Mesmo tratamento do M3 = não: marcar reunião | Nova pergunta M6a (MEI, autônoma ou rural), registra a resposta → reunião; "nenhuma" → tag `m6a_nenhuma` |
+| 4 | M6 = não | Sem desfecho definido (MEI, contribuinte individual, trabalhadora rural) | Mesmo tratamento do M3 = não: marcar reunião | Nova pergunta M6a (MEI, autônoma ou rural), registra a resposta → reunião; "nenhuma" → tag `m6a_nenhuma`. **Revisto em 02/12:** "nenhuma" → desqualificado, motivo `sem_qualidade_segurada`, sem tag |
 | 5 | M5 = não | Sem desfecho definido para filho com mais de 5 anos | Desqualificado: confirmar | Desqualificado |
 | 6 | M7 | “Avulso” pode ser lido como bico, mas a trabalhadora avulsa da lei (porto, sindicato) é segurada do INSS | Trocar por “trabalho sem registro” no texto do bot | Desqualificado, motivo `trabalho_sem_registro` |
 | 7 | M7 | “Ainda não foi demitida” não significa falta de direito: o benefício é pago pela empresa | Mensagem de encerramento explica isso, sem dizer “você não tem direito” | Desqualificado, motivo `ainda_empregada` |
@@ -124,5 +134,5 @@ Lacunas levantadas na primeira versão dos roteiros e as decisões do advogado r
 | 14 | B4 | Sem laudo, o lead é descartado, mas pode virar cliente depois | Encerrar orientando a buscar a avaliação e agendar retorno em 60 dias | Desqualificado com retorno em 60 dias |
 | 15 | A1 | Pedir RG e CPF pelo WhatsApp exige aviso de privacidade (LGPD) | Mensagem de consentimento antes de pedir documentos. Nunca pedir a senha do gov.br; enviar um passo a passo para a própria cliente baixar o CNIS | Em aberto (fora do motor de regras) |
 | A | M5–M7 | A PG compara com a data do nascimento, mas nenhum passo a perguntava | Nova pergunta da data de nascimento | M5a, após M5 = sim |
-| B | PG | Demissão no dia do fato gerador ou depois: estava empregada no parto | — | Encaminhar a humano, tag `demissao_apos_fato_gerador` |
+| B | PG | Demissão no dia do fato gerador ou depois: estava empregada no parto | — | Encaminhar a humano, tag `demissao_apos_fato_gerador`. **Revisto em 02/12:** no ramo filho já nascido, deixa de ir para humano. M7a "Estava de carteira no nascimento?": sim → M7b "Tirou a licença e a empresa pagou?" (sim → desqualificado `licenca_ja_recebida`; não → reunião, tag `licenca_nao_paga`); não → M7c "Data de saída do último emprego de carteira antes do nascimento" → PG com essa data (se for no nascimento ou depois, pergunta de novo). Tag `demissao_apos_fato_gerador` removida |
 | — | B2 | Quem não sabe a renda da casa não tinha caminho | — | B2a: perguntar por partes; sem estimativa → humano, tag `renda_desconhecida` |

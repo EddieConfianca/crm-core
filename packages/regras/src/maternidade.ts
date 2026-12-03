@@ -38,6 +38,15 @@ export interface RespostasMaternidade {
   atividadeSemCarteira?: AtividadeSemCarteira
   /** M4 (gestante) ou M7 (nascido) */
   demissao?: RespostaDemissao
+  /** M7a: a saída do M7 foi no dia do nascimento ou depois; trabalhava de carteira no nascimento? */
+  trabalhavaNoNascimento?: boolean
+  /** M7b: tirou a licença-maternidade e recebeu normalmente pela empresa? */
+  licencaPagaPelaEmpresa?: boolean
+  /**
+   * M7c: saída do último emprego de carteira antes do nascimento. Se for no dia do
+   * nascimento ou depois, o motor pede a mesma pergunta de novo.
+   */
+  saidaAntesDoNascimento?: DataISO
   /** PG, faixas de 24 e 36 meses */
   recebeuSeguroDesemprego?: boolean
   /** PG, faixas de 24 e 36 meses */
@@ -54,6 +63,8 @@ export type CampoMaternidade = keyof RespostasMaternidade
 export type MotivoMaternidade =
   | 'sem_carteira_guia_inss'
   | 'sem_carteira_atividade_propria'
+  /** M6a = nenhuma: sem vínculo com o INSS quando o bebê nasceu. */
+  | 'sem_qualidade_segurada'
   | 'periodo_de_graca'
   | 'fora_do_periodo_de_graca'
   | 'demissao_nao_informada'
@@ -62,7 +73,12 @@ export type MotivoMaternidade =
   | 'gestante_ainda_empregada'
   | 'gestante_sem_data_demissao'
   | 'filho_acima_de_5_anos'
+  /** Só no ramo gestante: demissão no dia da data prevista (ou estimada) do parto ou depois. */
   | 'demissao_apos_fato_gerador'
+  /** M7b = sim: tirou a licença e a empresa pagou. */
+  | 'licenca_ja_recebida'
+  /** M7b = não: estava empregada no nascimento e a licença não foi paga. */
+  | 'licenca_nao_paga'
 
 export type ResultadoMaternidade = ResultadoTriagem<CampoMaternidade, MotivoMaternidade>
 
@@ -148,8 +164,11 @@ function ramoNascido(r: RespostasMaternidade): ResultadoMaternidade {
   if (r.jaTrabalhouCarteira === undefined) return pergunta('jaTrabalhouCarteira')
   if (!r.jaTrabalhouCarteira) {
     if (r.atividadeSemCarteira === undefined) return pergunta('atividadeSemCarteira')
-    const tags: Tag[] = r.atividadeSemCarteira === 'nenhuma' ? [TAGS.m6aNenhuma] : []
-    return desfecho('marcar_reuniao', 'sem_carteira_atividade_propria', tags)
+    // Decisão de 02/12: sem carteira e sem atividade própria, não era segurada no nascimento.
+    if (r.atividadeSemCarteira === 'nenhuma') {
+      return desfecho('desqualificado', 'sem_qualidade_segurada', [])
+    }
+    return desfecho('marcar_reuniao', 'sem_carteira_atividade_propria', [])
   }
 
   // M7
@@ -162,8 +181,30 @@ function ramoNascido(r: RespostasMaternidade): ResultadoMaternidade {
     case 'nao_demitida':
       return desfecho('desqualificado', 'ainda_empregada', [])
     case 'data':
+      if (r.demissao.data >= r.dataNascimento) return saidaAposNascimento(r, r.dataNascimento)
       return analisePeriodoDeGraca(r.demissao.data, r.dataNascimento, r, [])
   }
+}
+
+/** M7a a M7c (decisão de 02/12): a última saída foi no dia do nascimento ou depois. */
+function saidaAposNascimento(
+  r: RespostasMaternidade,
+  dataNascimento: DataISO,
+): ResultadoMaternidade {
+  // M7a
+  if (r.trabalhavaNoNascimento === undefined) return pergunta('trabalhavaNoNascimento')
+  if (r.trabalhavaNoNascimento) {
+    // M7b
+    if (r.licencaPagaPelaEmpresa === undefined) return pergunta('licencaPagaPelaEmpresa')
+    return r.licencaPagaPelaEmpresa
+      ? desfecho('desqualificado', 'licenca_ja_recebida', [])
+      : desfecho('marcar_reuniao', 'licenca_nao_paga', [TAGS.licencaNaoPaga])
+  }
+  // M7c: a saída tem de ser antes do nascimento; senão, pergunta de novo.
+  if (r.saidaAntesDoNascimento === undefined) return pergunta('saidaAntesDoNascimento')
+  lerDataISO(r.saidaAntesDoNascimento)
+  if (r.saidaAntesDoNascimento >= dataNascimento) return pergunta('saidaAntesDoNascimento')
+  return analisePeriodoDeGraca(r.saidaAntesDoNascimento, dataNascimento, r, [])
 }
 
 /**
@@ -179,10 +220,8 @@ function analisePeriodoDeGraca(
   lerDataISO(dataDemissao)
   lerDataISO(dataFatoGerador)
   if (dataFatoGerador <= dataDemissao) {
-    return desfecho('encaminhar_humano', 'demissao_apos_fato_gerador', [
-      ...tags,
-      TAGS.demissaoAposFatoGerador,
-    ])
+    // Só chega aqui no ramo gestante; o ramo nascido trata o caso no M7a a M7c.
+    return desfecho('encaminhar_humano', 'demissao_apos_fato_gerador', tags)
   }
 
   const seguros =
