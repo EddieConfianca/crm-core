@@ -12,7 +12,6 @@ export type Desfecho =
 /** Tags que o motor devolve; o CRM aplica depois. */
 export const TAGS = {
   reabordarDataEstimada: 'reabordar_data_estimada',
-  m6aNenhuma: 'm6a_nenhuma',
   demissaoAposFatoGerador: 'demissao_apos_fato_gerador',
   bpcBolsaFamilia: 'bpc_bolsa_familia',
   rendaDesconhecida: 'renda_desconhecida',

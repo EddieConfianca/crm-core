@@ -222,7 +222,7 @@ describe('desfechoMaternidade — ramo filho já nascido (M5 a M7)', () => {
     })
   })
 
-  it('M6a = nenhuma: marcar reunião com tag m6a_nenhuma para o advogado revisar', () => {
+  it('M6a = nenhuma: desqualificado, sem qualidade de segurada no nascimento (decisão de 02/12)', () => {
     expect(
       m({
         situacao: 'nascido',
@@ -233,9 +233,9 @@ describe('desfechoMaternidade — ramo filho já nascido (M5 a M7)', () => {
       }),
     ).toEqual({
       tipo: 'desfecho',
-      desfecho: 'marcar_reuniao',
-      motivo: 'sem_carteira_atividade_propria',
-      tags: ['m6a_nenhuma'],
+      desfecho: 'desqualificado',
+      motivo: 'sem_qualidade_segurada',
+      tags: [],
     })
   })
 

@@ -54,6 +54,8 @@ export type CampoMaternidade = keyof RespostasMaternidade
 export type MotivoMaternidade =
   | 'sem_carteira_guia_inss'
   | 'sem_carteira_atividade_propria'
+  /** M6a = nenhuma: sem vínculo com o INSS quando o bebê nasceu. */
+  | 'sem_qualidade_segurada'
   | 'periodo_de_graca'
   | 'fora_do_periodo_de_graca'
   | 'demissao_nao_informada'
@@ -148,8 +150,11 @@ function ramoNascido(r: RespostasMaternidade): ResultadoMaternidade {
   if (r.jaTrabalhouCarteira === undefined) return pergunta('jaTrabalhouCarteira')
   if (!r.jaTrabalhouCarteira) {
     if (r.atividadeSemCarteira === undefined) return pergunta('atividadeSemCarteira')
-    const tags: Tag[] = r.atividadeSemCarteira === 'nenhuma' ? [TAGS.m6aNenhuma] : []
-    return desfecho('marcar_reuniao', 'sem_carteira_atividade_propria', tags)
+    // Decisão de 02/12: sem carteira e sem atividade própria, não era segurada no nascimento.
+    if (r.atividadeSemCarteira === 'nenhuma') {
+      return desfecho('desqualificado', 'sem_qualidade_segurada', [])
+    }
+    return desfecho('marcar_reuniao', 'sem_carteira_atividade_propria', [])
   }
 
   // M7
