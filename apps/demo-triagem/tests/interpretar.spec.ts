@@ -5,6 +5,8 @@ import {
   interpretarInteiro,
   interpretarSimNao,
   interpretarValor,
+  RE_NINGUEM_MAIS,
+  RE_PESSOAS,
 } from '../src/interpretar'
 
 const HOJE = '2026-12-02'
@@ -36,6 +38,41 @@ describe('interpretarSimNao', () => {
 
   it.each(['talvez', '1', 'banana', ''])('%s → inválido', (texto) => {
     expect(interpretarSimNao(texto)).toEqual({ tipo: 'invalido' })
+  })
+})
+
+describe('interpretarSimNao, respostas naturais', () => {
+  it.each([
+    ['recebo sim', true],
+    ['tem laudo', true],
+    ['mora sim', true],
+    ['tem não', false],
+    ['moro sozinha com ele', false],
+    ['mais ninguém', false],
+    ['só nós', false],
+    ['ele faleceu', false],
+    ['é separado', false],
+    ['mora em outra casa', false],
+  ])('%s → %s', (texto, valor) => {
+    expect(interpretarSimNao(texto)).toEqual({ tipo: 'ok', valor })
+  })
+
+  it.each(['ele tem 7 anos', 'trabalhei 3 anos'])('%s → inválido (número no texto)', (texto) => {
+    expect(interpretarSimNao(texto)).toEqual({ tipo: 'invalido' })
+  })
+
+  it.each([
+    ['minha mãe', true],
+    ['a avó', true],
+    ['meu tio e minha tia', true],
+    ['não, só a avó', true],
+    ['nenhum parente', false],
+    ['só eu e as crianças', false],
+  ])('com contexto de pessoas: %s → %s', (texto, valor) => {
+    expect(interpretarSimNao(texto, { nao: RE_NINGUEM_MAIS, sim: RE_PESSOAS })).toEqual({
+      tipo: 'ok',
+      valor,
+    })
   })
 })
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ConfigDemo } from '../src/config'
 import { conversar, type Conversa } from '../src/conversa'
 import { estadoInicial, reduzir, type Acao } from '../src/estado'
-import { BPC, MATERNIDADE, NAO_ENTENDI } from '../src/mensagens'
+import { BPC, ENCERRADA, LISTA, MATERNIDADE, NAO_ENTENDI } from '../src/mensagens'
 
 const CONFIG: ConfigDemo = {
   nomeEscritorio: 'Escritório Teste',
@@ -45,7 +45,8 @@ describe('início', () => {
   it('mensagem sem palavra-chave leva às opções numeradas; número fora da lista pede de novo', () => {
     const c = digitar('Bom dia', '5')
     expect(c.leitura).toBeNull()
-    expect(ultimoDoBot(c)).toContain('1 - salário-maternidade')
+    expect(ultimoDoBot(c)).toBe(NAO_ENTENDI.escolha[0]![0])
+    expect(ultimoDoBot(digitar('Bom dia', '5', 'hã?'))).toContain('1 - salário-maternidade')
     expect(digitar('Bom dia', '5', '1').leitura?.fluxo).toBe('maternidade')
     expect(digitar('Bom dia', 'é sobre meu filho autista').leitura?.fluxo).toBe('bpc')
   })
@@ -84,7 +85,7 @@ describe('salário-maternidade, ramo gestante', () => {
   it('parto em data passada e meses fora da faixa pedem de novo, sem travar', () => {
     const c = digitar('grávida', 'estou grávida', '01/01/2026', 'não sei', 'não sei', '12', '3')
     expect(doBot(c)).toEqual(
-      expect.arrayContaining([...NAO_ENTENDI.partoPassado, ...NAO_ENTENDI.meses]),
+      expect.arrayContaining([...NAO_ENTENDI.partoPassado[0]!, ...NAO_ENTENDI.meses[0]!]),
     )
     expect(respostas(c)).toMatchObject({ mesesGestacao: 3 })
     expect(c.passo).toBe('M3')
@@ -126,10 +127,10 @@ describe('salário-maternidade, ramo nascido', () => {
     )
     expect(doBot(c)).toEqual(
       expect.arrayContaining([
-        ...NAO_ENTENDI.simNao,
-        ...NAO_ENTENDI.data,
-        ...NAO_ENTENDI.dataFutura,
-        ...NAO_ENTENDI.escolha,
+        ...NAO_ENTENDI.simNao[0]!,
+        ...NAO_ENTENDI.data[0]!,
+        ...NAO_ENTENDI.dataFutura[1]!,
+        ...NAO_ENTENDI.escolha[0]!,
       ]),
     )
     expect(doBot(c).some((t) => t.includes('1º de maio de 2026'))).toBe(true)
@@ -206,7 +207,7 @@ describe('BPC/LOAS criança autista', () => {
       tags: ['bpc_bolsa_familia'],
       retornoEmDias: 60,
     })
-    expect(doBot(c)).toEqual(expect.arrayContaining([...BPC.b1Padrasto, ...NAO_ENTENDI.valor]))
+    expect(doBot(c)).toEqual(expect.arrayContaining([...BPC.b1Padrasto, ...NAO_ENTENDI.valor[0]!]))
     expect(ultimoDoBot(c)).toContain('2 meses')
   })
 
@@ -245,7 +246,7 @@ describe('BPC/LOAS criança autista', () => {
 describe('depois do desfecho, voltar e recomeçar', () => {
   it('mensagem depois do desfecho recebe aviso de conversa encerrada', () => {
     const c = digitar('maternidade', '2', 'não', 'oi?')
-    expect(ultimoDoBot(c)).toBe(NAO_ENTENDI.encerrada[0])
+    expect(ultimoDoBot(c)).toBe(ENCERRADA[0])
   })
 
   it('voltar apaga a última mensagem e o bot volta a perguntar o mesmo', () => {
@@ -266,5 +267,96 @@ describe('depois do desfecho, voltar e recomeçar', () => {
       { tipo: 'recomecar', hora: '11:00' } as const,
     ].reduce(reduzir, estadoInicial('09:59'))
     expect(e).toEqual(estadoInicial('11:00'))
+  })
+})
+
+describe('respostas naturais nas perguntas de sim/não', () => {
+  const ateOutros = ['autismo', 'sim', 'não', 'não', '1']
+
+  it.each(['minha mãe', 'a avó e um tio', 'o namorado da minha filha', 'cunhado'])(
+    '"Mora mais alguém?" → "%s" é sim e o texto fica anotado',
+    (texto) => {
+      const c = digitar(...ateOutros, texto)
+      expect(respostas(c)).toMatchObject({
+        familia: ['pai_mae', 'irmao_solteiro', 'outro'],
+      })
+      expect(c.anotacoes).toEqual([{ passo: 'B1', pergunta: BPC.b1Outros[0], texto }])
+      expect(ultimoDoBot(c)).toBe(BPC.rendaFamiliar[1])
+    },
+  )
+
+  it.each(['ninguém', 'só nós', 'mais ninguém', 'só a gente mesmo', 'nenhum parente'])(
+    '"Mora mais alguém?" → "%s" é não',
+    (texto) => {
+      const c = digitar(...ateOutros, texto)
+      expect(respostas(c)).toMatchObject({ familia: ['pai_mae', 'irmao_solteiro'] })
+      expect(c.anotacoes).toEqual([])
+    },
+  )
+
+  it('mãe respondendo "moro sozinha com ele", pai "faleceu": pergunta padrasto', () => {
+    const c = digitar('autismo', 'moro sozinha com ele', 'ele faleceu')
+    expect(ultimoDoBot(c)).toBe(BPC.b1Padrasto[0])
+  })
+
+  it('"recebo sim" e "tem laudo" valem como sim', () => {
+    const c = digitar('autismo', 'sim', 'sim', '0', 'não', '1.200', 'recebo sim', 'tem laudo')
+    expect(respostas(c)).toMatchObject({ recebeBolsaFamilia: true, temLaudo: true })
+    expect(resultado(c)).toMatchObject({ desfecho: 'marcar_reuniao' })
+  })
+
+  it('"ele tem 7 anos" não é lido como sim no M5', () => {
+    const c = digitar('maternidade', '2', 'ele tem 7 anos')
+    expect(ultimoDoBot(c)).toBe(NAO_ENTENDI.simNao[0]![0])
+  })
+})
+
+describe('quando o bot não entende, reformula em vez de repetir', () => {
+  it('sim/não: 2ª vez oferece opções numeradas e aceita o número', () => {
+    const base = ['autismo', 'talvez', 'hmm']
+    const c = digitar(...base)
+    const retentativas = doBot(c).slice(-2)
+    expect(retentativas).toEqual([
+      NAO_ENTENDI.simNao[0]![0],
+      'Me responde com o número:\n1 - sim\n2 - não',
+    ])
+    const depois = digitar(...base, '1')
+    expect(ultimoDoBot(depois)).toBe(BPC.b1Pai[0])
+  })
+
+  it('nunca manda a mesma frase de "não entendi" duas vezes seguidas', () => {
+    for (const base of [
+      ['autismo', 'sim', 'sim', '0', 'não'],
+      ['maternidade', '2', 'sim'],
+      ['maternidade', 'x'],
+    ]) {
+      const c = digitar(...base, 'abc', 'abc', 'abc', 'abc')
+      const ultimos = doBot(c).slice(-6)
+      for (let i = 1; i < ultimos.length; i++) expect(ultimos[i]).not.toBe(ultimos[i - 1])
+    }
+  })
+
+  it('escolha: 2ª vez repete a lista numerada', () => {
+    const c = digitar('maternidade', 'oi', 'oi')
+    expect(doBot(c).slice(-2)).toEqual([...NAO_ENTENDI.escolha[1]!, `${LISTA.situacao}`])
+  })
+
+  it('data: cada falha traz um exemplo diferente', () => {
+    const c = digitar('maternidade', '2', 'sim', 'abc', 'abc', 'abc')
+    expect(doBot(c).slice(-3)).toEqual([
+      NAO_ENTENDI.data[0]![0],
+      NAO_ENTENDI.data[1]![0],
+      NAO_ENTENDI.data[2]![0],
+    ])
+  })
+
+  it('M4/M7: 2ª vez lista as opções numeradas', () => {
+    const c = digitar('maternidade', '2', 'sim', '01/06/2026', 'sim', 'hã', 'hã')
+    expect(doBot(c).slice(-2)).toEqual([...MATERNIDADE.demissaoDeNovo[1]!])
+    expect(
+      resultado(digitar('maternidade', '2', 'sim', '01/06/2026', 'sim', 'hã', 'hã', '2')),
+    ).toMatchObject({
+      motivo: 'trabalho_sem_registro',
+    })
   })
 })
