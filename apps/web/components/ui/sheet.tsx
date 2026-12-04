@@ -42,18 +42,23 @@ function SheetContent({
   children,
   side = 'right',
   showCloseButton = true,
+  variant = 'default',
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'top' | 'right' | 'bottom' | 'left'
   showCloseButton?: boolean
+  variant?: 'default' | 'glass'
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay className={variant === 'glass' ? 'bg-slate-900/20' : undefined} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        data-variant={variant}
         className={cn(
-          'fixed z-50 flex flex-col gap-4 bg-background shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500',
+          'fixed z-50 flex flex-col gap-4 transition',
+          variant === 'glass' ? 'glass' : 'bg-background shadow-lg',
+          'ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500',
           side === 'right' &&
             'inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
           side === 'left' &&

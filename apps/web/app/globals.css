@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -12,6 +13,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -21,6 +23,7 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-field: var(--field);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -39,75 +42,105 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Tema CRM Core: sálvia sobre cinza claro, sem azul institucional. */
+  --radius: 0.75rem;
+  --background: #f3f4f7;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #3d6b5e;
+  --primary-hover: #2f5449;
+  --primary-foreground: #ffffff;
+  --secondary: #eceef2;
+  --secondary-foreground: #0f172a;
+  --muted: #eceef2;
+  --muted-foreground: #475569;
+  --accent: #e7f0ec;
+  --accent-foreground: #2f5449;
+  --destructive: #b42318;
+  --border: rgba(15, 23, 42, 0.08);
+  /* Borda de campo mais forte que a geral para o contorno do campo ficar visível. */
+  --input: rgba(15, 23, 42, 0.16);
+  --ring: #3d6b5e;
+  /* Fundo de campos, cartões internos e balões: quase opaco para leitura sobre vidro. */
+  --field: rgba(255, 255, 255, 0.94);
+  --chart-1: #3d6b5e;
+  --chart-2: #8fb3a6;
+  --chart-3: #c8a77a;
+  --chart-4: #7a6a58;
+  --chart-5: #2f5449;
+  --sidebar: rgba(255, 255, 255, 0.72);
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #3d6b5e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e7f0ec;
+  --sidebar-accent-foreground: #2f5449;
+  --sidebar-border: rgba(255, 255, 255, 0.85);
+  --sidebar-ring: #3d6b5e;
+  /* Vidro */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -8px rgba(15, 23, 42, 0.12);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #0f1513;
+  --foreground: #f1f5f4;
+  --card: #18201d;
+  --card-foreground: #f1f5f4;
+  --popover: #18201d;
+  --popover-foreground: #f1f5f4;
+  --primary: #8fb3a6;
+  --primary-hover: #a9c6bb;
+  --primary-foreground: #0f1513;
+  --secondary: #222b28;
+  --secondary-foreground: #f1f5f4;
+  --muted: #222b28;
+  --muted-foreground: #a3b1ac;
+  --accent: #243530;
+  --accent-foreground: #e7f0ec;
+  --destructive: #f97066;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #8fb3a6;
+  --field: rgba(24, 32, 29, 0.94);
+  --chart-1: #8fb3a6;
+  --chart-2: #3d6b5e;
+  --chart-3: #c8a77a;
+  --chart-4: #e7f0ec;
+  --chart-5: #a9c6bb;
+  --sidebar: rgba(24, 32, 29, 0.72);
+  --sidebar-foreground: #f1f5f4;
+  --sidebar-primary: #8fb3a6;
+  --sidebar-primary-foreground: #0f1513;
+  --sidebar-accent: #243530;
+  --sidebar-accent-foreground: #e7f0ec;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #8fb3a6;
+  --glass-bg: rgba(24, 32, 29, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 32px -8px rgba(0, 0, 0, 0.4);
+}
+
+/*
+ * Vidro: branco 72%, desfoque 18px com saturação 140%, borda branca 85% e sombra suave.
+ * Usado como variante em Card, Sheet e na barra lateral. O conteúdo de leitura (campos,
+ * cartões internos, balões) fica sobre fundo quase opaco (--field / --card) para manter AA.
+ */
+@utility glass {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
 }
 
 @layer base {
@@ -115,6 +148,6 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
   }
 }
