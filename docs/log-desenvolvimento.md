@@ -18,7 +18,8 @@ regras de triagem (maternidade e BPC) com as decisões do advogado de 01/12. A d
 triagem está no ar na Vercel (exceção só para ela) e já virou conversa só de texto; a decisão de
 02/12 sobre o M6a está no PR #12, ainda aberto. Falta todo o lado de produção: servidor Oracle
 (Supabase, app, n8n, Evolution), o bot de verdade no WhatsApp, a assinatura digital e as
-automações e telas.
+automações e telas. As telas começaram pela UI base (PR #14): componentes shadcn/ui, tema sálvia
+com variante de vidro e a vitrine `/dev/componentes`.
 
 | Data | Marco | Status | PRs |
 | --- | --- | --- | --- |
@@ -35,11 +36,12 @@ automações e telas.
 | 02/12 | Demo como conversa só de texto, respostas naturais | feito | #10, #11 |
 | 02/12 | Decisão M6a (`nenhuma` → desqualificado) | pendente (PR aberto) | #12 |
 | 03/12 | Log de desenvolvimento e regra de atualização no CI | feito | #13 |
+| 04/12 | UI base: shadcn/ui, tema sálvia, vidro e `/dev/componentes` | feito | #14 |
 | — | Lacuna B refletida na demo (mensagem de encaminhamento revisada) | pendente | — |
 | — | Servidor Oracle com Docker (Supabase, app, n8n, Evolution, backup) | pendente | — |
 | — | Bot no ar no WhatsApp da conta mestre | pendente | — |
 | — | Assinatura digital ponta a ponta | pendente | — |
-| — | Automações e telas do CRM | pendente | — |
+| — | Telas do CRM (contatos, pipeline, atividades, conversas) e automações | pendente | — |
 
 ## 2. Épicos
 
@@ -132,12 +134,14 @@ automações e telas.
 - **PRs:** —
 - **Entregas previstas:** rotas `/a/:token`, `/a/:token/codigo`, `/a/:token/assinar`, geração de evidência, guarda de 5 anos.
 
-### E10 — Automações e telas
+### E10 — Telas
 
-- **Objetivo:** motor de automações e as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API).
-- **Status:** pendente.
-- **PRs:** —
-- **Entregas previstas:** motor de automações (a seed da conta mestre já deixou de fora por isso), UI shadcn em `apps/web`, assumir conversa (`POST /atendimento/conversas/:id/assumir`).
+- **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
+- **Status:** em andamento — UI base feita (#14); telas e automações pendentes.
+- **PRs:** #14.
+- **Entregas:**
+  - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
+- **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`).
 
 ## 3. Registro cronológico
 
@@ -225,6 +229,17 @@ automações e telas.
 - **Decisões:** todo PR que altera código atualiza este log no mesmo PR; o CI considera "código" qualquer arquivo fora de `docs/` que não seja `.md`.
 - **Pendências:** —
 
+### 04/12 — PR #14: UI base (E10)
+
+- **O que mudou:** componentes button, input, label, textarea, card, badge, tabs, dropdown-menu, dialog, sheet, avatar, scroll-area, table, tooltip, sonner, form, select, separator e skeleton em `apps/web/components/ui`, copiados do repositório oficial `shadcn-ui/ui` (`apps/v4/registry/new-york-v4/ui`) porque `ui.shadcn.com` está bloqueado no ambiente do Claude Code; dependências `radix-ui`, `sonner`, `next-themes`, `react-hook-form`, `@hookform/resolvers` e `@fontsource-variable/inter`. Tema: primary `#3d6b5e`, hover `#2f5449` (`--primary-hover`), accent `#e7f0ec`, background `#f3f4f7`, foreground `#0f172a`, muted-foreground `#475569`, border `rgba(15,23,42,0.08)`, raio 12px; modo escuro ajustado para sálvia. Utilitário `.glass` (branco 72%, `blur(18px) saturate(140%)`, borda branca 85%, sombra suave); `Card` e `SheetContent` ganham a prop opcional `variant` (`default` | `glass`); `BarraLateral` nova em `components/app`. `Toaster` e `TooltipProvider` no layout raiz. Vitrine `/dev/componentes` com fundo cinza e borrões sálvia e areia.
+- **Decisões:**
+  - API dos componentes shadcn mantida; só mudanças de estilo (campos com fundo `--field` quase opaco, hover do primary pela cor própria, outline/abas/diálogo sem o cinza do fundo) e a prop opcional `variant` em `Card` e `SheetContent`.
+  - Vidro só em superfícies (cartão, sheet, barra lateral); campos, cartões internos e balões ficam quase opacos (`--field`, branco 94%) para manter contraste AA. Borda de campo (`--input`) um pouco mais forte que a borda geral.
+  - Inter servida pelo próprio app (`@fontsource-variable/inter`), sem chamada ao Google Fonts — combina com o servidor Oracle e evita repassar IP do usuário a terceiros.
+  - `/dev/componentes` responde 404 em produção.
+  - **Penpot não entra no projeto:** é ferramenta de design externa; quem quiser usar, usa a versão na nuvem (penpot.app). Nada de Penpot no servidor Oracle nem no repo.
+- **Pendências:** telas reais do CRM; dark mode sem seletor ainda (`next-themes` instalado só porque o `Toaster` do shadcn usa).
+
 ## 4. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -257,3 +272,5 @@ automações e telas.
 | 02/12 | Demo só texto; menor tutelado fora; padrasto sim/não; "mora mais alguém" = `outro`; mês sem dia vira dia 1 | Advogado-chefe | `apps/demo-triagem/src/conversa.ts`, `src/interpretar.ts` |
 | 02/12 | M6a = `nenhuma` → desqualificado `sem_qualidade_segurada` (PR #12, aberto) | Advogado-chefe | `packages/regras` (`desfechoMaternidade`) |
 | 03/12 | Todo PR atualiza este log; CI falha sem ele | PO | `CLAUDE.md`, `.github/workflows/ci.yml` (job `log`) |
+| 04/12 | UI base: shadcn/ui new-york-v4 sem mudar API; tema sálvia, sem azul institucional; vidro só em superfícies, leitura quase opaca | PO | `apps/web/app/globals.css`, `apps/web/components/ui/` |
+| 04/12 | Penpot não entra no projeto (ferramenta externa, versão na nuvem se quiser) | PO | `docs/log-desenvolvimento.md` |
