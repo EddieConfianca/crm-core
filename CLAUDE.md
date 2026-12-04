@@ -5,12 +5,21 @@ plano `interno`) é o escritório ColaresJur, que usa também os módulos de Ate
 triagem no WhatsApp) e Assinatura. O objetivo de longo prazo é virar o hub de operações
 advocatícias.
 
+## Produto atual (replanejamento de 04/12)
+
+- **Produto atual = CRM Jurídico** (vertical previdenciário da ColaresJur). O Core genérico vem depois.
+- **Código só do jurídico** fica em `packages/juridico` e `apps/web/app/(juridico)`.
+- **O Core genérico será extraído na F5** (repositório próprio só então).
+- **Prioridade atual = F0 (infra) e F1 (chatbot + CRM).** Fases, épicos e marcos em
+  `docs/planejamento/2026-12-04-juridico-primeiro.md` e no `docs/log-desenvolvimento.md`.
+
 ## Documentação (ler antes de mudar algo na área)
 
 - `docs/core/` — tese de produto, feature list, schema Drizzle, policies RLS, migrations e seed, endpoints da API.
 - `docs/alinhamento.md` — ajustes do core e módulos para a automação (fonte de verdade quando conflitar com `docs/core/`).
 - `docs/roteiros.md` — roteiros de triagem do escritório e pontos ainda abertos.
 - `docs/log-desenvolvimento.md` — log único do projeto: épicos, marcos, registro cronológico dos PRs e índice de decisões.
+- `docs/planejamento/` — planos de fase; o vigente é `2026-12-04-juridico-primeiro.md` (fases F0 a F5).
 
 ## Stack
 
@@ -31,6 +40,8 @@ packages/db/              schema Drizzle, migrations, seed, testes de RLS
   schema/                 core
   schema/modulos/         atendimento.ts, assinatura.ts, plataforma.ts
 packages/regras/          motor de regras de triagem (TypeScript puro, sem I/O)
+packages/juridico/        código só do jurídico (a criar)
+apps/web/app/(juridico)/  telas e rotas só do jurídico (a criar)
 supabase/migrations/      funções, policies, triggers (SQL)
 docs/
 ```
