@@ -1,6 +1,6 @@
 # Log de desenvolvimento — CRM Core
 
-Log único do projeto. Montado a partir do `git log` e dos corpos dos PRs #1 a #12. Datas no
+Log único do projeto. Montado a partir do `git log` e dos corpos dos PRs #1 a #14. Datas no
 horário de Brasília (a API do GitHub registra em UTC; merges depois das 21h aparecem no dia
 seguinte por lá).
 
@@ -14,9 +14,9 @@ O planejamento (docs do core, alinhamento, roteiros) e a fundação do CRM estã
 pnpm com CI, schema Drizzle do core com RLS em todas as tabelas e testes de isolamento, módulos
 Atendimento/Assinatura/Plataforma no banco, API v1 sob RLS, rotas de integração do Atendimento
 com chave de API e autoria do Bot, seed idempotente da conta mestre ColaresJur e o motor de
-regras de triagem (maternidade e BPC) com as decisões do advogado de 01/12. A demo estática da
-triagem está no ar na Vercel (exceção só para ela) e já virou conversa só de texto; a decisão de
-02/12 sobre o M6a está no PR #12, ainda aberto. Falta todo o lado de produção: servidor Oracle
+regras de triagem (maternidade e BPC) com as decisões do advogado de 01/12 e 02/12 (M6a e lacuna
+B, PR #12, `VERSAO_REGRAS` 0.4.0). A demo estática da triagem está no ar na Vercel (exceção só
+para ela), já virou conversa só de texto e traz os passos M7a a M7c. Falta todo o lado de produção: servidor Oracle
 (Supabase, app, n8n, Evolution), o bot de verdade no WhatsApp, a assinatura digital e as
 automações e telas. As telas começaram pela UI base (PR #14): componentes shadcn/ui, tema sálvia
 com variante de vidro e a vitrine `/dev/componentes`.
@@ -34,10 +34,10 @@ com variante de vidro e a vitrine `/dev/componentes`.
 | 02/12 | Conta mestre ColaresJur configurável por seed | feito | #9 |
 | 02/12 | Demo da triagem publicada para revisão do advogado | feito | #8 |
 | 02/12 | Demo como conversa só de texto, respostas naturais | feito | #10, #11 |
-| 02/12 | Decisão M6a (`nenhuma` → desqualificado) | pendente (PR aberto) | #12 |
-| 03/12 | Log de desenvolvimento e regra de atualização no CI | feito | #13 |
-| 04/12 | UI base: shadcn/ui, tema sálvia, vidro e `/dev/componentes` | feito | #14 |
-| — | Lacuna B refletida na demo (mensagem de encaminhamento revisada) | pendente | — |
+| 02/12 | Decisões de 02/12: M6a (`nenhuma` → desqualificado) e lacuna B (passos M7a a M7c) no motor e na demo | feito | #12 |
+| 02/12 | Log de desenvolvimento e regra de atualização no CI | feito | #13 |
+| 03/12 | UI base: shadcn/ui, tema sálvia, vidro e `/dev/componentes` | feito | #14 |
+| 03/12 | Log corrigido: status dos PRs #12 a #14 | feito | #15 |
 | — | Servidor Oracle com Docker (Supabase, app, n8n, Evolution, backup) | pendente | — |
 | — | Bot no ar no WhatsApp da conta mestre | pendente | — |
 | — | Assinatura digital ponta a ponta | pendente | — |
@@ -71,12 +71,12 @@ com variante de vidro e a vitrine `/dev/componentes`.
 ### E2 — Motor de triagem
 
 - **Objetivo:** regras jurídicas como código puro em `packages/regras`, com teste para cada caso dos roteiros.
-- **Status:** feito para as decisões de 01/12; decisão de 02/12 (M6a) em PR aberto.
-- **PRs:** #3 (T4), #12 (aberto).
+- **Status:** feito para as decisões de 01/12 e 02/12.
+- **PRs:** #3 (T4), #12.
 - **Entregas:**
   - `periodoDeGraca`, `rendaPorPessoa`, `desfechoMaternidade`, `desfechoBpc`, `estimarDataParto`, `tamanhoGrupoFamiliar`; datas ISO, dinheiro em centavos, sem relógio nem I/O.
   - Decisões do advogado de 01/12 (pontos 1 a 14, lacunas A e B, B2a) aplicadas; `docs/roteiros.md` com coluna "Decisão (01/12)". 137 testes.
-  - #12: M6a = `nenhuma` vira desqualificado (`sem_qualidade_segurada`), tag `m6a_nenhuma` removida, `VERSAO_REGRAS` 0.3.0.
+  - #12: M6a = `nenhuma` vira desqualificado (`sem_qualidade_segurada`), tag `m6a_nenhuma` removida; lacuna B no ramo filho já nascido passa pelos passos M7a a M7c (desqualificado `licenca_ja_recebida`, reunião com tag `licenca_nao_paga` ou análise do período de graça com a data do M7c), tag `demissao_apos_fato_gerador` removida; ramo gestante segue para humano com motivo `demissao_apos_fato_gerador`. `VERSAO_REGRAS` 0.4.0, 149 testes.
 
 ### E3 — Módulos Atendimento, Assinatura e Plataforma
 
@@ -104,14 +104,14 @@ com variante de vidro e a vitrine `/dev/componentes`.
 ### E6 — Demo da triagem
 
 - **Objetivo:** o advogado-chefe revisar perguntas, textos e desfechos antes do bot ir ao ar.
-- **Status:** no ar; PR #12 (M6a) aberto; mensagem da lacuna B sem PR próprio ainda.
+- **Status:** no ar com as decisões de 02/12 (#12); textos ainda provisórios; novo deploy manual na Vercel a cargo do PO.
 - **PRs:** #8, #10, #11, #12.
 - **Entregas:**
   - #8: SPA Vite + React em `apps/demo-triagem`, motor real decide tudo, painel "O que o CRM receberia", sem backend nem dados.
   - **Deploy manual na Vercel** pelo CLI, como exceção única registrada no `CLAUDE.md` e no README do app; produto continua proibido na Vercel.
   - #10: conversa só de texto (feedback do advogado-chefe), escolhas numeradas, datas e valores livres, B1 em sequência, visual de conversa de celular.
   - #11: respostas naturais no sim/não, "mora mais alguém" com descrição livre, "não entendi" reformulado sem repetição. 148 testes.
-  - #12: mensagem nova para `sem_qualidade_segurada`.
+  - #12: mensagem nova para `sem_qualidade_segurada` (guia facultativa antes do próximo parto); passos M7a a M7c com mensagens finais novas e reformulação sem repetir no M7c. 160 testes.
 
 ### E7 — Infra Oracle
 
@@ -217,19 +217,19 @@ com variante de vidro e a vitrine `/dev/componentes`.
 - **Decisões:** verbos como *tem*/*recebe*/*mora* só contam como sim sem números no texto.
 - **Pendências:** textos ainda provisórios.
 
-### PR #12 (aberto, 02/12): M6a nenhuma desqualificado (E2, E6)
+### 02/12 — PR #12: decisões de 02/12, M6a e lacuna B (E2, E6)
 
-- **O que muda:** `desfechoMaternidade` com motivo `sem_qualidade_segurada`, tag `m6a_nenhuma` removida, `VERSAO_REGRAS` 0.3.0, `docs/roteiros.md` e mensagem da demo.
-- **Decisões:** advogado-chefe em 02/12 — M6a = `nenhuma` → desqualificado.
-- **Pendências:** merge; ao mesclar, o próprio PR precisa trazer a entrada definitiva aqui (regra do CI).
+- **O que mudou:** `desfechoMaternidade` com motivo `sem_qualidade_segurada` (tag `m6a_nenhuma` removida); passos M7a a M7c no ramo filho já nascido (tag `demissao_apos_fato_gerador` removida); `VERSAO_REGRAS` 0.4.0; `docs/roteiros.md`; perguntas e mensagens novas na demo (texto provisório). 149 testes no motor, 160 na demo.
+- **Decisões:** advogado-chefe em 02/12 — M6a = `nenhuma` → desqualificado; lacuna B: saída no dia do nascimento ou depois → M7a (carteira no nascimento?) → M7b (licença recebida? sim desqualifica `licenca_ja_recebida`, não vai para reunião com `licenca_nao_paga`) ou M7c (data da saída do último emprego antes do nascimento → período de graça). Ramo gestante continua indo para humano.
+- **Pendências:** textos da demo aguardam aprovação; novo deploy manual na Vercel. Mesclado antes do #13, por isso a entrada definitiva entrou só no #15.
 
-### 03/12 — PR #13: log de desenvolvimento (E0)
+### 02/12 — PR #13: log de desenvolvimento (E0)
 
 - **O que mudou:** este arquivo; regra no `CLAUDE.md`; job `log` no CI.
 - **Decisões:** todo PR que altera código atualiza este log no mesmo PR; o CI considera "código" qualquer arquivo fora de `docs/` que não seja `.md`.
 - **Pendências:** —
 
-### 04/12 — PR #14: UI base (E10)
+### 03/12 — PR #14: UI base (E10)
 
 - **O que mudou:** componentes button, input, label, textarea, card, badge, tabs, dropdown-menu, dialog, sheet, avatar, scroll-area, table, tooltip, sonner, form, select, separator e skeleton em `apps/web/components/ui`, copiados do repositório oficial `shadcn-ui/ui` (`apps/v4/registry/new-york-v4/ui`) porque `ui.shadcn.com` está bloqueado no ambiente do Claude Code; dependências `radix-ui`, `sonner`, `next-themes`, `react-hook-form`, `@hookform/resolvers` e `@fontsource-variable/inter`. Tema: primary `#3d6b5e`, hover `#2f5449` (`--primary-hover`), accent `#e7f0ec`, background `#f3f4f7`, foreground `#0f172a`, muted-foreground `#475569`, border `rgba(15,23,42,0.08)`, raio 12px; modo escuro ajustado para sálvia. Utilitário `.glass` (branco 72%, `blur(18px) saturate(140%)`, borda branca 85%, sombra suave); `Card` e `SheetContent` ganham a prop opcional `variant` (`default` | `glass`); `BarraLateral` nova em `components/app`. `Toaster` e `TooltipProvider` no layout raiz. Vitrine `/dev/componentes` com fundo cinza e borrões sálvia e areia.
 - **Decisões:**
@@ -239,6 +239,12 @@ com variante de vidro e a vitrine `/dev/componentes`.
   - `/dev/componentes` responde 404 em produção.
   - **Penpot não entra no projeto:** é ferramenta de design externa; quem quiser usar, usa a versão na nuvem (penpot.app). Nada de Penpot no servidor Oracle nem no repo.
 - **Pendências:** telas reais do CRM; dark mode sem seletor ainda (`next-themes` instalado só porque o `Toaster` do shadcn usa).
+
+### 03/12 — PR #15: log corrigido (E0)
+
+- **O que mudou:** status do #12 (mesclado em 02/12, com a lacuna B nos passos M7a a M7c e `VERSAO_REGRAS` 0.4.0); datas do #13 (02/12) e #14 (03/12) no horário de Brasília; marco "Lacuna B refletida na demo" removido (entregue no #12); E2 e E6 atualizados; índice de decisões com a lacuna B de 02/12.
+- **Decisões:** —
+- **Pendências:** —
 
 ## 4. Índice de decisões
 
@@ -261,7 +267,7 @@ com variante de vidro e a vitrine `/dev/componentes`.
 | 01/12 | Limite de renda = 1/4 exato do salário mínimo por parâmetro (ponto 13) | Advogado | `packages/regras` (`rendaPorPessoa`) |
 | 01/12 | Sem laudo → desqualificado com retorno em 60 dias (ponto 14) | Advogado | `packages/regras` (`desfechoBpc`) |
 | 01/12 | Lacuna A: M5a data de nascimento | Advogado | `packages/regras` (`desfechoMaternidade`) |
-| 01/12 | Lacuna B: demissão no dia do fato gerador ou depois → humano, tag `demissao_apos_fato_gerador` | Advogado | `packages/regras` (`desfechoMaternidade`) |
+| 01/12 | Lacuna B: demissão no dia do fato gerador ou depois → humano, tag `demissao_apos_fato_gerador` (ramo filho nascido substituído em 02/12) | Advogado | `packages/regras` (`desfechoMaternidade`) |
 | 01/12 | B2a: renda por partes; sem estimativa → humano, tag `renda_desconhecida` | Advogado | `packages/regras` (`desfechoBpc`) |
 | 02/12 | `uso_diario` só escrito por `service_role`; `consentimento` sem update/delete | PO | `supabase/migrations/20261202023000_modulos_policies.sql` |
 | 02/12 | Evidências e roteiro publicado imutáveis até para `postgres` | PO / `CLAUDE.md` regra 7 | `supabase/migrations/20261202023000_modulos_policies.sql` |
@@ -270,7 +276,8 @@ com variante de vidro e a vitrine `/dev/componentes`.
 | 02/12 | Seed da conta mestre aditivo e idempotente | PO | `packages/db/seed/colaresjur/` |
 | 02/12 | Vercel só para `apps/demo-triagem`, deploy manual | PO | `CLAUDE.md`, `apps/demo-triagem/README.md`, `apps/demo-triagem/vercel.json` |
 | 02/12 | Demo só texto; menor tutelado fora; padrasto sim/não; "mora mais alguém" = `outro`; mês sem dia vira dia 1 | Advogado-chefe | `apps/demo-triagem/src/conversa.ts`, `src/interpretar.ts` |
-| 02/12 | M6a = `nenhuma` → desqualificado `sem_qualidade_segurada` (PR #12, aberto) | Advogado-chefe | `packages/regras` (`desfechoMaternidade`) |
-| 03/12 | Todo PR atualiza este log; CI falha sem ele | PO | `CLAUDE.md`, `.github/workflows/ci.yml` (job `log`) |
-| 04/12 | UI base: shadcn/ui new-york-v4 sem mudar API; tema sálvia, sem azul institucional; vidro só em superfícies, leitura quase opaca | PO | `apps/web/app/globals.css`, `apps/web/components/ui/` |
-| 04/12 | Penpot não entra no projeto (ferramenta externa, versão na nuvem se quiser) | PO | `docs/log-desenvolvimento.md` |
+| 02/12 | M6a = `nenhuma` → desqualificado `sem_qualidade_segurada` | Advogado-chefe | `packages/regras` (`desfechoMaternidade`) |
+| 02/12 | Lacuna B, filho já nascido: M7a a M7c (`licenca_ja_recebida`, `licenca_nao_paga`, PG com data do M7c); gestante segue para humano sem tag | Advogado-chefe | `packages/regras` (`desfechoMaternidade`), `docs/roteiros.md`, `apps/demo-triagem` |
+| 02/12 | Todo PR atualiza este log; CI falha sem ele | PO | `CLAUDE.md`, `.github/workflows/ci.yml` (job `log`) |
+| 03/12 | UI base: shadcn/ui new-york-v4 sem mudar API; tema sálvia, sem azul institucional; vidro só em superfícies, leitura quase opaca | PO | `apps/web/app/globals.css`, `apps/web/components/ui/` |
+| 03/12 | Penpot não entra no projeto (ferramenta externa, versão na nuvem se quiser) | PO | `docs/log-desenvolvimento.md` |
