@@ -10,6 +10,12 @@ alterar código sem tocar neste arquivo.
 
 ## 1. Onde estamos
 
+**Replanejamento de 04/12 (PR #16): CRM Jurídico primeiro, Core depois.** O produto segue como
+CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento; o Core genérico vem
+depois, extraído dele na F5. Prioridade atual: **F0 (infra) e F1 (chatbot + CRM)**. Plano
+completo em [`docs/planejamento/2026-12-04-juridico-primeiro.md`](planejamento/2026-12-04-juridico-primeiro.md);
+fases, épicos e marcos incorporados abaixo (seção 2 e épicos J0, E11 a E18).
+
 O planejamento (docs do core, alinhamento, roteiros) e a fundação do CRM estão prontos: monorepo
 pnpm com CI, schema Drizzle do core com RLS em todas as tabelas e testes de isolamento, módulos
 Atendimento/Assinatura/Plataforma no banco, API v1 sob RLS, rotas de integração do Atendimento
@@ -19,7 +25,8 @@ B, PR #12, `VERSAO_REGRAS` 0.4.0). A demo estática da triagem está no ar na Ve
 para ela), já virou conversa só de texto e traz os passos M7a a M7c. Falta todo o lado de produção: servidor Oracle
 (Supabase, app, n8n, Evolution), o bot de verdade no WhatsApp, a assinatura digital e as
 automações e telas. As telas começaram pela UI base (PR #14): componentes shadcn/ui, tema sálvia
-com variante de vidro e a vitrine `/dev/componentes`.
+com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o próximo passo é a F0
+(E7, marco M7) e em seguida a F1 (E8, E10, E11, marcos M8 e M9).
 
 | Data | Marco | Status | PRs |
 | --- | --- | --- | --- |
@@ -38,12 +45,77 @@ com variante de vidro e a vitrine `/dev/componentes`.
 | 02/12 | Log de desenvolvimento e regra de atualização no CI | feito | #13 |
 | 03/12 | UI base: shadcn/ui, tema sálvia, vidro e `/dev/componentes` | feito | #14 |
 | 03/12 | Log corrigido: status dos PRs #12 a #14 | feito | #15 |
-| — | Servidor Oracle com Docker (Supabase, app, n8n, Evolution, backup) | pendente | — |
-| — | Bot no ar no WhatsApp da conta mestre | pendente | — |
-| — | Assinatura digital ponta a ponta | pendente | — |
-| — | Telas do CRM (contatos, pipeline, atividades, conversas) e automações | pendente | — |
+| 04/12 | Replanejamento jurídico-primeiro: fases F0 a F5, épicos J0 e E11 a E18, marcos M7 a M13 | feito | #16 |
+| — | M7 CRM no ar no domínio (F0) | pendente | — |
+| — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
+| — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
+| — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
+| — | M11 Intimações e prazos no CRM (LinkLei desligado) (F3) | pendente | — |
+| — | M12 Primeiro honorário recebido pelo CRM (F4) | pendente | — |
+| — | M13 Core extraído e primeiro cliente externo (F5) | pendente | — |
 
-## 2. Épicos
+Os marcos pendentes anteriores ao replanejamento foram absorvidos: servidor Oracle com Docker →
+M7; bot no ar no WhatsApp da conta mestre → M8; telas do CRM e automações → M9; assinatura
+digital ponta a ponta → M10.
+
+## 2. Plano jurídico-primeiro (04/12)
+
+Fonte: [`docs/planejamento/2026-12-04-juridico-primeiro.md`](planejamento/2026-12-04-juridico-primeiro.md).
+
+**Decisão do dono (04/12):** o produto segue como CRM Jurídico (vertical previdenciário da
+ColaresJur) até o lançamento; o Core genérico vem depois, extraído dele. Prioridade do
+advogado-chefe: sair com chatbot + CRM o mais rápido possível. O resto fica para fases futuras.
+
+**Fork:** por ora o jurídico segue neste repositório; código só do jurídico vai para
+`packages/juridico` e `apps/web/app/(juridico)`. O repositório separado do Core é criado na
+Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter durante o MVP.
+
+### Fases de lançamento
+
+| Fase | Entrega | Inclui | Critério para avançar | Épicos | Marcos |
+| --- | --- | --- | --- | --- | --- |
+| F0 Infra | CRM no ar com link | Oracle, domínio, HTTPS, Supabase, app, backups, monitoramento | Login da ColaresJur funcionando no domínio | E7 | M7 |
+| F1 MVP | Chatbot + CRM | Bot de triagem no WhatsApp, Conversas com assumir, Negócios (kanban, seletor de funis, lápis), Contatos e ficha com triagem, Atividades, Início, Configurações mínimas, automações por seed, aviso LGPD | Piloto fechado 1 semana sem erro de regra; depois tráfego real | E8, E10, E11 | M8, M9 |
+| F2 Fechamento | Contrato sem sair do WhatsApp | Assinatura digital própria, geração de contrato, Google Agenda para reuniões | Contrato assinado de ponta a ponta | E9, E12 | M10 |
+| F3 Processos | Substituir o LinkLei | Processos (DataJud), intimações (DJEN), prazos com calendário forense, agenda de audiências e perícias, alertas | Equipe deixa de abrir o LinkLei | E13, E14 | M11 |
+| F4 Financeiro e cliente | Cobrança e transparência | Financeiro (Pix Cora, honorários, destaque de RPV), página do cliente, relatórios | Honorário recebido pelo CRM | E15, E16 | M12 |
+| F5 Previdenciário e Core | Diferencial e SaaS | Leitura de CNIS, acompanhamento no INSS, extração do Core genérico, multi-cliente com API oficial do WhatsApp | Primeiro cliente externo | E17, E18 | M13 |
+
+### Marcos por fase
+
+| Marco | Fase | Status |
+| --- | --- | --- |
+| M7 CRM no ar no domínio | F0 | pendente |
+| M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
+| M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
+| M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
+| M11 Intimações e prazos no CRM (LinkLei desligado) | F3 | pendente |
+| M12 Primeiro honorário recebido pelo CRM | F4 | pendente |
+| M13 Core extraído e primeiro cliente externo | F5 | pendente |
+
+### Infraestrutura e tecnologia por fase
+
+- **F0:** VM Oracle Always Free ARM (conta PAYG, alerta de orçamento R$ 1), Docker Compose, Caddy (HTTPS automático), Supabase self-hosted, app Next.js standalone, backup diário pg_dump para Object Storage da Oracle + cópia externa, monitor de disponibilidade gratuito, SMTP gratuito para e-mails de login, domínio próprio com DNS (Cloudflare gratuito), GitHub Actions para deploy.
+- **F1:** Evolution API + Redis (Baileys só na conta mestre), n8n self-hosted, chave Groq (Zero Data Retention), chip novo para o número do bot, pgcrypto para dados sensíveis.
+- **F2:** geração de PDF no servidor, carimbo de tempo (OpenTimestamps ou TSA RFC 3161 gratuita), armazenamento de evidências por 5 anos, Google Cloud OAuth (Agenda).
+- **F3:** API pública DataJud (chave pública do CNJ; só metadados, sem segredo de justiça), consulta ao DJEN por OAB (comunica.pje.jus.br), agendador de jobs (pg_cron ou n8n), tabela de feriados forenses por tribunal mantida pelo escritório.
+- **F4:** API da Cora (Pix e webhooks), relatórios.
+- **F5:** extração de texto de PDF (e OCR se o CNIS vier escaneado), API oficial do WhatsApp (Cloud API) para clientes externos, cobrança do SaaS.
+
+**Custo previsto até F4:** perto de zero (domínio e chip). A F5 introduz custos por cliente (IA paga, API oficial do WhatsApp).
+
+## 3. Épicos
+
+Ordem do replanejamento de 04/12: J0; F0 = E7; F1 = E8, E10, E11; F2 = E9, E12; F3 = E13, E14;
+F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão feitos.
+
+### J0 — Estratégia jurídico-primeiro
+
+- **Objetivo:** registrar o replanejamento de 04/12: CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento, Core genérico extraído depois.
+- **Fase:** transversal.
+- **Status:** feito (04/12).
+- **PRs:** #16.
+- **Entregas:** `docs/planejamento/2026-12-04-juridico-primeiro.md` (fases F0 a F5, épicos, marcos M7 a M13, infraestrutura por fase); este log reorganizado por fase; `CLAUDE.md` com produto atual, local do código só do jurídico e prioridade F0/F1.
 
 ### E0 — Planejamento e alinhamento
 
@@ -116,34 +188,109 @@ com variante de vidro e a vitrine `/dev/componentes`.
 ### E7 — Infra Oracle
 
 - **Objetivo:** servidor Oracle com Docker rodando Supabase auto-hospedado, app, n8n e Evolution, com backup e janela de atualização.
+- **Fase:** F0 (marco M7) — inalterado no replanejamento de 04/12.
 - **Status:** pendente.
 - **PRs:** —
-- **Entregas previstas:** compose de produção, imagem `standalone` do `apps/web`, backup, deploy; opcionalmente servir `apps/demo-triagem/dist` via nginx no lugar da Vercel.
+- **Entregas previstas:** compose de produção, imagem `standalone` do `apps/web`, backup, deploy; opcionalmente servir `apps/demo-triagem/dist` via nginx no lugar da Vercel. Pela F0: VM Oracle Always Free ARM (conta PAYG, alerta de orçamento R$ 1), Docker Compose, Caddy (HTTPS automático), Supabase self-hosted, app Next.js standalone, backup diário pg_dump para Object Storage da Oracle + cópia externa, monitor de disponibilidade gratuito, SMTP gratuito para e-mails de login, domínio próprio com DNS (Cloudflare gratuito), GitHub Actions para deploy.
+- **Critério para avançar:** login da ColaresJur funcionando no domínio.
 
 ### E8 — Bot no ar
 
 - **Objetivo:** bot de triagem no WhatsApp da conta mestre.
+- **Fase:** F1 (marcos M8 e M9).
 - **Status:** pendente.
 - **PRs:** —
 - **Entregas previstas:** orquestrador de conversa (estado e roteamento pelo motor de regras), IA Groq só como apoio para extrair dados (nunca decide desfecho), fluxos no n8n chamando `/api/v1/integracoes/atendimento/*`, Evolution conectada (não oficial só na conta mestre), aviso LGPD (ponto 15) e textos aprovados.
+- **Escopo pelo replanejamento de 04/12:** orquestrador de conversa no app (portar o motor de diálogo da demo), Groq só como apoio de interpretação, regra de só atender contato novo, assumir conversa, n8n + Evolution. Infra da F1: Evolution API + Redis (Baileys só na conta mestre), n8n self-hosted, chave Groq (Zero Data Retention), chip novo para o número do bot, pgcrypto para dados sensíveis.
 
 ### E9 — Assinatura digital
 
 - **Objetivo:** envelopes, link de uso único, código por WhatsApp e evidência final.
+- **Fase:** F2 (marco M10) — inalterado no replanejamento de 04/12.
 - **Status:** pendente (tabelas prontas em E3).
 - **PRs:** —
-- **Entregas previstas:** rotas `/a/:token`, `/a/:token/codigo`, `/a/:token/assinar`, geração de evidência, guarda de 5 anos.
+- **Entregas previstas:** rotas `/a/:token`, `/a/:token/codigo`, `/a/:token/assinar`, geração de evidência, guarda de 5 anos. Pela F2: assinatura digital própria, geração de contrato, geração de PDF no servidor, carimbo de tempo (OpenTimestamps ou TSA RFC 3161 gratuita), armazenamento de evidências por 5 anos.
+- **Critério para avançar (F2):** contrato assinado de ponta a ponta.
 
-### E10 — Telas
+### E10 — Telas do MVP
 
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
+- **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
 - **Status:** em andamento — UI base feita (#14); telas e automações pendentes.
 - **PRs:** #14.
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
-- **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`).
+- **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
-## 3. Registro cronológico
+### E11 — Operação do piloto
+
+- **Objetivo:** colocar o MVP em uso real com segurança.
+- **Fase:** F1 (marcos M8 e M9).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** número novo, textos aprovados pelo advogado, aviso LGPD, treinamento da equipe, piloto fechado e aberto.
+- **Critério para avançar (F1):** piloto fechado 1 semana sem erro de regra; depois tráfego real.
+
+### E12 — Agenda
+
+- **Objetivo:** reuniões marcadas pelo bot na agenda da equipe.
+- **Fase:** F2 (marco M10).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** Google Agenda OAuth por usuário, reuniões criadas pelo bot. Infra: Google Cloud OAuth (Agenda).
+
+### E13 — Processos e intimações
+
+- **Objetivo:** substituir o LinkLei no acompanhamento de processos.
+- **Fase:** F3 (marco M11).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** cadastro de processo por número CNJ, movimentações pela API DataJud, intimações pelo DJEN por OAB, deduplicação, vínculo com negócio. Infra: API pública DataJud (chave pública do CNJ; só metadados, sem segredo de justiça), consulta ao DJEN por OAB (comunica.pje.jus.br), agendador de jobs (pg_cron ou n8n).
+- **Critério para avançar (F3):** equipe deixa de abrir o LinkLei.
+
+### E14 — Prazos
+
+- **Objetivo:** prazos e agenda processual calculados e auditáveis.
+- **Fase:** F3 (marco M11).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** cálculo em dias úteis com feriados nacionais e forenses por tribunal, auditoria do cálculo, agenda de audiências e perícias, alertas no WhatsApp da equipe. Infra: tabela de feriados forenses por tribunal mantida pelo escritório.
+
+### E15 — Financeiro
+
+- **Objetivo:** cobrança e honorários pelo CRM.
+- **Fase:** F4 (marco M12).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** honorários contratuais e de êxito, cobrança Pix (Cora), destaque de honorários em RPV, conciliação, relatórios. Infra: API da Cora (Pix e webhooks).
+- **Critério para avançar (F4):** honorário recebido pelo CRM.
+
+### E16 — Página do cliente
+
+- **Objetivo:** transparência para o cliente do escritório.
+- **Fase:** F4 (marco M12).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** link seguro por caso, status em linguagem simples.
+
+### E17 — Previdenciário
+
+- **Objetivo:** diferencial previdenciário do produto.
+- **Fase:** F5 (marco M13).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** leitura do CNIS em PDF, períodos e qualidade de segurado, acompanhamento de requerimento no INSS. Infra: extração de texto de PDF (e OCR se o CNIS vier escaneado).
+
+### E18 — Extração do Core
+
+- **Objetivo:** transformar o núcleo genérico em SaaS.
+- **Fase:** F5 (marco M13).
+- **Status:** pendente.
+- **PRs:** —
+- **Entregas previstas:** separar núcleo genérico, repositório próprio, planos e cobrança do SaaS, multi-cliente com API oficial do WhatsApp (Cloud API) para clientes externos. A F5 introduz custos por cliente (IA paga, API oficial do WhatsApp).
+- **Critério para avançar (F5):** primeiro cliente externo.
+
+## 4. Registro cronológico
 
 ### 30/11 — Repositório criado (E0)
 
@@ -246,7 +393,13 @@ com variante de vidro e a vitrine `/dev/componentes`.
 - **Decisões:** —
 - **Pendências:** —
 
-## 4. Índice de decisões
+### 04/12 — PR #16: replanejamento jurídico-primeiro (J0)
+
+- **O que mudou:** `docs/planejamento/2026-12-04-juridico-primeiro.md` com fases F0 a F5, épicos novos (J0, E11 a E18), marcos M7 a M13 e infraestrutura por fase; este log com o resumo do topo, a tabela de marcos, a nova seção 2 (plano por fase), épicos com fase e critério para avançar (E10 vira "Telas do MVP" na F1) e seções renumeradas; `CLAUDE.md` com produto atual, local do código só do jurídico, extração do Core na F5 e prioridade F0/F1.
+- **Decisões:** dono em 04/12 — o produto segue como CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento; Core genérico extraído na F5. Jurídico segue neste repositório; código só do jurídico em `packages/juridico` e `apps/web/app/(juridico)`; repositório separado do Core só na F5. Prioridade do advogado-chefe: chatbot + CRM o mais rápido possível (F0 e F1). Custo até F4 perto de zero (domínio e chip).
+- **Pendências:** F0 (E7, M7); F1 (E8, E10, E11, M8, M9). Marcos pendentes antigos absorvidos por M7 a M10.
+
+## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
 | --- | --- | --- | --- |
@@ -281,3 +434,6 @@ com variante de vidro e a vitrine `/dev/componentes`.
 | 02/12 | Todo PR atualiza este log; CI falha sem ele | PO | `CLAUDE.md`, `.github/workflows/ci.yml` (job `log`) |
 | 03/12 | UI base: shadcn/ui new-york-v4 sem mudar API; tema sálvia, sem azul institucional; vidro só em superfícies, leitura quase opaca | PO | `apps/web/app/globals.css`, `apps/web/components/ui/` |
 | 03/12 | Penpot não entra no projeto (ferramenta externa, versão na nuvem se quiser) | PO | `docs/log-desenvolvimento.md` |
+| 04/12 | Jurídico primeiro: produto = CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento; Core genérico extraído na F5; fases F0 a F5 e marcos M7 a M13 | Dono (prioridade do advogado-chefe: chatbot + CRM) | `docs/planejamento/2026-12-04-juridico-primeiro.md`, `CLAUDE.md` |
+| 04/12 | Jurídico segue neste repositório; código só do jurídico em `packages/juridico` e `apps/web/app/(juridico)`; repositório do Core só na F5 | Dono | `CLAUDE.md` (Produto atual, Estrutura) |
+| 04/12 | Prioridade atual = F0 (infra) e F1 (chatbot + CRM); E10 passa a ser parte da F1 | Dono | `CLAUDE.md`, `docs/log-desenvolvimento.md` (seção 2) |
