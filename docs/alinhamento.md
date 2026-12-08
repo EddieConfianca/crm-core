@@ -73,6 +73,11 @@ Como o CRM **e a automação** serão vendidos, os módulos seguem a mesma regra
 
 ## Hospedagem: tudo no servidor Oracle
 
+> **Revisto em 07/12:** a Oracle travou o upgrade e ficou sem capacidade (conta cancelada). O
+> servidor do piloto passou a ser o PC Windows do escritório com Docker Desktop e Cloudflare
+> Tunnel (`infra/local/`); Hostinger mensal é o plano B. O resto desta seção (Vercel fora,
+> backup, e-mail, monitoramento) continua valendo. Ver `docs/log-desenvolvimento.md` (E7).
+
 Decisão: Supabase auto-hospedado no Oracle, junto com o app, o n8n e a Evolution. A Vercel Hobby fica fora porque é restrita a uso pessoal não comercial ([Vercel](https://vercel.com/docs/limits/fair-use-guidelines.md)).
 
 **Cabe na máquina gratuita, com folga pequena.** O Supabase auto-hospedado pede no mínimo 4 GB de RAM e 2 núcleos, recomendado 8 GB e 4 núcleos ([Supabase](https://supabase.com/docs/guides/hosting/docker)); parado, usa perto de 3 GB ([SSD Nodes](https://www.ssdnodes.com/learn/self-host-supabase)).

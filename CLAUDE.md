@@ -25,7 +25,9 @@ advocatícias.
 
 Next.js 15 + TypeScript, shadcn/ui + Tailwind, TanStack Query + Zustand, React Hook Form + Zod,
 Supabase (auto-hospedado) com Postgres + RLS, Drizzle + Supabase CLI, Vitest.
-Hospedagem: servidor Oracle com Docker (NÃO usar Vercel). pnpm workspaces.
+Hospedagem (decisão de 07/12): PC Windows 11 do escritório com Docker Desktop (WSL2), publicado
+pelo Cloudflare Tunnel em `crm.colaresjur.com.br`; pacote em `infra/local/`. Só piloto fechado;
+plano B: Hostinger mensal. Oracle cancelada. NÃO usar Vercel. pnpm workspaces.
 
 Exceção única à regra da Vercel: `apps/demo-triagem`, demo estática para revisão interna, sem
 backend e sem dados (ver o README do app). A regra continua valendo para o produto e para
@@ -36,6 +38,7 @@ qualquer outro app.
 ```
 apps/web/                 Next.js (UI + API em /api/v1)
 apps/demo-triagem/        demo estática da triagem (Vite + React), usa packages/regras
+infra/local/              servidor local: docker-compose, setup.ps1, backup.ps1, README
 packages/db/              schema Drizzle, migrations, seed, testes de RLS
   schema/                 core
   schema/modulos/         atendimento.ts, assinatura.ts, plataforma.ts
@@ -73,6 +76,7 @@ pnpm db:test              # testes de RLS e papéis
 pnpm --filter @crmcore/regras test
 pnpm --filter web dev
 pnpm --filter @crmcore/demo-triagem dev
+powershell -ExecutionPolicy Bypass -File infra\local\setup.ps1     # servidor local (Windows)
 ```
 
 ## Como trabalhar
