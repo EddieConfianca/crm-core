@@ -1,6 +1,7 @@
 # CRM ColaresJur — tudo num PC Windows com Docker Desktop (WSL2), exposto só pelo Cloudflare Tunnel.
 #
-# - Portas publicadas só em 127.0.0.1: nada fica aberto na rede local.
+# - Portas publicadas só em 127.0.0.1: nada fica aberto na rede local. Números no .env (PORTA_*),
+#   com padrões fora das faixas que o Windows costuma reservar para Hyper-V/WSL.
 # - O túnel (cloudflared) fala com o app pela rede interna do Docker (http://app:3000).
 # - Segredos vêm do .env ao lado deste arquivo (gerado pelo setup.ps1; nunca vai para o Git).
 # - Versões das imagens do Supabase = as que o Supabase CLI do repositório usa no CI.
@@ -46,8 +47,8 @@ services:
       - ./db:/crm/db:ro
       - ../../supabase/migrations:/crm/migrations:ro
     ports:
-      # Para pnpm/psql no próprio PC (mesma porta do Supabase local de desenvolvimento).
-      - 127.0.0.1:54322:5432
+      # Para pnpm/psql no próprio PC.
+      - 127.0.0.1:${PORTA_DB:-15432}:5432
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'postgres', '-h', 'localhost']
       interval: 5s
@@ -67,7 +68,7 @@ services:
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
-      API_EXTERNAL_URL: ${API_EXTERNAL_URL:-http://127.0.0.1:54321}
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL:-http://127.0.0.1:${PORTA_API:-15421}}
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
       GOTRUE_SITE_URL: https://${DOMINIO_CRM:-crm.colaresjur.com.br}
@@ -146,8 +147,8 @@ services:
     volumes:
       - ./kong/kong.yml:/home/kong/modelo.yml:ro
     ports:
-      # API do Supabase para o próprio PC (Studio, pnpm, testes). Mesma porta do Supabase local.
-      - 127.0.0.1:54321:8000
+      # API do Supabase para o próprio PC (Studio, pnpm, testes).
+      - 127.0.0.1:${PORTA_API:-15421}:8000
     healthcheck:
       test: ['CMD', 'kong', 'health']
       interval: 10s
@@ -176,7 +177,7 @@ services:
         limits:
           memory: 256m
 
-  # Painel do banco. Só em http://localhost:54323, nunca pelo túnel (não tem login próprio).
+  # Painel do banco. Só em http://localhost:PORTA_STUDIO, nunca pelo túnel (não tem login próprio).
   studio:
     <<: *sempre
     image: supabase/studio:2026.11.23-sha-4a73166
@@ -195,14 +196,14 @@ services:
       DEFAULT_ORGANIZATION_NAME: ColaresJur
       DEFAULT_PROJECT_NAME: CRM
       SUPABASE_URL: http://kong:8000
-      SUPABASE_PUBLIC_URL: http://localhost:54321
+      SUPABASE_PUBLIC_URL: http://localhost:${PORTA_API:-15421}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
       SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       AUTH_JWT_SECRET: ${JWT_SECRET}
       NEXT_PUBLIC_ENABLE_LOGS: 'false'
       NEXT_ANALYTICS_BACKEND_PROVIDER: postgres
     ports:
-      - 127.0.0.1:54323:3000
+      - 127.0.0.1:${PORTA_STUDIO:-15423}:3000
     deploy:
       resources:
         limits:
@@ -225,7 +226,7 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       TZ: America/Sao_Paulo
     ports:
-      - 127.0.0.1:3000:3000
+      - 127.0.0.1:${PORTA_APP:-13000}:3000
     deploy:
       resources:
         limits:
@@ -280,7 +281,7 @@ services:
     volumes:
       - n8n_dados:/home/node/.n8n
     ports:
-      - 127.0.0.1:5678:5678
+      - 127.0.0.1:${PORTA_N8N:-15678}:5678
     healthcheck:
       test: ['CMD-SHELL', 'wget -q -O /dev/null http://localhost:5678/healthz || exit 1']
       interval: 30s
@@ -333,7 +334,7 @@ services:
     volumes:
       - evolution_instancias:/evolution/instances
     ports:
-      - 127.0.0.1:8080:8080
+      - 127.0.0.1:${PORTA_EVOLUTION:-18080}:8080
     deploy:
       resources:
         limits:
