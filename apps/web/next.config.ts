@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  // Build autocontido para a imagem Docker do servidor Oracle.
+  // Build autocontido para a imagem Docker (apps/web/Dockerfile, infra/local).
   output: 'standalone',
   outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
   transpilePackages: ['@crmcore/regras'],

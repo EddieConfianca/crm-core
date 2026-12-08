@@ -1,0 +1,5 @@
+# Scripts de shell rodam dentro dos contêineres Linux: sempre LF, mesmo com Git no Windows.
+*.sh text eol=lf
+infra/local/kong/*.yml text eol=lf
+# Scripts do PowerShell no Windows.
+*.ps1 text eol=crlf

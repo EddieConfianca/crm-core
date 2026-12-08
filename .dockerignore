@@ -1,0 +1,13 @@
+# Contexto de build do apps/web/Dockerfile (raiz do repositório).
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+infra/local/backups
+supabase/.branches
+supabase/.temp
