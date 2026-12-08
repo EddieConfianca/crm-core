@@ -22,9 +22,13 @@ Atendimento/Assinatura/Plataforma no banco, API v1 sob RLS, rotas de integraçã
 com chave de API e autoria do Bot, seed idempotente da conta mestre ColaresJur e o motor de
 regras de triagem (maternidade e BPC) com as decisões do advogado de 01/12 e 02/12 (M6a e lacuna
 B, PR #12, `VERSAO_REGRAS` 0.4.0). A demo estática da triagem está no ar na Vercel (exceção só
-para ela), já virou conversa só de texto e traz os passos M7a a M7c. Falta todo o lado de produção: servidor Oracle
-(Supabase, app, n8n, Evolution), o bot de verdade no WhatsApp, a assinatura digital e as
-automações e telas. As telas começaram pela UI base (PR #14): componentes shadcn/ui, tema sálvia
+para ela), já virou conversa só de texto e traz os passos M7a a M7c. Falta quase todo o lado de produção: o
+servidor (Supabase, app, n8n, Evolution), o bot de verdade no WhatsApp, a assinatura digital e as
+automações e telas. **Infra revista em 07/12:** a Oracle travou o upgrade e ficou sem capacidade
+(conta cancelada, chamado de estorno aberto) e a Hostinger saiu por custo; o servidor do piloto
+passa a ser o **PC Windows 11 do dono** com Docker Desktop (WSL2), publicado pelo **Cloudflare
+Tunnel** em `crm.colaresjur.com.br`. O pacote `infra/local/` (PR #17) sobe tudo com um script;
+Hostinger mensal fica como plano B. As telas começaram pela UI base (PR #14): componentes shadcn/ui, tema sálvia
 com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o próximo passo é a F0
 (E7, marco M7) e em seguida a F1 (E8, E10, E11, marcos M8 e M9).
 
@@ -46,7 +50,8 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 03/12 | UI base: shadcn/ui, tema sálvia, vidro e `/dev/componentes` | feito | #14 |
 | 03/12 | Log corrigido: status dos PRs #12 a #14 | feito | #15 |
 | 04/12 | Replanejamento jurídico-primeiro: fases F0 a F5, épicos J0 e E11 a E18, marcos M7 a M13 | feito | #16 |
-| — | M7 CRM no ar no domínio (F0) | pendente | — |
+| 08/12 | Pacote de infra local: PC Windows + Docker Desktop + Cloudflare Tunnel (`infra/local/`) | feito | #17 |
+| — | M7 CRM no ar no domínio (F0) — PC local + Cloudflare Tunnel (era Oracle) | em andamento | #17 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -74,7 +79,7 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 
 | Fase | Entrega | Inclui | Critério para avançar | Épicos | Marcos |
 | --- | --- | --- | --- | --- | --- |
-| F0 Infra | CRM no ar com link | Oracle, domínio, HTTPS, Supabase, app, backups, monitoramento | Login da ColaresJur funcionando no domínio | E7 | M7 |
+| F0 Infra | CRM no ar com link | PC local + Cloudflare Tunnel (era Oracle; revisto em 07/12), domínio, HTTPS, Supabase, app, backups, monitoramento | Login da ColaresJur funcionando no domínio | E7 | M7 |
 | F1 MVP | Chatbot + CRM | Bot de triagem no WhatsApp, Conversas com assumir, Negócios (kanban, seletor de funis, lápis), Contatos e ficha com triagem, Atividades, Início, Configurações mínimas, automações por seed, aviso LGPD | Piloto fechado 1 semana sem erro de regra; depois tráfego real | E8, E10, E11 | M8, M9 |
 | F2 Fechamento | Contrato sem sair do WhatsApp | Assinatura digital própria, geração de contrato, Google Agenda para reuniões | Contrato assinado de ponta a ponta | E9, E12 | M10 |
 | F3 Processos | Substituir o LinkLei | Processos (DataJud), intimações (DJEN), prazos com calendário forense, agenda de audiências e perícias, alertas | Equipe deixa de abrir o LinkLei | E13, E14 | M11 |
@@ -85,7 +90,7 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 
 | Marco | Fase | Status |
 | --- | --- | --- |
-| M7 CRM no ar no domínio | F0 | pendente |
+| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento |
 | M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
@@ -95,7 +100,7 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 
 ### Infraestrutura e tecnologia por fase
 
-- **F0:** VM Oracle Always Free ARM (conta PAYG, alerta de orçamento R$ 1), Docker Compose, Caddy (HTTPS automático), Supabase self-hosted, app Next.js standalone, backup diário pg_dump para Object Storage da Oracle + cópia externa, monitor de disponibilidade gratuito, SMTP gratuito para e-mails de login, domínio próprio com DNS (Cloudflare gratuito), GitHub Actions para deploy.
+- **F0 (revisto em 07/12):** PC Windows 11 do dono (Ryzen 5 5500, 32 GB, RTX 3060) com Docker Desktop (WSL2), Docker Compose, Cloudflare Tunnel (HTTPS da Cloudflare, sem porta aberta), Supabase self-hosted, app Next.js standalone, backup diário pg_dump em pasta local com rotação de 7 dias + cópia externa semanal em disco cifrado, BitLocker, monitor de disponibilidade gratuito, SMTP gratuito para e-mails de login, domínio `colaresjur.com.br` com DNS na Cloudflare. Plano B: Hostinger mensal. *Antes (04/12):* VM Oracle Always Free ARM com Caddy e Object Storage — descartada (Oracle travou o upgrade e ficou sem capacidade).
 - **F1:** Evolution API + Redis (Baileys só na conta mestre), n8n self-hosted, chave Groq (Zero Data Retention), chip novo para o número do bot, pgcrypto para dados sensíveis.
 - **F2:** geração de PDF no servidor, carimbo de tempo (OpenTimestamps ou TSA RFC 3161 gratuita), armazenamento de evidências por 5 anos, Google Cloud OAuth (Agenda).
 - **F3:** API pública DataJud (chave pública do CNJ; só metadados, sem segredo de justiça), consulta ao DJEN por OAB (comunica.pje.jus.br), agendador de jobs (pg_cron ou n8n), tabela de feriados forenses por tribunal mantida pelo escritório.
@@ -185,13 +190,16 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - #11: respostas naturais no sim/não, "mora mais alguém" com descrição livre, "não entendi" reformulado sem repetição. 148 testes.
   - #12: mensagem nova para `sem_qualidade_segurada` (guia facultativa antes do próximo parto); passos M7a a M7c com mensagens finais novas e reformulação sem repetir no M7c. 160 testes.
 
-### E7 — Infra Oracle
+### E7 — Infra local (PC + Cloudflare Tunnel)
 
-- **Objetivo:** servidor Oracle com Docker rodando Supabase auto-hospedado, app, n8n e Evolution, com backup e janela de atualização.
-- **Fase:** F0 (marco M7) — inalterado no replanejamento de 04/12.
-- **Status:** pendente.
-- **PRs:** —
-- **Entregas previstas:** compose de produção, imagem `standalone` do `apps/web`, backup, deploy; opcionalmente servir `apps/demo-triagem/dist` via nginx no lugar da Vercel. Pela F0: VM Oracle Always Free ARM (conta PAYG, alerta de orçamento R$ 1), Docker Compose, Caddy (HTTPS automático), Supabase self-hosted, app Next.js standalone, backup diário pg_dump para Object Storage da Oracle + cópia externa, monitor de disponibilidade gratuito, SMTP gratuito para e-mails de login, domínio próprio com DNS (Cloudflare gratuito), GitHub Actions para deploy.
+- **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
+- **Fase:** F0 (marco M7).
+- **Status:** em andamento — pacote de infra feito (#17); falta subir no PC, ligar o túnel e a tela de login.
+- **PRs:** #17.
+- **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; troca dos nameservers `cheryl`/`jaziel` em andamento no Registro.br). Só piloto fechado: PC desligado = sistema fora.
+- **Entregas:**
+  - #17: `infra/local/` com `docker-compose.yml` (Supabase mínimo: db, auth, rest, kong, meta, studio; app standalone; n8n; Evolution + Redis; cloudflared por perfil), portas só em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória; `.env.example`; `setup.ps1` idempotente (segredos, JWT anon/service, bancos do n8n e da Evolution, migrations, login do dono, seed da conta mestre); `backup.ps1` (pg_dump diário com rotação e tarefa no Agendador) e `db/restaurar.sh`; README para leigo; `apps/web/Dockerfile`.
+- **Entregas previstas:** subir no PC do escritório; túnel com `crm.colaresjur.com.br` (e `n8n.` atrás do Cloudflare Access, opcional); tela de login no domínio; SMTP; monitor de disponibilidade; janela mensal de atualização.
 - **Critério para avançar:** login da ColaresJur funcionando no domínio.
 
 ### E8 — Bot no ar
@@ -399,6 +407,19 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** dono em 04/12 — o produto segue como CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento; Core genérico extraído na F5. Jurídico segue neste repositório; código só do jurídico em `packages/juridico` e `apps/web/app/(juridico)`; repositório separado do Core só na F5. Prioridade do advogado-chefe: chatbot + CRM o mais rápido possível (F0 e F1). Custo até F4 perto de zero (domínio e chip).
 - **Pendências:** F0 (E7, M7); F1 (E8, E10, E11, M8, M9). Marcos pendentes antigos absorvidos por M7 a M10.
 
+### 08/12 — PR #17: infra local com Docker Desktop e Cloudflare Tunnel (E7)
+
+- **O que mudou:** `infra/local/` novo: `docker-compose.yml` com Supabase mínimo (Postgres 17, GoTrue, PostgREST, Kong, postgres-meta, Studio só em `localhost:54323`) nas mesmas versões que o Supabase CLI 3.4 usa no CI, app Next standalone, n8n 3.5, Evolution 2.3.8 + Redis e cloudflared (perfil `tunel`, token pelo `.env`); todas as portas em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória (teto somado de cerca de 7,6 GB). `kong/kong.yml` com marcadores de chave (trocados na subida). `db/`: senhas dos papéis internos na criação do volume, bancos `n8n` e `evolution` no mesmo Postgres com papéis próprios, aplicação das migrations com registro em `supabase_migrations.schema_migrations` (mesma tabela do CLI), backup e restauração. `setup.ps1` (PowerShell 5.1, idempotente), `backup.ps1 [-Registrar]`, `comum.ps1`, `.env.example` e README passo a passo. `apps/web/Dockerfile` multi-estágio (alvos `app` e `ferramentas`), `.dockerignore` e `.gitattributes` (`.sh` sempre LF). `CLAUDE.md`: hospedagem e estrutura. `docs/alinhamento.md`: nota da revisão de 07/12 na seção Hospedagem.
+- **Decisões:**
+  - 07/12 (dono): servidor do piloto = PC Windows 11 do dono com Docker Desktop (WSL2) + Cloudflare Tunnel; Oracle cancelada (travou o upgrade, sem capacidade; chamado de estorno aberto); Hostinger mensal como plano B. Só piloto fechado.
+  - Sem Caddy: o HTTPS é da Cloudflare; nada exposto na rede local; só o app vai para o túnel. n8n pela internet só atrás do Cloudflare Access; Studio, Kong e Evolution nunca no túnel.
+  - n8n e Evolution em bancos próprios no mesmo Postgres (um só backup, menos memória); sessão do WhatsApp fica fora do backup (lê o QR de novo).
+  - Signup fechado no Auth (`DISABLE_SIGNUP=true`); o setup cria o login do dono pela API admin com senha provisória mostrada uma vez, e o seed roda com `--gerar-chave`.
+  - Migrations aplicadas como `postgres`, cada arquivo numa transação com seu registro; arquivo já registrado é pulado (nunca reaplicado).
+  - Backup inclui cópia do `.env` (sem ele não há restauração); cópia externa só em disco com BitLocker To Go.
+- **Validação:** pilha subida no ambiente do Claude Code (Docker Linux): todos os serviços saudáveis; migrations aplicadas e reaplicação sem efeito; seed e login do dono pelo Kong; `/api/v1/auth/me` e `/api/v1/pipelines` pelo app; `pnpm db:test` (631) e `pnpm test:api` (163) passando contra a pilha (com signup e autoconfirmação ligados só para o teste); backup, `down -v` e restauração com login de volta. Os `.ps1` não rodaram aqui (sem PowerShell no ambiente): primeira execução no PC do escritório.
+- **Pendências:** rodar no PC do escritório; terminar a troca de nameservers e criar o túnel; tela de login no domínio (M7); SMTP; monitor de disponibilidade; `docs/planejamento/2026-12-04-juridico-primeiro.md` e o README da demo ainda citam Oracle (histórico; este log manda); URL pública do Supabase para o navegador quando houver login no front.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -437,3 +458,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 04/12 | Jurídico primeiro: produto = CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento; Core genérico extraído na F5; fases F0 a F5 e marcos M7 a M13 | Dono (prioridade do advogado-chefe: chatbot + CRM) | `docs/planejamento/2026-12-04-juridico-primeiro.md`, `CLAUDE.md` |
 | 04/12 | Jurídico segue neste repositório; código só do jurídico em `packages/juridico` e `apps/web/app/(juridico)`; repositório do Core só na F5 | Dono | `CLAUDE.md` (Produto atual, Estrutura) |
 | 04/12 | Prioridade atual = F0 (infra) e F1 (chatbot + CRM); E10 passa a ser parte da F1 | Dono | `CLAUDE.md`, `docs/log-desenvolvimento.md` (seção 2) |
+| 07/12 | Servidor do piloto = PC Windows 11 do dono (Docker Desktop/WSL2) + Cloudflare Tunnel em `crm.colaresjur.com.br`; Oracle cancelada (estorno pedido); Hostinger mensal como plano B; só piloto fechado | Dono | `infra/local/`, `CLAUDE.md`, `docs/alinhamento.md` |
