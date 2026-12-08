@@ -53,7 +53,8 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Pacote de infra local: PC Windows + Docker Desktop + Cloudflare Tunnel (`infra/local/`) | feito | #17 |
 | 08/12 | Infra local: portas configuráveis e conferidas antes de subir (bug no PC do dono) | feito | #18 |
 | 08/12 | Infra local no ar no PC do escritório (primeira instalação real, `setup.ps1` até "Pronto") | feito | #19 |
-| — | M7 CRM no ar no domínio (F0) — infra local no ar; falta túnel, domínio e login | em andamento | #17, #18, #19 |
+| 08/12 | Nameservers de `colaresjur.com.br` trocados para a Cloudflare no Registro.br | feito | #20 |
+| — | M7 CRM no ar no domínio (F0) — infra local no ar e DNS em transição; falta túnel e login | em andamento | #17 a #20 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -197,8 +198,8 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
 - **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18) e **no ar no PC do escritório desde 08/12** (#19); falta backup agendado, túnel, domínio e tela de login.
-- **PRs:** #17, #18, #19.
-- **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; troca dos nameservers `cheryl`/`jaziel` em andamento no Registro.br). Só piloto fechado: PC desligado = sistema fora.
+- **PRs:** #17, #18, #19, #20.
+- **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; nameservers `cheryl`/`jaziel` trocados no Registro.br em 08/12, aguardando a zona ficar Active). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
   - #17: `infra/local/` com `docker-compose.yml` (Supabase mínimo: db, auth, rest, kong, meta, studio; app standalone; n8n; Evolution + Redis; cloudflared por perfil), portas só em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória; `.env.example`; `setup.ps1` idempotente (segredos, JWT anon/service, bancos do n8n e da Evolution, migrations, login do dono, seed da conta mestre); `backup.ps1` (pg_dump diário com rotação e tarefa no Agendador) e `db/restaurar.sh`; README para leigo; `apps/web/Dockerfile`.
   - #18: portas publicadas viram `PORTA_DB`, `PORTA_API`, `PORTA_STUDIO`, `PORTA_APP`, `PORTA_N8N` e `PORTA_EVOLUTION` no `.env` (padrões 15432, 15421, 15423, 13000, 15678, 18080); `setup.ps1` migra o `.env` antigo e confere cada porta (faixas reservadas do `netsh` e `Get-NetTCPConnection`) antes de subir, com sugestão de porta livre.
@@ -421,7 +422,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **O que aconteceu:** domínio `colaresjur.com.br` registrado no Registro.br (R$ 40/ano, no CNPJ do escritório). Zona criada na Cloudflare (plano Free), com nameservers `cheryl` e `jaziel`.
 - **Decisões:** DNS do domínio na Cloudflare Free (necessário para o Cloudflare Tunnel).
-- **Pendências:** trocar os nameservers no Registro.br para os da Cloudflare e esperar a zona ficar Active.
+- **Pendências:** esperar a zona ficar Active (nameservers trocados em 08/12, ver abaixo).
 
 ### 06/12 — Protótipos no canvas de design (E10, sem PR)
 
@@ -475,7 +476,15 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
   Volumes criados: `crm_evolution_instancias`, `crm_n8n_dados` e `crm_redis_dados`, além do volume do banco. Primeira execução real dos `.ps1` no Windows 11 validada (setup ok depois da correção de portas do #18). Login do dono e chave de API do n8n gerados e guardados pelo dono fora do repositório. Neste PR: `CLAUDE.md` com a regra de comandos em PowerShell para o dono.
 - **Decisões:** regra do dono no `CLAUDE.md` (Como trabalhar): comandos para ele sempre em PowerShell, inclusive para criar e editar arquivos; passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer.
-- **Pendências para fechar o M7:** rodar `backup.ps1 -Registrar` e testar um backup; trocar os nameservers no Registro.br; criar o túnel na Cloudflare e publicar `crm.colaresjur.com.br`; tela de login; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender.
+- **Pendências para fechar o M7:** rodar `backup.ps1 -Registrar` e testar um backup; criar o túnel na Cloudflare e publicar `crm.colaresjur.com.br`; tela de login; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender.
+
+### 08/12 — PR #20: nameservers trocados e resumo para o escritório (E7)
+
+- **O que aconteceu:**
+  - 08/12, 15:13 (Brasília): servidores DNS de `colaresjur.com.br` trocados no Registro.br para `cheryl.ns.cloudflare.com` e `jaziel.ns.cloudflare.com`. O Registro.br respondeu "DNS atualizado com sucesso"; a delegação está em transição. Quando a zona ficar **Active** na Cloudflare, criar o túnel `crm-pc-escritorio`.
+  - 08/12: criado o documento "CRM Jurídico ColaresJur — o que fizemos até 08/12/2026" (https://claude.ai/artifact/UNyq3uDVD7USWFUm61AwsE) para o dono e o advogado-chefe. Cada tema tem dois blocos: um técnico e um em palavras simples.
+- **Decisões:** —
+- **Pendências para fechar o M7:** esperar a zona Active; criar o túnel `crm-pc-escritorio` e publicar `crm.colaresjur.com.br`; rodar `backup.ps1 -Registrar` e testar um backup; tela de login; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender.
 
 ## 5. Índice de decisões
 
