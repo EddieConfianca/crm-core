@@ -133,14 +133,12 @@ export function TelaInicio() {
           ) : (
             tarefas.map((t) => <LinhaTarefa key={t.id} tarefa={t} fuso={fuso} compacta soHora />)
           )}
-          {!!atrasadas.data?.meta.total && (
+          {nAtrasadas > 0 && (
             <LinkTexto
               href="/tarefas?aba=atrasadas"
               className="px-1 text-red-700 hover:text-red-800"
             >
-              {atrasadas.data.meta.total === 1
-                ? '1 tarefa atrasada'
-                : `${atrasadas.data.meta.total} tarefas atrasadas`}
+              {nAtrasadas === 1 ? '1 tarefa atrasada' : `${nAtrasadas} tarefas atrasadas`}
             </LinkTexto>
           )}
           <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
