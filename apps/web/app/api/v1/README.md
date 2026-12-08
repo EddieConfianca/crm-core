@@ -94,3 +94,10 @@ Usuário logado, sob RLS (não é rota de integração). Exige o módulo `atendi
 - `POST /atendimento/conversas/:id/assumir` — `status = humano`, `assumidaPor` = quem chamou.
   Já assumida por quem chamou: 200 sem mudar. Por outra pessoa ou encerrada: 409 `CONFLITO`.
   Conversa de outra conta: 404.
+
+## Conta (E10): `/conta`
+
+- `GET /conta` → `{ id, nome, slug, plano, fusoHorario, criadoEm }`, para qualquer papel.
+- `PATCH /conta` `{ nome?, fusoHorario? }` → só o dono (403 para admin e membro; a policy
+  `update_conta` também barra). Fuso validado pelo `Intl` (ex.: `America/Manaus`). Slug e plano não
+  mudam por aqui. Auditoria pelo trigger `trg_conta_auditoria`.

@@ -60,6 +60,7 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Telas do MVP, passo 4: Atendimentos (kanban por funil e ficha) (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 5: Tarefas (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 6: Conversas com Assumir e triagem na ficha (E10) | feito | #22 (rascunho) |
+| 08/12 | Telas do MVP, passo 7: Configurações (funis e etapas, membros, benefícios, conta) (E10) | feito | #22 (rascunho) |
 | — | M7 CRM no ar no domínio (F0) — infra local no ar, login pronto no código (#22); falta publicar pelo túnel | código feito; falta túnel | #17 a #20, #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
@@ -235,7 +236,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
-- **Status:** em andamento — UI base feita (#14); telas do MVP em `apps/web/app/(juridico)` no PR #22 (rascunho, passo a passo); automações pendentes.
+- **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22 (rascunho, aguardando revisão); automações pendentes.
 - **PRs:** #14, #22.
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
@@ -245,6 +246,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - #22 passo 4 (Atendimentos): kanban por funil com seletor (padrão, definir padrão), arrastar entre etapas (e menu "Mover para" no cartão), colunas perdidas recolhidas, busca e filtros, visão em lista, Novo atendimento (com busca de cliente); ficha com etapas clicáveis, Marcar ganho, Marcar perdido com motivo, detalhes que salvam sozinhos, cliente, tarefas e histórico.
   - #22 passo 5 (Tarefas): abas Hoje, Atrasadas, Próximas e Concluídas com contagem, filtro por tipo, Nova tarefa (tipo, o que fazer, vencimento, cliente com busca, atendimento do cliente), marcar/desmarcar na hora; contador de tarefas de hoje na barra lateral.
   - #22 passo 6 (Conversas): caixa de conversas (lista com abas Todas/Bot/Humano/Encerradas, mensagens por dia, triagem com campos, benefício e aviso LGPD), Assumir conversa, contador de conversas aguardando humano na barra lateral e seção "Triagem do bot" na ficha do cliente. Rotas novas `GET /api/v1/atendimento/conversas`, `/:id`, `/:id/mensagens` e `POST /:id/assumir`, sob RLS; view `conversa_resumo` (security_invoker).
+  - #22 passo 7 (Configurações): seções Funis e etapas (criar, renomear, padrão, arquivar; etapas com nome, tipo, ordem por arrastar ou setas, nova e excluir com trava), Membros (só leitura), Benefícios (novo, nome, cor, ativo, ordem) e Conta (nome e fuso, só o dono). Campos do escritório, Nomes no sistema, Integrações e chaves e Segurança aparecem como "em breve". Rotas novas `GET`/`PATCH /api/v1/conta`; auditoria da conta por trigger.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -561,6 +563,18 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Validação:** lint, formatação, tipos, `db:test` (635, com isolamento da view entre contas e `anon` sem acesso), `test:api` (186; testes novos em `tests/conversas.test.ts`: isolamento entre contas, filtros, 404 de outra conta, assumir, 409, módulo inativo), build; no navegador: lista, triagem, Assumir e seção da ficha.
 - **Pendências:** responder pelo CRM (rota de envio, E8); devolver a conversa ao bot e encerrar pela tela; tempo real (hoje é atualização a cada 10 s).
 
+### 08/12 — PR #22, passo 7: Configurações (E10)
+
+- **O que mudou:** `/configuracoes` (`?secao=funis|membros|beneficios|conta`) no layout do protótipo, com o menu de seções à esquerda. **Funis e etapas:** escolher o funil, criar funil, renomear, definir como padrão, arquivar (o padrão não arquiva); etapas com nome editável no lugar (Enter salva, Esc desfaz), tipo (aberta/ganha/perdida), quantos atendimentos há em cada uma, reordenar arrastando ou pelas setas (teclado), "+ Nova etapa" até 9 e excluir só etapa vazia. **Membros:** tabela só de leitura (nome, e-mail, papel; Bot como "Sistema"). **Benefícios:** novo (nome e cor), renomear, trocar a cor, ativar/desativar e reordenar. **Conta:** nome e fuso horário (fusos do Brasil), slug só leitura; só o dono salva. As seções fora do escopo do MVP (Campos do escritório, Nomes no sistema, Integrações e chaves, Segurança) ficam no menu como "em breve".
+- **API:** `GET /conta` (qualquer papel) e `PATCH /conta` `{ nome?, fusoHorario? }` (só dono: 403 para os outros; fuso validado pelo `Intl`; corpo estrito). Funis, etapas e benefícios usam as rotas que já existiam (T6).
+- **Banco:** migration nova `20261208130000_auditoria_conta.sql`: trigger `trg_conta_auditoria` com a função `auditar_conta()` (uma linha por campo alterado, autor = quem alterou). A `auditar()` genérica não serve para `conta` (procura `conta_id`, e aqui a chave é o próprio `id`). Testes novos em `api-base.spec.ts` (auditoria do dono; admin não altera a conta).
+- **Decisões:**
+  - Tela só com as rotas que já existem: convidar, trocar papel e remover membro ficam para depois (Membros só leitura, como no plano aprovado). Slug não muda pela tela.
+  - Mudar o tipo da etapa recarrega o kanban (o trigger muda o status dos atendimentos daquela etapa). Arquivar funil e excluir etapa pedem confirmação.
+  - Qualquer papel mexe em funis, etapas e benefícios (é o que as policies permitem hoje); só a Conta é exclusiva do dono.
+- **Validação:** lint, formatação, tipos, `db:test` (637), `test:api` (192; testes novos em `tests/conta.test.ts`: leitura por qualquer papel, dono altera com auditoria, membro 403, fuso inválido/corpo vazio/campo extra 400, outra conta intocada), build; no navegador: renomear e reordenar etapa, criar e excluir etapa, criar e desativar benefício, membros, trocar fuso (auditado).
+- **Pendências:** convites e papéis de membros; campos do escritório, nomes no sistema (lápis), chaves de API e segurança (fora do escopo do MVP); ver e restaurar funis arquivados; nomes de benefício repetidos não são barrados (a tabela não tem índice único).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -611,3 +625,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 08/12 | Benefício de interesse no Novo cliente abre um atendimento por benefício; origem Indicação/Outro em `origemDetalhe`; registro rápido grava tarefas (sem rota própria) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/clientes/` |
 | 08/12 | Abas de Tarefas pelo dia do vencimento no fuso da conta (Hoje inclui as de hoje já passadas; Atrasadas = antes de hoje; sem data em Próximas); tarefa sem responsável no MVP (a tabela não tem a coluna) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/tarefas/` |
 | 08/12 | Caixa de conversas pelas rotas do módulo (`/atendimento/conversas`), lista pela view `conversa_resumo` com `security_invoker`; Assumir = 409 se outra pessoa já assumiu ou se encerrada; responder pelo CRM fica para o E8 | PO (plano do E10) | `apps/web/lib/api/recursos/conversas.ts`, `supabase/migrations/20261208120000_conversa_resumo.sql` |
+| 08/12 | Configurações do MVP com as rotas existentes (membros só leitura); conta: só o dono altera nome e fuso, auditada por trigger próprio (`auditar_conta`) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/configuracoes/`, `apps/web/lib/api/recursos/conta.ts`, `supabase/migrations/20261208130000_auditoria_conta.sql` |
