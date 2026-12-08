@@ -46,7 +46,7 @@
 }
 
 :root {
-  /* Tema CRM Core: sálvia sobre cinza claro, sem azul institucional. */
+  /* Tema CRM Jurídico: cobalto #0047ab sobre cinza claro (protótipos de 06/12). */
   --radius: 0.75rem;
   --background: #f3f4f7;
   --foreground: #0f172a;
@@ -54,76 +54,81 @@
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
-  --primary: #3d6b5e;
-  --primary-hover: #2f5449;
+  --primary: #0047ab;
+  --primary-hover: #003a8c;
   --primary-foreground: #ffffff;
   --secondary: #eceef2;
   --secondary-foreground: #0f172a;
   --muted: #eceef2;
   --muted-foreground: #475569;
-  --accent: #e7f0ec;
-  --accent-foreground: #2f5449;
+  --accent: #e6eefa;
+  --accent-foreground: #0a3d8f;
   --destructive: #b42318;
   --border: rgba(15, 23, 42, 0.08);
   /* Borda de campo mais forte que a geral para o contorno do campo ficar visível. */
   --input: rgba(15, 23, 42, 0.16);
-  --ring: #3d6b5e;
+  --ring: #0047ab;
   /* Fundo de campos, cartões internos e balões: quase opaco para leitura sobre vidro. */
   --field: rgba(255, 255, 255, 0.94);
-  --chart-1: #3d6b5e;
-  --chart-2: #8fb3a6;
-  --chart-3: #c8a77a;
-  --chart-4: #7a6a58;
-  --chart-5: #2f5449;
+  --chart-1: #0047ab;
+  --chart-2: #7ea6e0;
+  --chart-3: #c2851e;
+  --chart-4: #7c5cc4;
+  --chart-5: #0a3d8f;
   --sidebar: rgba(255, 255, 255, 0.72);
   --sidebar-foreground: #0f172a;
-  --sidebar-primary: #3d6b5e;
+  --sidebar-primary: #0047ab;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e7f0ec;
-  --sidebar-accent-foreground: #2f5449;
+  --sidebar-accent: #e6eefa;
+  --sidebar-accent-foreground: #0a3d8f;
   --sidebar-border: rgba(255, 255, 255, 0.85);
-  --sidebar-ring: #3d6b5e;
+  --sidebar-ring: #0047ab;
+  /* Manchas de fundo atrás do vidro */
+  --mancha-1: #c9d9f5;
+  --mancha-2: #e4e9f2;
   /* Vidro */
   --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-border: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -8px rgba(15, 23, 42, 0.12);
+  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .dark {
-  --background: #0f1513;
-  --foreground: #f1f5f4;
-  --card: #18201d;
-  --card-foreground: #f1f5f4;
-  --popover: #18201d;
-  --popover-foreground: #f1f5f4;
-  --primary: #8fb3a6;
-  --primary-hover: #a9c6bb;
-  --primary-foreground: #0f1513;
-  --secondary: #222b28;
-  --secondary-foreground: #f1f5f4;
-  --muted: #222b28;
-  --muted-foreground: #a3b1ac;
-  --accent: #243530;
-  --accent-foreground: #e7f0ec;
+  --background: #0c1220;
+  --foreground: #f1f5f9;
+  --card: #141c2e;
+  --card-foreground: #f1f5f9;
+  --popover: #141c2e;
+  --popover-foreground: #f1f5f9;
+  --primary: #7ea6e0;
+  --primary-hover: #a3c0ea;
+  --primary-foreground: #0c1220;
+  --secondary: #1e2738;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1e2738;
+  --muted-foreground: #a3aec2;
+  --accent: #1c2c4a;
+  --accent-foreground: #e6eefa;
   --destructive: #f97066;
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.16);
-  --ring: #8fb3a6;
-  --field: rgba(24, 32, 29, 0.94);
-  --chart-1: #8fb3a6;
-  --chart-2: #3d6b5e;
-  --chart-3: #c8a77a;
-  --chart-4: #e7f0ec;
-  --chart-5: #a9c6bb;
-  --sidebar: rgba(24, 32, 29, 0.72);
-  --sidebar-foreground: #f1f5f4;
-  --sidebar-primary: #8fb3a6;
-  --sidebar-primary-foreground: #0f1513;
-  --sidebar-accent: #243530;
-  --sidebar-accent-foreground: #e7f0ec;
+  --ring: #7ea6e0;
+  --field: rgba(20, 28, 46, 0.94);
+  --chart-1: #7ea6e0;
+  --chart-2: #0047ab;
+  --chart-3: #c2851e;
+  --chart-4: #b5a1e6;
+  --chart-5: #a3c0ea;
+  --sidebar: rgba(20, 28, 46, 0.72);
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: #7ea6e0;
+  --sidebar-primary-foreground: #0c1220;
+  --sidebar-accent: #1c2c4a;
+  --sidebar-accent-foreground: #e6eefa;
   --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #8fb3a6;
-  --glass-bg: rgba(24, 32, 29, 0.72);
+  --sidebar-ring: #7ea6e0;
+  --mancha-1: #1c2c4a;
+  --mancha-2: #141c2e;
+  --glass-bg: rgba(20, 28, 46, 0.72);
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 32px -8px rgba(0, 0, 0, 0.4);
 }

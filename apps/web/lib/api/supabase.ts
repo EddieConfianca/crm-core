@@ -40,3 +40,40 @@ export function clienteDaRequisicao(req: Request): Supabase {
     },
   })
 }
+
+/** URL e chave anon, ou null quando o servidor não está configurado. */
+export function configSupabase(): { url: string; anonKey: string } | null {
+  try {
+    return config()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Opções do cookie de sessão do app web: httpOnly (o navegador nunca lê o token),
+ * `secure` quando a requisição chegou por HTTPS (Cloudflare Tunnel manda x-forwarded-proto).
+ */
+export function opcoesCookie(req: Request) {
+  const proto = req.headers.get('x-forwarded-proto') ?? new URL(req.url).protocol.replace(':', '')
+  return { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: proto === 'https' }
+}
+
+/** Cliente com cookie que grava a sessão nova (login, logout) na resposta. */
+export function clienteComCookies(
+  req: Request,
+  gravar: (cookies: { name: string; value: string; options: Record<string, unknown> }[]) => void,
+): Supabase {
+  const { url, anonKey } = config()
+  return createServerClient(url, anonKey, {
+    cookieOptions: opcoesCookie(req),
+    cookies: {
+      getAll: () =>
+        parseCookieHeader(req.headers.get('cookie') ?? '').map((c) => ({
+          name: c.name,
+          value: c.value ?? '',
+        })),
+      setAll: (lista) => gravar(lista),
+    },
+  })
+}

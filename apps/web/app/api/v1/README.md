@@ -68,3 +68,12 @@ Decisões de T7 fora do texto da doc:
 - Chave sem `usuario_sistema_id`: 403 (o Bot não é criado na hora; vem do seed da conta, T8).
 - Criação e revogação de chaves (tela/rota de admin) ficam para depois; `gerarChaveApi()` já existe.
 - `POST /atendimento/conversas/:id/assumir` (usuário logado) não faz parte de T7.
+
+## Sessão do app web (E10)
+
+- `POST /auth/login` `{ email, senha }` → 200 `{ ok: true }` e cookie de sessão do Supabase
+  (httpOnly, `SameSite=Lax`, `Secure` quando `x-forwarded-proto` é `https`). Senha errada: 401.
+  Rota pública; o token nunca vai no corpo.
+- `POST /auth/logout` → 204, revoga a sessão no Auth e apaga os cookies.
+- `middleware.ts` renova o token vencido (páginas e chamadas da API com cookie) e manda as páginas
+  sem sessão para `/entrar?para=<caminho>`.

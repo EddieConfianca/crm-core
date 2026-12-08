@@ -5,8 +5,8 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 export const metadata: Metadata = {
-  title: 'CRM Core',
-  description: 'CRM para pequenos negócios',
+  title: 'CRM Jurídico',
+  description: 'CRM Jurídico da ColaresJur',
 }
 
 export default function RootLayout({

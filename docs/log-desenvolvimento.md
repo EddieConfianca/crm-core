@@ -54,7 +54,8 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Infra local: portas configuráveis e conferidas antes de subir (bug no PC do dono) | feito | #18 |
 | 08/12 | Infra local no ar no PC do escritório (primeira instalação real, `setup.ps1` até "Pronto") | feito | #19 |
 | 08/12 | Nameservers de `colaresjur.com.br` trocados para a Cloudflare no Registro.br | feito | #20 |
-| — | M7 CRM no ar no domínio (F0) — infra local no ar e DNS em transição; falta túnel e login | em andamento | #17 a #20 |
+| 08/12 | Telas do MVP, passo 1: login em `/entrar`, middleware de sessão, barra lateral e tema cobalto (E10) | feito | #22 (rascunho) |
+| — | M7 CRM no ar no domínio (F0) — infra local no ar, login pronto no código (#22); falta publicar pelo túnel | código feito; falta túnel | #17 a #20, #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -93,7 +94,7 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 
 | Marco | Fase | Status |
 | --- | --- | --- |
-| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento — infra local no ar (08/12) |
+| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | código feito — infra local no ar (08/12) e login (#22); vale no domínio quando o túnel publicar `crm.colaresjur.com.br` |
 | M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
@@ -197,7 +198,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
-- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18) e **no ar no PC do escritório desde 08/12** (#19); falta backup agendado, túnel, domínio e tela de login.
+- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18) e **no ar no PC do escritório desde 08/12** (#19); tela de login feita no código (#22, E10); falta backup agendado, túnel e domínio.
 - **PRs:** #17, #18, #19, #20.
 - **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; nameservers `cheryl`/`jaziel` trocados no Registro.br em 08/12, aguardando a zona ficar Active). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
@@ -229,10 +230,11 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
-- **Status:** em andamento — UI base feita (#14); telas e automações pendentes.
-- **PRs:** #14.
+- **Status:** em andamento — UI base feita (#14); telas do MVP em `apps/web/app/(juridico)` no PR #22 (rascunho, passo a passo); automações pendentes.
+- **PRs:** #14, #22.
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
+  - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -486,6 +488,17 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** —
 - **Pendências para fechar o M7:** esperar a zona Active; criar o túnel `crm-pc-escritorio` e publicar `crm.colaresjur.com.br`; rodar `backup.ps1 -Registrar` e testar um backup; tela de login; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender.
 
+### 08/12 — PR #22, passo 1: login e estrutura das telas (E10, M7)
+
+- **O que mudou:** tema do app trocado do sálvia para o cobalto dos protótipos (`#0047ab`, acento `#e6eefa`, manchas de fundo atrás do vidro) em `apps/web/app/globals.css`. Telas do jurídico em `apps/web/app/(juridico)`: `entrar/` (React Hook Form + Zod) e `(app)/` (layout com a barra lateral do protótipo: Início, Conversas, Atendimentos, Clientes, Tarefas; Agenda e os itens "Em breve" desativados com a fase; Configurações; usuário e botão Sair no rodapé; no celular, menu lateral). Rotas públicas `POST /api/v1/auth/login` e `POST /api/v1/auth/logout` (`lib/api/recursos/sessao.ts`). `apps/web/middleware.ts`: sem sessão, página vai para `/entrar?para=<caminho>`; com sessão, `/entrar` e `/` vão para `/inicio`; renova o token vencido também nas chamadas da API com cookie. `@tanstack/react-query` adicionado; cliente `_lib/api.ts` (401 leva para `/entrar`). Teste `tests/sessao.test.ts` (6 casos) e `email` no usuário de teste de `tests/apoio.ts`.
+- **Decisões:**
+  - Login pelo servidor (rota da API), não pelo navegador: o navegador nunca recebe a chave anon nem o token; a sessão fica em cookie httpOnly, `SameSite=Lax`, `Secure` quando `x-forwarded-proto` é `https` (Cloudflare Tunnel). Assim o compose do PC não precisa expor a URL do Supabase para o navegador (pendência do #17 resolvida).
+  - Redirecionamentos do middleware usam `x-forwarded-host`/`host` (atrás do túnel o `req.url` do standalone não é o domínio).
+  - Logout revoga a sessão no Auth e apaga os cookies mesmo se o Auth falhar.
+  - Agenda aparece desativada (F2, Google Agenda), como os outros itens "Em breve".
+- **Validação:** `pnpm lint`, `format:check`, `typecheck`, `db:test` (631), `test:api` (169) e `pnpm --filter web build`; fluxo no navegador (Playwright) contra o Supabase local: `/clientes` sem sessão → `/entrar?para=/clientes`, login → volta para `/clientes` com cookie httpOnly, `/entrar` logado → `/inicio`, Sair → `/entrar` e `/inicio` volta a pedir login.
+- **Pendências:** publicar pelo túnel para o M7 valer no domínio; recuperação de senha por e-mail (depende do SMTP).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -527,8 +540,9 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 04 a 07/12 | Oracle abandonada: upgrade PAYG travado com reserva de US$ 100 no cartão; chamado 16914615 pede cancelar o upgrade e estornar | Dono | `docs/log-desenvolvimento.md` (E7) |
 | 06/12 | Domínio `colaresjur.com.br` no Registro.br (R$ 40/ano, CNPJ do escritório), DNS na Cloudflare Free | Dono | `infra/local/README.md` (passo 6) |
 | 06/12 | Rótulos da UI do jurídico: Contato → Cliente, Negócio → Atendimento, Serviço → Benefício, Atividade → Tarefa; barra lateral no estilo do LinkLei | Dono (protótipos no canvas) | pendente no código (E10) |
-| 06/12 | Tema cobalto `#0047ab` no protótipo; troca do tema sálvia no código pendente | Dono (protótipos no canvas) | pendente em `apps/web/app/globals.css` |
+| 06/12 | Tema cobalto `#0047ab` no protótipo; troca do tema sálvia no código pendente | Dono (protótipos no canvas) | `apps/web/app/globals.css` (#22) |
 | 07 e 08/12 | Hostinger KVM 2 descartada (sem pagamento anual adiantado; mensal R$ 108,99) e mantida como plano B; planos gratuitos de AWS, GCP e Azure descartados (duram pouco ou têm 1 GB de RAM) | Dono | `docs/log-desenvolvimento.md` (E7) |
 | 07/12 | Servidor do piloto = PC Windows 11 do dono (Docker Desktop/WSL2) + Cloudflare Tunnel em `crm.colaresjur.com.br`; Oracle cancelada (estorno pedido); Hostinger mensal como plano B; só piloto fechado | Dono | `infra/local/`, `CLAUDE.md`, `docs/alinhamento.md` |
 | 08/12 | Portas do servidor local no `.env` (`PORTA_*`, padrões 13000/15421/15423/15432/15678/18080) e conferidas pelo setup antes de subir | PO (bug no PC do dono) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1` |
 | 08/12 | Comandos para o dono sempre em PowerShell (inclusive para criar/editar arquivos), passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer | Dono | `CLAUDE.md` (Como trabalhar), `infra/local/README.md` |
+| 08/12 | Login do app pelo servidor (`/api/v1/auth/login`), sessão em cookie httpOnly (`Secure` por HTTPS); navegador nunca recebe a chave anon; middleware protege as páginas | PO (plano do E10 aprovado pelo dono) | `apps/web/lib/api/recursos/sessao.ts`, `apps/web/middleware.ts` |
