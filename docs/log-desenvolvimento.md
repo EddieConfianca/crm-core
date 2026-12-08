@@ -54,7 +54,8 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Infra local: portas configuráveis e conferidas antes de subir (bug no PC do dono) | feito | #18 |
 | 08/12 | Infra local no ar no PC do escritório (primeira instalação real, `setup.ps1` até "Pronto") | feito | #19 |
 | 08/12 | Nameservers de `colaresjur.com.br` trocados para a Cloudflare no Registro.br | feito | #20 |
-| — | M7 CRM no ar no domínio (F0) — infra local no ar e DNS em transição; falta túnel e login | em andamento | #17 a #20 |
+| 08/12 | Túnel `crm-pc-escritorio` Healthy e `https://crm.colaresjur.com.br` abrindo pela internet (zona Active, HTTPS) | feito | #21 |
+| — | M7 CRM no ar no domínio (F0) — domínio no ar pelo túnel; falta tela de login, backup agendado, SMTP e monitor | em andamento | #17 a #21 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -93,7 +94,7 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 
 | Marco | Fase | Status |
 | --- | --- | --- |
-| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento — infra local no ar (08/12) |
+| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento — domínio no ar pelo túnel (08/12); falta login |
 | M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
@@ -197,14 +198,15 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
-- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18) e **no ar no PC do escritório desde 08/12** (#19); falta backup agendado, túnel, domínio e tela de login.
-- **PRs:** #17, #18, #19, #20.
+- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18), **no ar no PC do escritório desde 08/12** (#19) e **publicado em `https://crm.colaresjur.com.br` pelo túnel desde 08/12, 17:20** (#21); falta tela de login, backup agendado, SMTP e monitor.
+- **PRs:** #17, #18, #19, #20, #21.
 - **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; nameservers `cheryl`/`jaziel` trocados no Registro.br em 08/12, aguardando a zona ficar Active). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
   - #17: `infra/local/` com `docker-compose.yml` (Supabase mínimo: db, auth, rest, kong, meta, studio; app standalone; n8n; Evolution + Redis; cloudflared por perfil), portas só em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória; `.env.example`; `setup.ps1` idempotente (segredos, JWT anon/service, bancos do n8n e da Evolution, migrations, login do dono, seed da conta mestre); `backup.ps1` (pg_dump diário com rotação e tarefa no Agendador) e `db/restaurar.sh`; README para leigo; `apps/web/Dockerfile`.
   - #18: portas publicadas viram `PORTA_DB`, `PORTA_API`, `PORTA_STUDIO`, `PORTA_APP`, `PORTA_N8N` e `PORTA_EVOLUTION` no `.env` (padrões 15432, 15421, 15423, 13000, 15678, 18080); `setup.ps1` migra o `.env` antigo e confere cada porta (faixas reservadas do `netsh` e `Get-NetTCPConnection`) antes de subir, com sugestão de porta livre.
   - #19 (registro): primeira instalação real no PC do escritório em 08/12 — todos os contêineres no ar, `setup.ps1` validado no Windows 11.
-- **Entregas previstas:** subir no PC do escritório; túnel com `crm.colaresjur.com.br` (e `n8n.` atrás do Cloudflare Access, opcional); tela de login no domínio; SMTP; monitor de disponibilidade; janela mensal de atualização.
+  - #21 (registro): túnel `crm-pc-escritorio` Healthy, rota `crm.colaresjur.com.br` → `http://app:3000`, zona Active e certificado universal ativo; página inicial abrindo pela internet.
+- **Entregas previstas:** `n8n.` atrás do Cloudflare Access (opcional); tela de login no domínio; SMTP; monitor de disponibilidade; janela mensal de atualização.
 - **Critério para avançar:** login da ColaresJur funcionando no domínio.
 
 ### E8 — Bot no ar
@@ -486,6 +488,20 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** —
 - **Pendências para fechar o M7:** esperar a zona Active; criar o túnel `crm-pc-escritorio` e publicar `crm.colaresjur.com.br`; rodar `backup.ps1 -Registrar` e testar um backup; tela de login; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender.
 
+### 08/12 — PR #21: túnel no ar e `crm.colaresjur.com.br` publicado (E7, M7)
+
+- **O que aconteceu:**
+  - Túnel `crm-pc-escritorio` criado na Cloudflare (Networking > Tunnels, tipo cloudflared).
+  - Primeira tentativa de pôr o token no `.env` falhou: o `Read-Host` foi respondido vazio e o setup subiu sem o perfil `tunel` (sem a linha "Na internet" no resumo e sem contêiner `cloudflared`). O token foi gravado no `.env` pelo Claude através da pasta conectada do app desktop; o dono rodou `setup.ps1 -SemBuild` e o contêiner `crm-cloudflared-1` (`cloudflare/cloudflared:2025.11.1`) subiu. Túnel **Healthy**, 1 réplica.
+  - Rota (Published application) criada no túnel: `crm.colaresjur.com.br` → `http://app:3000`; o registro DNS foi criado pela própria Cloudflare.
+  - Registro.br: depois da troca de nameservers (15:12) o domínio ficou "em transição" por cerca de 2 horas antes de publicar a delegação para a Cloudflare. Às 17:20 o DNS público já respondia `cheryl`/`jaziel`, a zona estava **Active** e o certificado universal (`*.colaresjur.com.br`, até 08/03/2027) ativo.
+  - `https://crm.colaresjur.com.br` abre pela internet com HTTPS e mostra a página provisória do app ("CRM Core — Em construção").
+  - Achados no PC: (a) a Cloudflare marca a versão 2025.11.1 do cloudflared como "Unsupported"; (b) `crm-n8n-1` aparece como `unhealthy`; (c) um segundo projeto no Docker, `crmcore`, é o Supabase antigo do `supabase start` (12 contêineres, cerca de 3,4 GB de RAM, portas 54321 a 54327) e não é usado pelo servidor; (d) em `infra/local/` ficaram `.env.antes-token` (cópia do `.env` anterior, ignorada pelo Git) e `SUBIR-CRM.cmd` (atalho de dois cliques para o `setup.ps1 -SemBuild`, não versionado).
+- **Decisões:**
+  - O token do túnel apareceu no chat durante a instalação; a troca do token fica para depois, por decisão do dono.
+  - Controle do computador pelo Claude: terminais (PowerShell) só aceitam cliques, não digitação. Comandos continuam com o dono; o Claude edita arquivos pela pasta conectada e confere no Docker Desktop e na Cloudflare.
+- **Pendências para fechar o M7:** tela de login no domínio; rodar `backup.ps1 -Registrar` e testar um backup; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender. Outras: trocar o token do túnel (Cloudflare > túnel > Rotate token, novo token no `.env`, `setup.ps1 -SemBuild`); atualizar a imagem do cloudflared; investigar o `unhealthy` do n8n; parar o projeto `crmcore` antigo; decidir se `SUBIR-CRM.cmd` entra no repositório.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -532,3 +548,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 07/12 | Servidor do piloto = PC Windows 11 do dono (Docker Desktop/WSL2) + Cloudflare Tunnel em `crm.colaresjur.com.br`; Oracle cancelada (estorno pedido); Hostinger mensal como plano B; só piloto fechado | Dono | `infra/local/`, `CLAUDE.md`, `docs/alinhamento.md` |
 | 08/12 | Portas do servidor local no `.env` (`PORTA_*`, padrões 13000/15421/15423/15432/15678/18080) e conferidas pelo setup antes de subir | PO (bug no PC do dono) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1` |
 | 08/12 | Comandos para o dono sempre em PowerShell (inclusive para criar/editar arquivos), passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer | Dono | `CLAUDE.md` (Como trabalhar), `infra/local/README.md` |
+| 08/12 | Troca do token do túnel (exposto no chat) adiada | Dono | `docs/log-desenvolvimento.md` (PR #21) |
