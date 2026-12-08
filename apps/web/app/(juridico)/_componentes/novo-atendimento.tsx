@@ -15,6 +15,7 @@ import {
 import { api, mensagemDeErro } from '../_lib/api'
 import { chaves, useBeneficios, useFunis } from '../_lib/consultas'
 import type { Atendimento } from '../_lib/tipos'
+import { BuscaCliente } from './busca-cliente'
 import { Campo, Selecao } from './campos'
 import { EscolhaFunil, etapaEscolhida, lerValor, type ValorFunil } from './escolha-funil'
 
@@ -25,26 +26,38 @@ export function NovoAtendimento({
   aoFechar,
   aoCriar,
   funilInicial,
+  etapaInicial,
 }: {
+  /** Sem cliente, o diálogo pede para buscar um. */
   cliente: { id: string; nome: string } | null
   aberto: boolean
   aoFechar: () => void
   aoCriar?: (a: Atendimento) => void
   funilInicial?: string
+  etapaInicial?: string
 }) {
   const qc = useQueryClient()
   const beneficios = useBeneficios(true)
   const funis = useFunis()
   const [servicoId, setServicoId] = useState('')
+  const [escolhido, setEscolhido] = useState<{ id: string; nome: string } | null>(null)
   const [funil, setFunil] = useState<ValorFunil>({
     pipelineId: funilInicial ?? '',
-    etapaId: '',
+    etapaId: etapaInicial ?? '',
     valor: '',
   })
+  const alvo = cliente ?? escolhido
+  // Reabre o diálogo na coluna clicada (kanban).
+  const [chave, setChave] = useState('')
+  const chaveAtual = `${aberto}|${funilInicial}|${etapaInicial}`
+  if (chave !== chaveAtual) {
+    setChave(chaveAtual)
+    if (aberto) setFunil({ pipelineId: funilInicial ?? '', etapaId: etapaInicial ?? '', valor: '' })
+  }
   const [salvando, setSalvando] = useState(false)
 
   async function criar() {
-    if (!cliente) return
+    if (!alvo) return
     const valor = lerValor(funil.valor)
     if (valor === undefined) {
       toast.error('Valor estimado inválido.')
@@ -54,7 +67,7 @@ export function NovoAtendimento({
     try {
       const a = await api<Atendimento>('/negocios', {
         body: {
-          contatoId: cliente.id,
+          contatoId: alvo.id,
           servicoId: servicoId || null,
           ...etapaEscolhida(funil, funis.data),
           valor,
@@ -64,7 +77,7 @@ export function NovoAtendimento({
       qc.invalidateQueries({ queryKey: chaves.clientes })
       toast.success('Atendimento aberto.')
       setServicoId('')
-      setFunil({ pipelineId: funilInicial ?? '', etapaId: '', valor: '' })
+      setEscolhido(null)
       aoCriar?.(a)
       aoFechar()
     } catch (e) {
@@ -79,9 +92,16 @@ export function NovoAtendimento({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Novo atendimento</DialogTitle>
-          <DialogDescription>{cliente ? `Cliente: ${cliente.nome}` : ''}</DialogDescription>
+          <DialogDescription>
+            {cliente ? `Cliente: ${cliente.nome}` : 'Escolha o cliente, o benefício e a etapa.'}
+          </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
+          {!cliente && (
+            <Campo rotulo="Cliente" htmlFor="na-cliente" className="col-span-2">
+              <BuscaCliente id="na-cliente" valor={escolhido} aoMudar={setEscolhido} />
+            </Campo>
+          )}
           <Campo rotulo="Benefício" htmlFor="na-ben" className="col-span-2">
             <Selecao id="na-ben" value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
               <option value="">Sem benefício</option>
@@ -98,7 +118,7 @@ export function NovoAtendimento({
           <Button variant="outline" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button onClick={criar} disabled={salvando || !cliente}>
+          <Button onClick={criar} disabled={salvando || !alvo}>
             Abrir atendimento
           </Button>
         </DialogFooter>

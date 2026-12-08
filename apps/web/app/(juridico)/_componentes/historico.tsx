@@ -35,10 +35,13 @@ const ABAS = [
  */
 export function Historico({
   filtro,
+  gravarCom,
   fuso,
   abas = true,
 }: {
   filtro: { contatoId?: string; negocioId?: string }
+  /** Vínculos da nota nova (padrão: o filtro). No atendimento, também o cliente. */
+  gravarCom?: { contatoId?: string; negocioId?: string }
   fuso?: string
   abas?: boolean
 }) {
@@ -100,7 +103,7 @@ export function Historico({
     if (!texto.trim()) return
     setSalvando(true)
     try {
-      await api('/notas', { body: { conteudo: texto.trim(), ...filtro } })
+      await api('/notas', { body: { conteudo: texto.trim(), ...(gravarCom ?? filtro) } })
       setTexto('')
       qc.invalidateQueries({ queryKey: chaves.notas })
     } catch (e) {

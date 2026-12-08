@@ -57,6 +57,7 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Telas do MVP, passo 1: login em `/entrar`, middleware de sessão, barra lateral e tema cobalto (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 2: Início (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 3: Clientes (lista, novo, ficha) (E10) | feito | #22 (rascunho) |
+| 08/12 | Telas do MVP, passo 4: Atendimentos (kanban por funil e ficha) (E10) | feito | #22 (rascunho) |
 | — | M7 CRM no ar no domínio (F0) — infra local no ar, login pronto no código (#22); falta publicar pelo túnel | código feito; falta túnel | #17 a #20, #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
@@ -239,6 +240,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
   - #22 passo 2 (Início): saudação com data no fuso da conta, 3 números (clientes, atendimentos abertos, tarefas de hoje pendentes), tarefas de hoje com marcar/desmarcar e aviso de atrasadas, últimos 5 clientes com benefícios e origem.
   - #22 passo 3 (Clientes): lista com busca, filtros (origem, benefício, responsável) e paginação; painel Novo cliente (vários telefones com principal, origem, responsável, observações, "Abrir atendimento agora" com benefícios, funil, etapa e valor); ficha com dados, tarefas, atendimentos, histórico (notas e tarefas) com nota rápida, Registrar conversa, Editar (com telefones) e Novo atendimento. Rota nova `GET /api/v1/membros`.
+  - #22 passo 4 (Atendimentos): kanban por funil com seletor (padrão, definir padrão), arrastar entre etapas (e menu "Mover para" no cartão), colunas perdidas recolhidas, busca e filtros, visão em lista, Novo atendimento (com busca de cliente); ficha com etapas clicáveis, Marcar ganho, Marcar perdido com motivo, detalhes que salvam sozinhos, cliente, tarefas e histórico.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -522,6 +524,17 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - Coluna "Última atividade" do protótipo mostra a data da última tarefa criada (`ultimaAtividade` da API).
 - **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador: cadastro com telefone repetido (aviso no formulário), dois telefones com o segundo principal, benefício abrindo atendimento, registro rápido criando a tarefa de retorno, edição de e-mail e origem, nota, busca por trecho do telefone.
 - **Pendências:** "Alterações" no histórico (auditoria ainda sem rota de leitura para a tela); campos do escritório (fora de escopo); triagem do bot na ficha entra no passo 6; "Importar" fica para depois.
+
+### 08/12 — PR #22, passo 4: Atendimentos (E10)
+
+- **O que mudou:** `/atendimentos` (`?funil=<id>`): cabeçalho com seletor de funil (lista com padrão e número de etapas, "Definir como padrão", atalho para Configurações), Kanban/Lista, busca por cliente, filtros de benefício e responsável, contagem "N de 9 etapas" e Novo atendimento. Kanban: uma coluna por etapa (bolinha cobalto para aberta, verde para ganha com selo "ganha"), cartões com cliente, benefício, valor e data; arrastar e soltar entre colunas (HTML5, atualização otimista e volta se a API recusar) e menu "Mover para" no cartão (teclado e celular); etapas perdidas ficam recolhidas à direita ("Desqualificado · 7") e aceitam soltar; "+ Adicionar" na coluna abre o atendimento já na etapa. `/atendimentos/[id]`: volta para o funil, cliente, benefício e status (em aberto / ganho / perdido com motivo), Marcar ganho, Marcar perdido (motivo da lista do protótipo + detalhe opcional, vai para `motivo_perda`), etapas do funil como botões (clique move), Detalhes (valor, data prevista, responsável, benefício, observações; salvam ao sair do campo), Cliente com WhatsApp, Tarefas do atendimento e Histórico (nota grava no atendimento e no cliente). `NovoAtendimento` ganhou busca de cliente e etapa inicial.
+- **Decisões:**
+  - Arrastar sem biblioteca nova (HTML5 drag and drop); o menu "Mover para" cobre teclado e toque.
+  - Motivo da perda gravado como "Motivo: detalhe" em `motivo_perda` (lista fixa do protótipo; sem tabela de motivos no MVP).
+  - O kanban carrega até 200 atendimentos por funil (limite da API); paginação por coluna fica para quando houver volume.
+  - Criar, renomear e arquivar funil ficam em Configurações (passo 7); o seletor leva para lá.
+- **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador: arrastar cartão de "Novo" para "Proposta" e conferir depois de recarregar, valor "2.500,50" salvo ao sair do campo, perda com motivo e detalhe, nota, ganho.
+- **Pendências:** "lápis" para renomear rótulos e etapas direto no kanban (rótulos personalizados fora do MVP; etapas no passo 7); filtro de valor; movimentações no histórico (eventos `negocio.*` ainda sem rota de leitura).
 
 ## 5. Índice de decisões
 
