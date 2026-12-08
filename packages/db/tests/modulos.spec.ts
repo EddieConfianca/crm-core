@@ -430,3 +430,63 @@ describe('buscar_contato_por_numero', () => {
     expect(erro?.code).toBe(SEM_PERMISSAO)
   })
 })
+
+// Caixa de conversas (E10): view de leitura com security_invoker, sob as policies das tabelas.
+describe('conversa_resumo', () => {
+  let conversaA: string
+  let conversaB: string
+
+  beforeAll(async () => {
+    conversaA = await nova('conversa', 'A')
+    conversaB = await nova('conversa', 'B')
+    await inserir(sql, 'mensagem', {
+      ...(await novaLinha(sql, f, 'mensagem', 'A')),
+      conversa_id: conversaA,
+      conteudo: 'última da A',
+    })
+    await inserir(sql, 'triagem', {
+      ...(await novaLinha(sql, f, 'triagem', 'A')),
+      conversa_id: conversaA,
+      etapa_atual: 'M4',
+    })
+  })
+
+  it('conta A vê só as suas, com última mensagem e triagem', async () => {
+    const linhas = await comoUsuario(
+      sql,
+      f.membroA,
+      (tx) =>
+        tx<
+          {
+            id: string
+            conta_id: string
+            ultima_conteudo: string | null
+            triagem_etapa: string | null
+          }[]
+        >`
+        select id, conta_id, ultima_conteudo, triagem_etapa from conversa_resumo`,
+    )
+    expect(linhas.length).toBeGreaterThan(0)
+    expect(linhas.every((l) => l.conta_id === f.contaA)).toBe(true)
+    const a = linhas.find((l) => l.id === conversaA)
+    expect(a?.ultima_conteudo).toBe('última da A')
+    expect(a?.triagem_etapa).toBe('M4')
+  })
+
+  it('conta B não vê conversa da A', async () => {
+    const ids = await comoUsuario(
+      sql,
+      f.donoB,
+      (tx) => tx<{ id: string }[]>`select id from conversa_resumo`,
+    )
+    expect(ids.map((l) => l.id)).toContain(conversaB)
+    expect(ids.map((l) => l.id)).not.toContain(conversaA)
+  })
+
+  it('anon não lê a view', async () => {
+    const erro = await comoRole(sql, 'anon', (tx) =>
+      erroDe(tx, (sp) => sp`select id from conversa_resumo`),
+    )
+    expect(erro?.code).toBe(SEM_PERMISSAO)
+  })
+})

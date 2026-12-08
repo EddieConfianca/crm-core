@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, mensagemDeErro, type Pagina } from './api'
-import type { Beneficio, Eu, Funil, Membro, Tarefa } from './tipos'
+import type { Beneficio, ConversaResumo, Eu, Funil, Membro, Tarefa } from './tipos'
 
 // Consultas compartilhadas entre as telas (chaves estáveis para invalidar depois de gravar).
 
@@ -108,5 +108,19 @@ export function useFunis() {
       api<Pagina<Funil>>('/pipelines', { query: { limit: 200, arquivado: false } }).then(
         (r) => r.data,
       ),
+  })
+}
+
+/** Conversas que o bot passou para a equipe e ninguém assumiu (contador da barra lateral). */
+export function useConversasAguardando() {
+  return useQuery({
+    queryKey: [...chaves.conversas, 'aguardando'],
+    queryFn: () =>
+      api<Pagina<ConversaResumo>>('/atendimento/conversas', {
+        query: { status: 'humano', assumida: false, limit: 1 },
+      }),
+    refetchInterval: 30_000,
+    // Sem módulo Atendimento a API responde 403: a barra só não mostra o número.
+    retry: false,
   })
 }

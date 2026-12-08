@@ -61,3 +61,87 @@ export function opcaoDaOrigem(c: { origem: Origem; origemDetalhe: string | null 
   const o = OPCOES_ORIGEM.find((x) => x.origem === c.origem && x.detalhe === c.origemDetalhe)
   return o?.valor ?? (c.origem === 'manual' ? 'outro' : c.origem)
 }
+
+// Roteiros do bot (chaves de roteiro_versao, seed da conta mestre): nome e forma curta da lista.
+const ROTEIROS: Record<string, { nome: string; curto: string }> = {
+  salario_maternidade: { nome: 'Salário-maternidade', curto: 'Maternidade' },
+  bpc_loas: { nome: 'BPC/LOAS', curto: 'BPC' },
+  auxilio_acidente: { nome: 'Auxílio-acidente', curto: 'Acidente' },
+  beneficio_incapacidade: { nome: 'Benefício por incapacidade', curto: 'Incapacidade' },
+  aposentadoria: { nome: 'Aposentadoria', curto: 'Aposentadoria' },
+}
+
+// Chaves de campo chegam sem acento (camelCase ou snake_case): devolve o acento das palavras comuns.
+const ACENTOS: Record<string, string> = {
+  mae: 'mãe',
+  irmaos: 'irmãos',
+  irmao: 'irmão',
+  gestacao: 'gestação',
+  contribuicao: 'contribuição',
+  previdencia: 'previdência',
+  beneficio: 'benefício',
+  ultimo: 'último',
+  ultima: 'última',
+  periodo: 'período',
+  numero: 'número',
+  inicio: 'início',
+  servico: 'serviço',
+  ate: 'até',
+  medico: 'médico',
+  familia: 'família',
+  salario: 'salário',
+  auxilio: 'auxílio',
+  credito: 'crédito',
+  situacao: 'situação',
+  demissao: 'demissão',
+  carencia: 'carência',
+  graca: 'graça',
+  responsavel: 'responsável',
+  criancas: 'crianças',
+  crianca: 'criança',
+}
+
+/** "maeMoraJunto" ou "mae_mora_junto" → "Mãe mora junto". */
+export function humanizar(chave: string): string {
+  const t = chave
+    .replace(/_/g, ' ')
+    .replace(/([a-zà-ú0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .map((p) => ACENTOS[p] ?? p)
+    .join(' ')
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+export function nomeRoteiro(chave: string | null, curto = false): string {
+  if (!chave) return 'Triagem'
+  const r = ROTEIROS[chave]
+  return r ? (curto ? r.curto : r.nome) : humanizar(chave)
+}
+
+export const DESFECHOS = {
+  em_andamento: 'Em andamento',
+  reuniao: 'Reunião',
+  desqualificado: 'Desqualificado',
+  humano: 'Encaminhada a humano',
+} as const
+
+export const STATUS_CONVERSA = {
+  bot: 'Bot conduzindo',
+  humano: 'Com a equipe',
+  encerrada: 'Encerrada',
+} as const
+
+/** Valor de um campo da triagem para leitura ("sim", "não", listas, datas AAAA-MM-DD). */
+export function valorCampo(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—'
+  if (typeof v === 'boolean') return v ? 'sim' : 'não'
+  if (typeof v === 'number') return v.toLocaleString('pt-BR')
+  if (typeof v === 'string') {
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v)
+    return d ? `${d[3]}/${d[2]}/${d[1]}` : v
+  }
+  if (Array.isArray(v)) return v.map(valorCampo).join(', ')
+  return JSON.stringify(v)
+}

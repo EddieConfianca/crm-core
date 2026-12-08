@@ -77,3 +77,20 @@ Decisões de T7 fora do texto da doc:
 - `POST /auth/logout` → 204, revoga a sessão no Auth e apaga os cookies.
 - `middleware.ts` renova o token vencido (páginas e chamadas da API com cookie) e manda as páginas
   sem sessão para `/entrar?para=<caminho>`.
+
+## Caixa de conversas (E10): `/atendimento/conversas/*`
+
+Usuário logado, sob RLS (não é rota de integração). Exige o módulo `atendimento` ativo em
+`conta_modulo` (senão 403).
+
+- `GET /atendimento/conversas` — `?status=bot|humano|encerrada`, `?assumida=true|false`,
+  `?contatoId=`, `?busca=` (nome do cliente), paginação; ordem padrão `ultimaEm desc`. Lê a view
+  `conversa_resumo` (security_invoker): cada linha traz `contatoNome`, `assumidaPorNome`, a última
+  mensagem (`ultimaConteudo`, `ultimaTipo`, `ultimaAutor`, `ultimaEm`) e a triagem mais recente
+  (`triagemRoteiro`, `triagemEtapa`, `triagemDesfecho`).
+- `GET /atendimento/conversas/:id` — o mesmo resumo + `triagem` (com `campos` e `servico`) e
+  `consentimento` mais recentes.
+- `GET /atendimento/conversas/:id/mensagens` — paginada, da mais nova para a mais antiga.
+- `POST /atendimento/conversas/:id/assumir` — `status = humano`, `assumidaPor` = quem chamou.
+  Já assumida por quem chamou: 200 sem mudar. Por outra pessoa ou encerrada: 409 `CONFLITO`.
+  Conversa de outra conta: 404.

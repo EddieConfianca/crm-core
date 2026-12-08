@@ -130,3 +130,65 @@ export interface Membro {
   ativo: boolean
   sistema: boolean
 }
+
+export type StatusConversa = 'bot' | 'humano' | 'encerrada'
+export type DesfechoTriagem = 'em_andamento' | 'reuniao' | 'desqualificado' | 'humano'
+
+/** Linha da caixa de conversas (view conversa_resumo). */
+export interface ConversaResumo {
+  id: string
+  contatoId: string
+  numeroWhatsapp: string
+  status: StatusConversa
+  assumidaPor: string | null
+  assumidaEm: string | null
+  encerradaEm: string | null
+  criadoEm: string
+  contatoNome: string
+  assumidaPorNome: string | null
+  ultimaConteudo: string | null
+  ultimaTipo: TipoMensagem | null
+  ultimaAutor: AutorMensagem | null
+  ultimaEm: string
+  triagemId: string | null
+  triagemRoteiro: string | null
+  triagemEtapa: string | null
+  triagemDesfecho: DesfechoTriagem | null
+}
+
+export interface Triagem {
+  id: string
+  roteiro: string
+  versaoRegras: string
+  etapaAtual: string
+  campos: Record<string, unknown>
+  desfecho: DesfechoTriagem
+  motivoDesfecho: string | null
+  concluidaEm: string | null
+  negocioId: string | null
+  servico: { id: string; nome: string; cor: string } | null
+  criadoEm: string
+}
+
+export interface Conversa extends ConversaResumo {
+  triagem: Triagem | null
+  consentimento: {
+    id: string
+    finalidade: string
+    versaoTexto: string
+    aceitoEm: string
+    revogadoEm: string | null
+  } | null
+}
+
+export type AutorMensagem = 'cliente' | 'bot' | 'humano'
+export type TipoMensagem = 'texto' | 'audio' | 'imagem' | 'documento' | 'outro'
+
+export interface Mensagem {
+  id: string
+  autor: AutorMensagem
+  tipo: TipoMensagem
+  conteudo: string | null
+  midiaCaminho: string | null
+  criadoEm: string
+}

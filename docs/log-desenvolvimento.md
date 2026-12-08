@@ -59,6 +59,7 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Telas do MVP, passo 3: Clientes (lista, novo, ficha) (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 4: Atendimentos (kanban por funil e ficha) (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 5: Tarefas (E10) | feito | #22 (rascunho) |
+| 08/12 | Telas do MVP, passo 6: Conversas com Assumir e triagem na ficha (E10) | feito | #22 (rascunho) |
 | — | M7 CRM no ar no domínio (F0) — infra local no ar, login pronto no código (#22); falta publicar pelo túnel | código feito; falta túnel | #17 a #20, #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
@@ -243,6 +244,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - #22 passo 3 (Clientes): lista com busca, filtros (origem, benefício, responsável) e paginação; painel Novo cliente (vários telefones com principal, origem, responsável, observações, "Abrir atendimento agora" com benefícios, funil, etapa e valor); ficha com dados, tarefas, atendimentos, histórico (notas e tarefas) com nota rápida, Registrar conversa, Editar (com telefones) e Novo atendimento. Rota nova `GET /api/v1/membros`.
   - #22 passo 4 (Atendimentos): kanban por funil com seletor (padrão, definir padrão), arrastar entre etapas (e menu "Mover para" no cartão), colunas perdidas recolhidas, busca e filtros, visão em lista, Novo atendimento (com busca de cliente); ficha com etapas clicáveis, Marcar ganho, Marcar perdido com motivo, detalhes que salvam sozinhos, cliente, tarefas e histórico.
   - #22 passo 5 (Tarefas): abas Hoje, Atrasadas, Próximas e Concluídas com contagem, filtro por tipo, Nova tarefa (tipo, o que fazer, vencimento, cliente com busca, atendimento do cliente), marcar/desmarcar na hora; contador de tarefas de hoje na barra lateral.
+  - #22 passo 6 (Conversas): caixa de conversas (lista com abas Todas/Bot/Humano/Encerradas, mensagens por dia, triagem com campos, benefício e aviso LGPD), Assumir conversa, contador de conversas aguardando humano na barra lateral e seção "Triagem do bot" na ficha do cliente. Rotas novas `GET /api/v1/atendimento/conversas`, `/:id`, `/:id/mensagens` e `POST /:id/assumir`, sob RLS; view `conversa_resumo` (security_invoker).
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -547,6 +549,18 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador (fuso de São Paulo): nova ligação com cliente e atendimento escolhidos entra em Hoje; concluir move para Concluídas com "concluída hoje HH:MM".
 - **Pendências:** responsável da tarefa (migration); editar tarefa pela tela (a API já tem `PATCH /atividades/:id`).
 
+### 08/12 — PR #22, passo 6: Conversas (E10)
+
+- **O que mudou:** `/conversas` (`?status=bot|humano|encerrada`, `?id=<conversa>`) no layout do protótipo: lista à esquerda (nome, hora, última mensagem e situação: "Bot · BPC · B2", "Precisa de humano · M4", "Com Jonas"), mensagens no meio separadas por dia (cliente à direita, bot e equipe à esquerda; mídia aparece como "[Áudio]" com a transcrição), triagem à direita (roteiro, passo, versão das regras, desfecho e motivo, campos extraídos, benefício, atendimento, aviso LGPD, link para a ficha). Botão "Assumir conversa": o bot para de responder e a pessoa vê "Abrir no WhatsApp". Lista e mensagens se atualizam a cada 10 s. No celular, lista e conversa em telas separadas. Barra lateral mostra quantas conversas o bot passou para a equipe sem ninguém assumir. Ficha do cliente ganha a seção "Triagem do bot" (some sem conversa ou sem o módulo).
+- **API (módulo Atendimento, rotas próprias, regra 3):** `GET /atendimento/conversas` (`status`, `assumida`, `contatoId`, `busca`, paginação, ordem pela última mensagem), `GET /atendimento/conversas/:id` (com a triagem mais recente e o consentimento), `GET /atendimento/conversas/:id/mensagens` (da mais nova para a mais antiga), `POST /atendimento/conversas/:id/assumir`. Todas com o cliente do usuário logado, sob RLS; módulo inativo na conta = 403.
+- **Banco:** migration nova `20261208120000_conversa_resumo.sql` com a view `conversa_resumo` (uma linha por conversa: nome do cliente, quem assumiu, última mensagem e triagem mais recente), `security_invoker` para valer a RLS de cada tabela; sem acesso para `anon`. Teste de cobertura novo: toda view em `public` precisa ser `security_invoker`.
+- **Decisões:**
+  - Assumir: `status = humano`, `assumida_por` = quem clicou, `assumida_em` = agora. Já assumida pela mesma pessoa: 200 sem mudar nada. Assumida por outra pessoa ou encerrada: 409. Conversa que o bot encaminhou (humano sem ninguém) pode ser assumida. A troca é condicional no UPDATE (duas pessoas ao mesmo tempo não assumem as duas). Auditoria pelo trigger que já existia em `conversa`.
+  - Responder pelo CRM fica fora do MVP (precisa da rota de envio pela Evolution, E8): depois de assumir, a resposta vai pelo WhatsApp do escritório. O número aparece mascarado na conversa ("(96) 9••••-4567").
+  - Rótulos dos campos da triagem vêm das chaves (`maeMoraJunto` → "Mãe mora junto"), com acento nas palavras comuns; roteiros com nome do seed da conta mestre.
+- **Validação:** lint, formatação, tipos, `db:test` (635, com isolamento da view entre contas e `anon` sem acesso), `test:api` (186; testes novos em `tests/conversas.test.ts`: isolamento entre contas, filtros, 404 de outra conta, assumir, 409, módulo inativo), build; no navegador: lista, triagem, Assumir e seção da ficha.
+- **Pendências:** responder pelo CRM (rota de envio, E8); devolver a conversa ao bot e encerrar pela tela; tempo real (hoje é atualização a cada 10 s).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -596,3 +610,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 08/12 | Login do app pelo servidor (`/api/v1/auth/login`), sessão em cookie httpOnly (`Secure` por HTTPS); navegador nunca recebe a chave anon; middleware protege as páginas | PO (plano do E10 aprovado pelo dono) | `apps/web/lib/api/recursos/sessao.ts`, `apps/web/middleware.ts` |
 | 08/12 | Benefício de interesse no Novo cliente abre um atendimento por benefício; origem Indicação/Outro em `origemDetalhe`; registro rápido grava tarefas (sem rota própria) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/clientes/` |
 | 08/12 | Abas de Tarefas pelo dia do vencimento no fuso da conta (Hoje inclui as de hoje já passadas; Atrasadas = antes de hoje; sem data em Próximas); tarefa sem responsável no MVP (a tabela não tem a coluna) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/tarefas/` |
+| 08/12 | Caixa de conversas pelas rotas do módulo (`/atendimento/conversas`), lista pela view `conversa_resumo` com `security_invoker`; Assumir = 409 se outra pessoa já assumiu ou se encerrada; responder pelo CRM fica para o E8 | PO (plano do E10) | `apps/web/lib/api/recursos/conversas.ts`, `supabase/migrations/20261208120000_conversa_resumo.sql` |

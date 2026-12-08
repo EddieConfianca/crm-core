@@ -20,6 +20,7 @@ import {
   Vazio,
 } from '../../../_componentes/ui'
 import { api, ErroApi, type Pagina } from '../../../_lib/api'
+import { PainelTriagemCliente } from '../../../_componentes/triagem'
 import { chaves, useEu, useNomeDoUsuario } from '../../../_lib/consultas'
 import { diaMes, linkWhatsapp, moeda, primeiroNome, quando } from '../../../_lib/formato'
 import { STATUS_ATENDIMENTO, textoOrigem } from '../../../_lib/rotulos'
@@ -187,6 +188,8 @@ export function FichaCliente({ id }: { id: string }) {
         </div>
 
         <div className="flex min-w-0 flex-[2_1_480px] flex-col gap-3.5">
+          <PainelTriagemCliente contatoId={c.id} fuso={fuso} />
+
           <Painel
             id="atendimentos"
             titulo="Atendimentos"

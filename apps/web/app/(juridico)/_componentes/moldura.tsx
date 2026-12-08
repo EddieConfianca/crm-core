@@ -4,14 +4,15 @@ import { Menu } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { useTarefas } from '../_lib/consultas'
+import { useConversasAguardando, useTarefas } from '../_lib/consultas'
 import { BarraLateralJuridico } from './barra-lateral'
 
 export function Moldura({ children }: { children: React.ReactNode }) {
   const caminho = usePathname()
   const [menu, setMenu] = useState(false)
   const hoje = useTarefas({ vencimento: 'hoje', concluida: false, limit: 1 })
-  const contadores = { tarefas: hoje.data?.meta.total }
+  const aguardando = useConversasAguardando()
+  const contadores = { tarefas: hoje.data?.meta.total, conversas: aguardando.data?.meta.total }
   // Fecha o menu do celular ao trocar de página.
   useEffect(() => setMenu(false), [caminho])
 
