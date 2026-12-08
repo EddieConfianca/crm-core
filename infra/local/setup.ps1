@@ -1,0 +1,190 @@
+﻿# Instala ou atualiza o CRM neste PC. Pode rodar quantas vezes quiser (idempotente).
+#
+#   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+#
+# O que faz:
+#  1. confere Docker Desktop (WSL2) e Docker Compose;
+#  2. cria o .env a partir do .env.example e gera os segredos que faltarem (nunca troca os que já existem);
+#  3. monta as imagens do app e das ferramentas;
+#  4. sobe o banco, cria os bancos do n8n e da Evolution, sobe o Supabase;
+#  5. aplica as migrations de supabase/migrations que ainda não rodaram;
+#  6. cria o login do dono (se ainda não existir) e roda o seed da conta mestre;
+#  7. sobe tudo (com o túnel, se houver token do Cloudflare).
+
+[CmdletBinding()]
+param(
+    # Pula a montagem das imagens (mais rápido quando o código não mudou).
+    [switch]$SemBuild
+)
+
+. (Join-Path $PSScriptRoot 'comum.ps1')
+Set-Location $Pasta
+
+# ------------------------------------------------------------------ 1. pré-requisitos
+Escrever-Passo 'Conferindo Docker e WSL'
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Falhar 'Docker não encontrado. Instale o Docker Desktop (README, passo 1) e abra-o uma vez.'
+}
+if (Get-Command wsl.exe -ErrorAction SilentlyContinue) {
+    try { Nativo -Programa 'wsl.exe' -Argumentos @('--status') -Silencioso; Escrever-Ok 'WSL ok' }
+    catch { Falhar 'WSL2 não está pronto. Rode "wsl --install" como administrador e reinicie o PC.' }
+} else {
+    Falhar 'WSL não encontrado. Rode "wsl --install" como administrador e reinicie o PC.'
+}
+try { Nativo -Programa 'docker' -Argumentos @('info') -Silencioso }
+catch { Falhar 'O Docker Desktop não está rodando. Abra o Docker Desktop, espere ficar verde e rode de novo.' }
+try { Nativo -Programa 'docker' -Argumentos @('compose', 'version') -Silencioso }
+catch { Falhar 'Docker Compose não encontrado. Atualize o Docker Desktop.' }
+Escrever-Ok 'Docker ok'
+
+# ------------------------------------------------------------------ 2. .env e segredos
+Escrever-Passo 'Preparando o .env'
+if (-not (Test-Path $ArquivoEnv)) {
+    # Banco já existe sem .env: gerar senhas novas deixaria o banco inacessível.
+    $volume = (& docker volume ls -q --filter 'name=^crm_db_dados$' | Out-String).Trim()
+    if ($volume) {
+        Falhar ('Já existe um banco (volume crm_db_dados), mas não há .env. Copie o env.txt do ' +
+            'backup mais recente para infra\local\.env e rode de novo.')
+    }
+    Copy-Item (Join-Path $Pasta '.env.example') $ArquivoEnv
+    Escrever-Ok '.env criado a partir do .env.example'
+}
+$envLinhas = Ler-Env
+
+$geradosHex = @{
+    'POSTGRES_PASSWORD'     = 24
+    'JWT_SECRET'            = 32
+    'N8N_ENCRYPTION_KEY'    = 32
+    'N8N_DB_PASSWORD'       = 24
+    'EVOLUTION_API_KEY'     = 32
+    'EVOLUTION_DB_PASSWORD' = 24
+}
+$jwtNovo = $false
+foreach ($nome in $geradosHex.Keys) {
+    if (-not (Valor-Env $envLinhas $nome)) {
+        $envLinhas = Definir-Env $envLinhas $nome (Segredo-Hex $geradosHex[$nome])
+        if ($nome -eq 'JWT_SECRET') { $jwtNovo = $true }
+        Escrever-Ok "$nome gerado"
+    }
+}
+$jwt = Valor-Env $envLinhas 'JWT_SECRET'
+foreach ($par in @(@('SUPABASE_ANON_KEY', 'anon'), @('SUPABASE_SERVICE_ROLE_KEY', 'service_role'))) {
+    if ($jwtNovo -or -not (Valor-Env $envLinhas $par[0])) {
+        $envLinhas = Definir-Env $envLinhas $par[0] (Nova-ChaveSupabase $jwt $par[1])
+        Escrever-Ok "$($par[0]) gerada"
+    }
+}
+
+$email = Valor-Env $envLinhas 'COLARESJUR_DONO_EMAIL'
+while ($email -notmatch '^[^@\s''"]+@[^@\s''"]+\.[^@\s''"]+$') {
+    $email = (Read-Host 'E-mail do dono da conta ColaresJur (vai ser o login)').Trim()
+}
+$envLinhas = Definir-Env $envLinhas 'COLARESJUR_DONO_EMAIL' $email
+$nomeDono = Valor-Env $envLinhas 'COLARESJUR_DONO_NOME'
+if (-not $nomeDono) {
+    $nomeDono = (Read-Host 'Nome do dono (Enter para pular)').Trim()
+    if ($nomeDono) { $envLinhas = Definir-Env $envLinhas 'COLARESJUR_DONO_NOME' $nomeDono }
+}
+
+# Túnel do Cloudflare: liga o perfil "tunel" só quando houver token.
+$perfis = @((Valor-Env $envLinhas 'COMPOSE_PROFILES') -split ',' | Where-Object { $_ -and $_ -ne 'tunel' })
+if (Valor-Env $envLinhas 'CLOUDFLARE_TUNNEL_TOKEN') {
+    $perfis += 'tunel'
+    Escrever-Ok 'Token do Cloudflare encontrado: o túnel vai subir'
+} else {
+    Escrever-Aviso 'Sem CLOUDFLARE_TUNNEL_TOKEN no .env: o sistema sobe só neste PC (README, passo 6).'
+}
+$envLinhas = Definir-Env $envLinhas 'COMPOSE_PROFILES' ($perfis -join ',')
+Gravar-Env $envLinhas
+Escrever-Ok ".env salvo em $ArquivoEnv (guarde uma cópia no cofre de senhas)"
+
+$anon = Valor-Env $envLinhas 'SUPABASE_ANON_KEY'
+$servico = Valor-Env $envLinhas 'SUPABASE_SERVICE_ROLE_KEY'
+
+# ------------------------------------------------------------------ 3. imagens
+if (-not $SemBuild) {
+    Escrever-Passo 'Montando as imagens do app e das ferramentas (a primeira vez demora)'
+    Compose --profile ferramentas build app ferramentas
+}
+
+# ------------------------------------------------------------------ 4. banco e Supabase
+Escrever-Passo 'Subindo o banco'
+Compose up -d db
+$pronto = $false
+for ($i = 0; $i -lt 60; $i++) {
+    try {
+        Compose-Saida -Argumentos @('exec', '-T', 'db', 'pg_isready', '-U', 'postgres', '-h', 'localhost') | Out-Null
+        $pronto = $true
+        break
+    }
+    catch { Start-Sleep -Seconds 3 }
+}
+if (-not $pronto) { Falhar 'O banco não respondeu em 3 minutos. Veja: docker compose logs db' }
+# Na primeira vez o banco reinicia depois de criar os esquemas; espera estabilizar.
+Start-Sleep -Seconds 5
+Compose exec -T db bash /crm/db/preparar-bancos.sh
+
+Escrever-Passo 'Subindo o Supabase (auth, rest, kong, meta)'
+Compose up -d auth rest kong meta
+$pronto = $false
+for ($i = 0; $i -lt 60; $i++) {
+    try {
+        Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri 'http://127.0.0.1:54321/auth/v1/health' `
+            -Headers @{ apikey = $anon } | Out-Null
+        $pronto = $true
+        break
+    } catch { Start-Sleep -Seconds 3 }
+}
+if (-not $pronto) { Falhar 'O Supabase não respondeu em 3 minutos. Veja: docker compose logs auth kong' }
+Escrever-Ok 'Supabase no ar'
+
+# ------------------------------------------------------------------ 5. migrations
+Escrever-Passo 'Aplicando migrations (supabase/migrations)'
+Compose exec -T db bash /crm/db/aplicar-migrations.sh
+
+# ------------------------------------------------------------------ 6. dono e seed
+Escrever-Passo 'Conta mestre ColaresJur'
+$consulta = "select count(*) from public.usuario where lower(email) = lower(:'email') and papel = 'dono';"
+$temDono = Compose-Saida -Entrada $consulta `
+    -Argumentos @('exec', '-T', 'db', 'bash', '/crm/db/psql.sh', '-tA', '-v', "email=$email")
+if ($temDono -eq '0') {
+    $senha = Segredo-Hex 12
+    $metadados = @{ nome_empresa = 'ColaresJur' }
+    if ($nomeDono) { $metadados.nome = $nomeDono }
+    $corpo = @{ email = $email; password = $senha; email_confirm = $true; user_metadata = $metadados } |
+        ConvertTo-Json -Compress
+    try {
+        Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:54321/auth/v1/admin/users' `
+            -Headers @{ apikey = $servico; Authorization = "Bearer $servico" } `
+            -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) | Out-Null
+    } catch {
+        Falhar "Não consegui criar o login $email no Auth: $($_.Exception.Message). Se o e-mail já existe sem conta, apague-o no Studio (Authentication) e rode de novo."
+    }
+    Write-Host ''
+    Write-Host '    Login do dono criado. ANOTE AGORA no cofre de senhas (não aparece de novo):' -ForegroundColor Yellow
+    Write-Host "      e-mail: $email" -ForegroundColor Yellow
+    Write-Host "      senha provisória: $senha" -ForegroundColor Yellow
+} else {
+    Escrever-Ok "Dono $email já existe"
+}
+
+# Seed idempotente. --gerar-chave só cria a chave do n8n se a conta não tiver uma ativa,
+# e mostra o valor uma única vez: guardar no cofre de credenciais do n8n.
+Compose --profile ferramentas run --rm ferramentas pnpm db:seed:colaresjur --gerar-chave
+
+# ------------------------------------------------------------------ 7. tudo no ar
+Escrever-Passo 'Subindo app, n8n, Evolution, Studio e túnel'
+Compose up -d --remove-orphans
+Compose ps
+
+Write-Host ''
+Write-Host 'Pronto. Neste PC:' -ForegroundColor Green
+Write-Host '  CRM ............ http://localhost:3000'
+Write-Host '  Studio (banco) . http://localhost:54323'
+Write-Host '  n8n ............ http://localhost:5678'
+Write-Host '  Evolution API .. http://localhost:8080'
+if ($perfis -contains 'tunel') {
+    Write-Host "  Na internet .... https://$(Valor-Env $envLinhas 'DOMINIO_CRM')"
+}
+Write-Host ''
+Write-Host 'Próximo passo: backup diário -> powershell -ExecutionPolicy Bypass -File .\backup.ps1 -Registrar'
