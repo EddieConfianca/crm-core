@@ -75,6 +75,21 @@ foreach ($par in @(@('SUPABASE_ANON_KEY', 'anon'), @('SUPABASE_SERVICE_ROLE_KEY'
     }
 }
 
+# Portas: cria as que faltam e troca as que ainda estão no valor antigo (antes de 08/12 eram
+# fixas e batiam em faixas reservadas do Windows). Valor escolhido à mão é mantido.
+foreach ($nome in $Portas.Keys) {
+    $atual = Valor-Env $envLinhas $nome
+    if (-not $atual -or $atual -eq [string]$Portas[$nome].Antiga) {
+        $envLinhas = Definir-Env $envLinhas $nome ([string]$Portas[$nome].Padrao)
+        Escrever-Ok "$nome=$($Portas[$nome].Padrao)"
+    }
+}
+if ((Valor-Env $envLinhas 'API_EXTERNAL_URL') -eq 'http://127.0.0.1:54321') {
+    # Vazio = http://127.0.0.1:PORTA_API (docker-compose.yml).
+    $envLinhas = Definir-Env $envLinhas 'API_EXTERNAL_URL' ''
+    Escrever-Ok 'API_EXTERNAL_URL passa a seguir PORTA_API'
+}
+
 $email = Valor-Env $envLinhas 'COLARESJUR_DONO_EMAIL'
 while ($email -notmatch '^[^@\s''"]+@[^@\s''"]+\.[^@\s''"]+$') {
     $email = (Read-Host 'E-mail do dono da conta ColaresJur (vai ser o login)').Trim()
@@ -97,6 +112,45 @@ if (Valor-Env $envLinhas 'CLOUDFLARE_TUNNEL_TOKEN') {
 $envLinhas = Definir-Env $envLinhas 'COMPOSE_PROFILES' ($perfis -join ',')
 Gravar-Env $envLinhas
 Escrever-Ok ".env salvo em $ArquivoEnv (guarde uma cópia no cofre de senhas)"
+
+# ------------------------------------------------------------------ portas livres
+# Antes de subir qualquer coisa: cada porta tem de estar livre e fora das faixas reservadas.
+Escrever-Passo 'Conferindo as portas'
+$faixas = Faixas-Reservadas
+$doCrm = Portas-DoCrm
+$configuradas = @()
+foreach ($nome in $Portas.Keys) {
+    $v = Porta-Env $envLinhas $nome
+    if ($v -match '^\d+$') { $configuradas += [int]$v }
+}
+$vistas = @{}
+$erros = @()
+foreach ($nome in $Portas.Keys) {
+    $texto = Porta-Env $envLinhas $nome
+    if ($texto -notmatch '^\d+$' -or [int]$texto -lt 1024 -or [int]$texto -gt 65535) {
+        $erros += "$nome=$texto não é uma porta válida (use um número entre 1024 e 65535)."
+        continue
+    }
+    $porta = [int]$texto
+    if ($vistas.ContainsKey($porta)) {
+        $erros += "$nome e $($vistas[$porta]) estão com a mesma porta ($porta). Troque uma delas."
+        continue
+    }
+    $vistas[$porta] = $nome
+    $motivo = Problema-Porta $porta $faixas $doCrm
+    if ($motivo) {
+        $sugestao = Sugerir-Porta $porta $faixas $doCrm $configuradas
+        $configuradas += $sugestao
+        $erros += "A porta $porta ($nome, $($Portas[$nome].Uso)) está $motivo. Troque no .env: $nome=$sugestao"
+    }
+}
+if ($erros.Count) {
+    foreach ($e in $erros) { Write-Host "    $e" -ForegroundColor Red }
+    Falhar "Edite $ArquivoEnv (Bloco de Notas), salve e rode o setup de novo. Ele continua de onde parou."
+}
+Escrever-Ok "Portas livres: $(($Portas.Keys | ForEach-Object { "$_=$(Porta-Env $envLinhas $_)" }) -join ', ')"
+$portaApi = Porta-Env $envLinhas 'PORTA_API'
+$urlApi = "http://127.0.0.1:$portaApi"
 
 $anon = Valor-Env $envLinhas 'SUPABASE_ANON_KEY'
 $servico = Valor-Env $envLinhas 'SUPABASE_SERVICE_ROLE_KEY'
@@ -129,7 +183,7 @@ Compose up -d auth rest kong meta
 $pronto = $false
 for ($i = 0; $i -lt 60; $i++) {
     try {
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri 'http://127.0.0.1:54321/auth/v1/health' `
+        Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri "$urlApi/auth/v1/health" `
             -Headers @{ apikey = $anon } | Out-Null
         $pronto = $true
         break
@@ -154,7 +208,7 @@ if ($temDono -eq '0') {
     $corpo = @{ email = $email; password = $senha; email_confirm = $true; user_metadata = $metadados } |
         ConvertTo-Json -Compress
     try {
-        Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:54321/auth/v1/admin/users' `
+        Invoke-RestMethod -Method Post -Uri "$urlApi/auth/v1/admin/users" `
             -Headers @{ apikey = $servico; Authorization = "Bearer $servico" } `
             -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) | Out-Null
     } catch {
@@ -179,10 +233,10 @@ Compose ps
 
 Write-Host ''
 Write-Host 'Pronto. Neste PC:' -ForegroundColor Green
-Write-Host '  CRM ............ http://localhost:3000'
-Write-Host '  Studio (banco) . http://localhost:54323'
-Write-Host '  n8n ............ http://localhost:5678'
-Write-Host '  Evolution API .. http://localhost:8080'
+Write-Host "  CRM ............ http://localhost:$(Porta-Env $envLinhas 'PORTA_APP')"
+Write-Host "  Studio (banco) . http://localhost:$(Porta-Env $envLinhas 'PORTA_STUDIO')"
+Write-Host "  n8n ............ http://localhost:$(Porta-Env $envLinhas 'PORTA_N8N')"
+Write-Host "  Evolution API .. http://localhost:$(Porta-Env $envLinhas 'PORTA_EVOLUTION')"
 if ($perfis -contains 'tunel') {
     Write-Host "  Na internet .... https://$(Valor-Env $envLinhas 'DOMINIO_CRM')"
 }

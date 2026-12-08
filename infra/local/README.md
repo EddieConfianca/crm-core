@@ -6,17 +6,19 @@ roteador nem ter IP fixo: o PC é quem liga para a Cloudflare.
 
 Tudo roda dentro do Docker Desktop:
 
-| Peça                       | O que é                                       | Onde acessar no PC            |
-| -------------------------- | --------------------------------------------- | ----------------------------- |
-| app                        | o CRM (Next.js)                               | http://localhost:3000         |
-| db, auth, rest, kong, meta | Supabase (banco, login, API)                  | API em http://localhost:54321 |
-| studio                     | painel do banco (só no PC, nunca na internet) | http://localhost:54323        |
-| n8n                        | automações                                    | http://localhost:5678         |
-| evolution + redis          | WhatsApp da conta mestre                      | http://localhost:8080         |
-| cloudflared                | o túnel para a internet                       | —                             |
+| Peça                       | O que é                                       | Onde acessar no PC (padrão)                               | Variável no `.env`      |
+| -------------------------- | --------------------------------------------- | --------------------------------------------------------- | ----------------------- |
+| app                        | o CRM (Next.js)                               | http://localhost:13000                                    | `PORTA_APP`             |
+| db, auth, rest, kong, meta | Supabase (banco, login, API)                  | API em http://localhost:15421, banco em `localhost:15432` | `PORTA_API`, `PORTA_DB` |
+| studio                     | painel do banco (só no PC, nunca na internet) | http://localhost:15423                                    | `PORTA_STUDIO`          |
+| n8n                        | automações                                    | http://localhost:15678                                    | `PORTA_N8N`             |
+| evolution + redis          | WhatsApp da conta mestre                      | http://localhost:18080                                    | `PORTA_EVOLUTION`       |
+| cloudflared                | o túnel para a internet                       | —                                                         | —                       |
 
 Todas as portas ficam presas ao próprio PC (`127.0.0.1`): ninguém na rede do escritório nem na
 internet acessa direto. Só o que você cadastrar no túnel (passo 6) fica público.
+Os números das portas ficam no `.env` e podem ser trocados (ver "Erro de porta" mais abaixo). Os
+endereços deste guia usam os padrões; se você trocou alguma porta, use o seu número.
 
 > **Leia antes os riscos (final da página).** PC desligado = sistema fora do ar. Use só para o
 > piloto fechado.
@@ -88,11 +90,27 @@ O setup:
 Pode rodar o setup de novo quando quiser (depois de atualizar o código, por exemplo): ele não
 troca senhas que já existem, não repete migrations e não duplica a conta.
 
+### Erro de porta ocupada ou reservada
+
+Antes de subir qualquer coisa, o setup confere se cada porta do `.env` está livre. O Windows
+(Hyper-V/WSL) reserva faixas de portas que nenhum programa pode usar, e às vezes outro programa já
+usa a porta. Quando isso acontece, o setup para com uma mensagem assim:
+
+```
+A porta 15432 (PORTA_DB, banco Postgres) está reservada pelo Windows (faixa 15400-15499 ...). Troque no .env: PORTA_DB=15500
+```
+
+Abra `C:\crm-core\infra\local\.env` no Bloco de Notas, troque o número da variável indicada (a
+sugestão já vem na mensagem), salve e rode o setup de novo. Ele continua de onde parou: não gera
+senhas novas, não repete migrations e não cria a conta de novo.
+
+Para ver as faixas reservadas: `netsh interface ipv4 show excludedportrange protocol=tcp`.
+
 ## Passo 5 — Conferir no PC
 
-- http://localhost:3000 — o CRM responde (a tela de login ainda está em construção).
-- http://localhost:54323 — Studio: veja as tabelas em **Table Editor**.
-- http://localhost:5678 — n8n: crie o usuário administrador na primeira visita.
+- http://localhost:13000 — o CRM responde (a tela de login ainda está em construção).
+- http://localhost:15423 — Studio: veja as tabelas em **Table Editor**.
+- http://localhost:15678 — n8n: crie o usuário administrador na primeira visita.
 
 ## Passo 6 — Publicar na internet com o Cloudflare Tunnel
 
