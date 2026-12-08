@@ -1,0 +1,186 @@
+'use client'
+
+import { useQuery } from '@tanstack/react-query'
+import { Plus, SquareCheck, SquareKanban, Users } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { LinhaTarefa } from '../../_componentes/linha-tarefa'
+import {
+  Avatar,
+  Cabecalho,
+  Carregando,
+  linha,
+  LinkTexto,
+  Painel,
+  SeloBeneficio,
+  Vazio,
+} from '../../_componentes/ui'
+import { api, type Pagina } from '../../_lib/api'
+import { chaves, useEu, useTarefas } from '../../_lib/consultas'
+import { dataExtenso, diaRelativo, primeiroNome, saudacao } from '../../_lib/formato'
+import { ORIGENS } from '../../_lib/rotulos'
+import type { Atendimento, Cliente } from '../../_lib/tipos'
+
+function Numero({
+  href,
+  rotulo,
+  icone: Icone,
+  valor,
+}: {
+  href: string
+  rotulo: string
+  icone: React.ComponentType<{ className?: string }>
+  valor: number | undefined
+}) {
+  return (
+    <Link
+      href={href}
+      className="glass flex flex-col gap-1.5 rounded-2xl px-5 py-[18px] outline-none hover:bg-white/80 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Icone className="size-4" />
+        {rotulo}
+      </span>
+      <strong className="text-[32px] leading-tight font-semibold">{valor ?? '—'}</strong>
+    </Link>
+  )
+}
+
+export function TelaInicio() {
+  const eu = useEu()
+  const fuso = eu.data?.conta.fusoHorario
+  const agora = new Date()
+
+  const clientes = useQuery({
+    queryKey: [...chaves.clientes, 'ultimos'],
+    queryFn: () =>
+      api<Pagina<Cliente>>('/contatos', {
+        query: { limit: 5, orderBy: 'criadoEm', order: 'desc' },
+      }),
+  })
+  const abertos = useQuery({
+    queryKey: [...chaves.atendimentos, 'total-abertos'],
+    queryFn: () => api<Pagina<Atendimento>>('/negocios', { query: { status: 'aberto', limit: 1 } }),
+  })
+  const hoje = useTarefas({ vencimento: 'hoje', limit: 50 })
+  const atrasadas = useTarefas({ vencimento: 'atrasadas', limit: 1 })
+
+  const tarefas = hoje.data?.data ?? []
+  const pendentes = tarefas.filter((t) => !t.concluida).length
+
+  return (
+    <>
+      <Cabecalho
+        titulo={eu.data ? `${saudacao(agora, fuso)}, ${primeiroNome(eu.data.usuario.nome)}` : ' '}
+        subtitulo={dataExtenso(agora, fuso)}
+      >
+        <Button asChild>
+          <Link href="/clientes?novo=1">
+            <Plus />
+            Novo cliente
+          </Link>
+        </Button>
+      </Cabecalho>
+
+      <section
+        aria-label="Resumo"
+        className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5"
+      >
+        <Numero
+          href="/clientes"
+          rotulo="Clientes"
+          icone={Users}
+          valor={clientes.data?.meta.total}
+        />
+        <Numero
+          href="/atendimentos"
+          rotulo="Atendimentos abertos"
+          icone={SquareKanban}
+          valor={abertos.data?.meta.total}
+        />
+        <Numero
+          href="/tarefas"
+          rotulo="Tarefas de hoje"
+          icone={SquareCheck}
+          valor={hoje.data ? pendentes : undefined}
+        />
+      </section>
+
+      <div className="flex flex-wrap items-start gap-3.5">
+        <Painel
+          id="tarefas"
+          className="min-w-0 flex-[3_1_420px]"
+          titulo={
+            <span className="flex items-center gap-2">
+              Tarefas de hoje
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                {pendentes} pendentes
+              </span>
+            </span>
+          }
+          acoes={<LinkTexto href="/tarefas">Ver todas</LinkTexto>}
+        >
+          {hoje.isPending ? (
+            <Carregando linhas={4} />
+          ) : tarefas.length === 0 ? (
+            <Vazio>Nenhuma tarefa para hoje.</Vazio>
+          ) : (
+            tarefas.map((t) => <LinhaTarefa key={t.id} tarefa={t} fuso={fuso} compacta />)
+          )}
+          {!!atrasadas.data?.meta.total && (
+            <LinkTexto
+              href="/tarefas?aba=atrasadas"
+              className="px-1 text-red-700 hover:text-red-800"
+            >
+              {atrasadas.data.meta.total === 1
+                ? '1 tarefa atrasada'
+                : `${atrasadas.data.meta.total} tarefas atrasadas`}
+            </LinkTexto>
+          )}
+          <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
+            <Link href="/tarefas?nova=1">+ Nova tarefa</Link>
+          </Button>
+        </Painel>
+
+        <Painel
+          id="ultimos"
+          className="min-w-0 flex-[2_1_320px]"
+          titulo="Últimos clientes"
+          acoes={<LinkTexto href="/clientes">Ver todos</LinkTexto>}
+        >
+          {clientes.isPending ? (
+            <Carregando linhas={5} />
+          ) : !clientes.data?.data.length ? (
+            <Vazio>Nenhum cliente ainda.</Vazio>
+          ) : (
+            clientes.data.data.map((c) => (
+              <Link
+                key={c.id}
+                href={`/clientes/${c.id}`}
+                className={cn(linha, 'text-foreground hover:bg-white')}
+              >
+                <Avatar nome={c.nome} />
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <strong className="truncate text-sm font-semibold">{c.nome}</strong>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {c.servicos.map((s) => (
+                      <SeloBeneficio key={s.id} nome={s.nome} cor={s.cor} />
+                    ))}
+                    <span className="text-xs text-muted-foreground">{ORIGENS[c.origem]}</span>
+                  </span>
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {diaRelativo(c.criadoEm, fuso)}
+                </span>
+              </Link>
+            ))
+          )}
+          <Button variant="outline" asChild className="mt-1">
+            <Link href="/clientes?novo=1">+ Novo cliente</Link>
+          </Button>
+        </Painel>
+      </div>
+    </>
+  )
+}

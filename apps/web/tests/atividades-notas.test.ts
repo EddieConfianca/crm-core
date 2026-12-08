@@ -48,6 +48,10 @@ describe('atividades', () => {
       contatoId,
       negocioId,
     })
+    // Vínculos embutidos para as telas (nome do cliente, benefício, autor).
+    expect(c.body.contato).toEqual({ id: contatoId, nome: 'Cliente' })
+    expect(c.body.negocio).toEqual({ id: negocioId, servico: null })
+    expect(c.body.autor).toEqual({ id: u.id, nome: 'ativ' })
     const id = c.body.id
 
     const ok = await chamar(concluir, {

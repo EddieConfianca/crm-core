@@ -55,6 +55,7 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Infra local no ar no PC do escritório (primeira instalação real, `setup.ps1` até "Pronto") | feito | #19 |
 | 08/12 | Nameservers de `colaresjur.com.br` trocados para a Cloudflare no Registro.br | feito | #20 |
 | 08/12 | Telas do MVP, passo 1: login em `/entrar`, middleware de sessão, barra lateral e tema cobalto (E10) | feito | #22 (rascunho) |
+| 08/12 | Telas do MVP, passo 2: Início (E10) | feito | #22 (rascunho) |
 | — | M7 CRM no ar no domínio (F0) — infra local no ar, login pronto no código (#22); falta publicar pelo túnel | código feito; falta túnel | #17 a #20, #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
@@ -235,6 +236,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
+  - #22 passo 2 (Início): saudação com data no fuso da conta, 3 números (clientes, atendimentos abertos, tarefas de hoje pendentes), tarefas de hoje com marcar/desmarcar e aviso de atrasadas, últimos 5 clientes com benefícios e origem.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -498,6 +500,13 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - Agenda aparece desativada (F2, Google Agenda), como os outros itens "Em breve".
 - **Validação:** `pnpm lint`, `format:check`, `typecheck`, `db:test` (631), `test:api` (169) e `pnpm --filter web build`; fluxo no navegador (Playwright) contra o Supabase local: `/clientes` sem sessão → `/entrar?para=/clientes`, login → volta para `/clientes` com cookie httpOnly, `/entrar` logado → `/inicio`, Sair → `/entrar` e `/inicio` volta a pedir login.
 - **Pendências:** publicar pelo túnel para o M7 valer no domínio; recuperação de senha por e-mail (depende do SMTP).
+
+### 08/12 — PR #22, passo 2: Início (E10)
+
+- **O que mudou:** `/inicio` (`app/(juridico)/(app)/inicio`) como no protótipo: cabeçalho com saudação ("Bom dia/Boa tarde/Boa noite", fuso da conta) e Novo cliente; números de clientes, atendimentos abertos e tarefas de hoje pendentes (pelo `meta.total` das listas); "Tarefas de hoje" com caixa de marcar (concluir/reabrir), tipo, cliente e benefício, link para as atrasadas e "+ Nova tarefa"; "Últimos clientes" com iniciais, selo do benefício na cor cadastrada, origem e dia. Peças comuns em `_componentes/ui.tsx` (cabeçalho e painel de vidro, linha quase opaca, selos, avatar) e `_componentes/linha-tarefa.tsx`. API: `GET/POST/PATCH /atividades` passam a embutir `contato { id, nome }`, `negocio { id, servico }` e `autor { id, nome }` (aditivo; teste em `atividades-notas.test.ts`).
+- **Decisões:** "Tarefas de hoje" conta só as pendentes de hoje; atrasadas aparecem como link à parte (como no protótipo, o número é do dia).
+- **Validação:** lint, formatação, tipos, `test:api`, build; print da tela com dados fictícios no Supabase local.
+- **Pendências:** —
 
 ## 5. Índice de decisões
 

@@ -108,6 +108,7 @@ export interface Tarefa {
   atualizadoEm: string
   contato?: { id: string; nome: string } | null
   negocio?: { id: string; servico: { id: string; nome: string; cor: string } | null } | null
+  autor?: { id: string; nome: string } | null
 }
 
 export interface Nota {

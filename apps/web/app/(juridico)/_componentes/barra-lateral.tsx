@@ -42,7 +42,7 @@ const EM_BREVE: { rotulo: string; icone: Item['icone']; fase: string }[] = [
 ]
 
 const base =
-  'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0'
+  'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0'
 
 function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
   const Icone = item.icone
@@ -58,7 +58,7 @@ function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
       )}
     >
       <Icone />
-      {item.rotulo}
+      <span className="truncate">{item.rotulo}</span>
       {item.contador}
     </Link>
   )
@@ -155,7 +155,7 @@ export function BarraLateralJuridico({
           className={cn(base, 'h-[34px] cursor-not-allowed text-slate-500 dark:text-slate-400')}
         >
           <Icone />
-          {rotulo}
+          <span className="truncate">{rotulo}</span>
           <span className="ml-auto text-[11px]">{fase}</span>
         </span>
       ))}
