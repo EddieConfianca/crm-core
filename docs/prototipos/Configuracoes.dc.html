@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Configurações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#f3f4f7}
+a{color:#0047ab;text-decoration:none}a:hover{color:#003a8c}
+.glass{background:rgba(255,255,255,0.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,0.85);box-shadow:0 1px 2px rgba(15,23,42,0.04),0 8px 24px rgba(15,23,42,0.06)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;font:500 14px Inter,sans-serif;cursor:pointer;white-space:nowrap;box-sizing:border-box}
+.btn-out{border:1px solid rgba(15,23,42,0.1);background:rgba(255,255,255,0.9);color:#0f172a;box-shadow:0 1px 2px rgba(15,23,42,0.05)}
+.badge{display:inline-flex;align-items:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.fld{height:36px;box-sizing:border-box;border:1px solid rgba(15,23,42,0.14);border-radius:8px;background:rgba(255,255,255,0.96);padding:0 10px;font:14px Inter,sans-serif;color:#0f172a}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.94);border:1px solid rgba(15,23,42,0.06)}
+.th{text-align:left;font-size:12px;font-weight:500;color:#475569;padding:8px 10px;border-bottom:1px solid rgba(15,23,42,0.08);white-space:nowrap}
+.td{font-size:14px;padding:10px;border-bottom:1px solid rgba(15,23,42,0.06);white-space:nowrap}
+.h2{margin:0;font-size:17px;font-weight:600}
+.sub{margin:0;font-size:13px;color:#475569}
+.grip{color:#94a3b8;cursor:grab;display:inline-flex}
+</style>
+</helmet>
+<div style="position:relative;min-height:1000px;font-family:Inter,system-ui,sans-serif;color:#0f172a;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;width:560px;height:560px;left:200px;top:-200px;border-radius:50%;background:#c9d9f5;opacity:0.6;filter:blur(100px)"></div>
+<div aria-hidden="true" style="position:absolute;width:460px;height:460px;right:-120px;bottom:-140px;border-radius:50%;background:#e4e9f2;opacity:0.9;filter:blur(90px)"></div>
+<div style="position:relative;display:flex;flex-wrap:wrap;gap:16px;padding:16px;min-height:1000px;box-sizing:border-box">
+<div style="flex:1 1 224px;max-width:244px;display:flex">
+<dc-import name="Sidebar" ativo="config" hint-size="100%,968px"></dc-import>
+</div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<header class="glass" style="border-radius:16px;padding:14px 16px"><h1 style="margin:0;font-size:20px;font-weight:600">Configurações</h1></header>
+
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+<nav aria-label="Seções" class="glass" style="flex:1 1 200px;max-width:230px;border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:2px">
+<sc-for list="{{secoes}}" as="s" hint-placeholder-count="8">
+<button onClick="{{s.pick}}" aria-current="{{s.aria}}" style="{{s.estilo}}">{{s.nome}}</button>
+</sc-for>
+</nav>
+
+<section class="glass" style="flex:999 1 520px;min-width:0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px">
+
+<sc-if value="{{v.funis}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div><h2 class="h2">Funis e etapas</h2><p class="sub">Até 9 etapas por funil. Clique no nome para renomear; arraste para reordenar.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+<sc-for list="{{funis}}" as="f" hint-placeholder-count="2"><button onClick="{{f.pick}}" style="{{f.estilo}}">{{f.nome}}</button></sc-for>
+<button class="btn btn-out" style="height:32px;font-size:13px;border-style:dashed;color:#0047ab">+ Criar funil</button>
+<span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-out" style="height:32px;font-size:13px">Definir como padrão</button><button class="btn btn-out" style="height:32px;font-size:13px">Arquivar</button></span>
+</div>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{etapas}}" as="e" hint-placeholder-count="7">
+<li class="row">
+<span class="grip" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+<span style="{{e.ponto}}"></span>
+<input aria-label="Nome da etapa" value="{{e.nome}}" class="fld" style="flex:1 1 200px;border-color:transparent;background:transparent;font-weight:500">
+<select aria-label="Tipo da etapa" class="fld" style="width:120px"><option selected="{{e.aberta}}">Aberta</option><option selected="{{e.ganha}}">Ganha</option><option selected="{{e.perdida}}">Perdida</option></select>
+<span style="font-size:13px;color:#475569;width:96px">{{e.qtd}} atend.</span>
+<button aria-label="Excluir etapa" disabled="{{e.bloq}}" title="{{e.dica}}" style="{{e.lixo}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+</li>
+</sc-for>
+</ol>
+<div style="display:flex;align-items:center;gap:10px"><button class="btn btn-out" style="border-style:dashed;color:#0047ab">+ Nova etapa</button><span style="font-size:13px;color:#475569">{{contagem}}</span></div>
+<p class="sub">Etapa com atendimentos não pode ser excluída. Mova os atendimentos antes.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{v.membros}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div><h2 class="h2">Membros</h2><p class="sub">Dono faz tudo. Admin não apaga a conta nem transfere a propriedade. Membro não importa, não exporta e não convida.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><input class="fld" type="email" aria-label="E-mail do convidado" placeholder="E-mail do novo membro" style="flex:1 1 240px"><select class="fld" aria-label="Papel"><option>Membro</option><option>Admin</option></select><button class="btn" style="background:#0047ab;color:#fff;border:0">Convidar</button></div>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:520px"><thead><tr><th class="th">Nome</th><th class="th">E-mail</th><th class="th">Papel</th><th class="th"></th></tr></thead><tbody>
+<tr><td class="td" style="font-weight:600">Jonas</td><td class="td" style="color:#475569">[E-MAIL]</td><td class="td"><span class="badge" style="background:#e6eefa;color:#0a3d8f">Dono</span></td><td class="td"></td></tr>
+<tr><td class="td" style="font-weight:600">[ADVOGADO-CHEFE]</td><td class="td" style="color:#475569">[E-MAIL]</td><td class="td"><select class="fld" aria-label="Papel"><option>Admin</option><option>Membro</option></select></td><td class="td"><button class="btn btn-out" style="height:30px;font-size:13px;color:#b91c1c">Remover</button></td></tr>
+<tr><td class="td" style="font-weight:600">[MEMBRO DA EQUIPE]</td><td class="td" style="color:#475569">[E-MAIL]</td><td class="td"><span class="badge" style="background:#fffbeb;color:#92400e">Convite pendente</span></td><td class="td"><button class="btn btn-out" style="height:30px;font-size:13px">Reenviar</button></td></tr>
+<tr><td class="td" style="font-weight:600">Bot</td><td class="td" style="color:#475569">usuário do sistema</td><td class="td"><span class="badge" style="background:#f5f3ff;color:#5b21b6">Sistema</span></td><td class="td"></td></tr>
+</tbody></table></div>
+</div>
+</sc-if>
+
+<sc-if value="{{v.beneficios}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:flex-start;gap:10px"><div><h2 class="h2">Benefícios</h2><p class="sub">O que o escritório atende. Aparece nas etiquetas dos cards e no cadastro.</p></div><button class="btn" style="margin-left:auto;background:#0047ab;color:#fff;border:0">+ Novo benefício</button></div>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">
+<li class="row"><span class="grip" aria-hidden="true">⋮⋮</span><span style="width:14px;height:14px;border-radius:4px;background:#db2777"></span><input aria-label="Nome" value="Salário-maternidade" class="fld" style="flex:1;border-color:transparent;background:transparent;font-weight:500"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked style="accent-color:#0047ab">Ativo</label></li>
+<li class="row"><span class="grip" aria-hidden="true">⋮⋮</span><span style="width:14px;height:14px;border-radius:4px;background:#0047ab"></span><input aria-label="Nome" value="BPC/LOAS" class="fld" style="flex:1;border-color:transparent;background:transparent;font-weight:500"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked style="accent-color:#0047ab">Ativo</label></li>
+<li class="row"><span class="grip" aria-hidden="true">⋮⋮</span><span style="width:14px;height:14px;border-radius:4px;background:#c2851e"></span><input aria-label="Nome" value="Aposentadoria" class="fld" style="flex:1;border-color:transparent;background:transparent;font-weight:500"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked style="accent-color:#0047ab">Ativo</label></li>
+<li class="row"><span class="grip" aria-hidden="true">⋮⋮</span><span style="width:14px;height:14px;border-radius:4px;background:#15803d"></span><input aria-label="Nome" value="[BENEFÍCIO 4]" class="fld" style="flex:1;border-color:transparent;background:transparent;font-weight:500"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked style="accent-color:#0047ab">Ativo</label></li>
+<li class="row"><span class="grip" aria-hidden="true">⋮⋮</span><span style="width:14px;height:14px;border-radius:4px;background:#7c5cc4"></span><input aria-label="Nome" value="[BENEFÍCIO 5]" class="fld" style="flex:1;border-color:transparent;background:transparent;font-weight:500"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" style="accent-color:#0047ab">Ativo</label></li>
+</ol>
+</div>
+</sc-if>
+
+<sc-if value="{{v.campos}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:flex-start;gap:10px"><div><h2 class="h2">Campos do escritório</h2><p class="sub">Campos extras do cliente e do atendimento. Desativar esconde o campo sem apagar o que já foi preenchido.</p></div><button class="btn" style="margin-left:auto;background:#0047ab;color:#fff;border:0">+ Novo campo</button></div>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:560px"><thead><tr><th class="th">Nome do campo</th><th class="th">Tipo</th><th class="th">Onde</th><th class="th">Obrigatório</th><th class="th">Ativo</th></tr></thead><tbody>
+<tr><td class="td" style="font-weight:500">[CAMPO PERSONALIZADO 1]</td><td class="td">Texto</td><td class="td">Cliente</td><td class="td">Não</td><td class="td"><input type="checkbox" checked aria-label="Ativo" style="accent-color:#0047ab"></td></tr>
+<tr><td class="td" style="font-weight:500">[CAMPO PERSONALIZADO 2]</td><td class="td">Data</td><td class="td">Cliente</td><td class="td">Não</td><td class="td"><input type="checkbox" checked aria-label="Ativo" style="accent-color:#0047ab"></td></tr>
+<tr><td class="td" style="font-weight:500">[CAMPO DO ATENDIMENTO 1]</td><td class="td">Seleção</td><td class="td">Atendimento</td><td class="td">Sim</td><td class="td"><input type="checkbox" checked aria-label="Ativo" style="accent-color:#0047ab"></td></tr>
+<tr><td class="td" colspan="5" style="color:#475569">+ 8 campos</td></tr>
+</tbody></table></div>
+<p class="sub">Tipos: texto, número, data, sim/não e seleção.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{v.nomes}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div><h2 class="h2">Nomes no sistema</h2><p class="sub">Troque como cada coisa se chama para o escritório. Enter salva, Esc cancela.</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">
+<label class="row" style="justify-content:space-between"><span style="font-size:13px;color:#475569;width:90px">Contato</span><input class="fld" value="Cliente" style="flex:1"><button class="btn" style="height:30px;padding:0 8px;border:0;background:transparent;color:#0047ab;font-size:12px">Restaurar</button></label>
+<label class="row" style="justify-content:space-between"><span style="font-size:13px;color:#475569;width:90px">Negócio</span><input class="fld" value="Atendimento" style="flex:1"><button class="btn" style="height:30px;padding:0 8px;border:0;background:transparent;color:#0047ab;font-size:12px">Restaurar</button></label>
+<label class="row" style="justify-content:space-between"><span style="font-size:13px;color:#475569;width:90px">Serviço</span><input class="fld" value="Benefício" style="flex:1"><button class="btn" style="height:30px;padding:0 8px;border:0;background:transparent;color:#0047ab;font-size:12px">Restaurar</button></label>
+<label class="row" style="justify-content:space-between"><span style="font-size:13px;color:#475569;width:90px">Atividade</span><input class="fld" value="Tarefa" style="flex:1"><button class="btn" style="height:30px;padding:0 8px;border:0;background:transparent;color:#0047ab;font-size:12px">Restaurar</button></label>
+<label class="row" style="justify-content:space-between"><span style="font-size:13px;color:#475569;width:90px">Pipeline</span><input class="fld" value="Funil" style="flex:1"><button class="btn" style="height:30px;padding:0 8px;border:0;background:transparent;color:#0047ab;font-size:12px">Restaurar</button></label>
+<label class="row" style="justify-content:space-between"><span style="font-size:13px;color:#475569;width:90px">Etapa</span><input class="fld" placeholder="Etapa" style="flex:1"><button class="btn" style="height:30px;padding:0 8px;border:0;background:transparent;color:#94a3b8;font-size:12px">Padrão</button></label>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{v.conta}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:14px;max-width:560px">
+<div><h2 class="h2">Conta</h2><p class="sub">Dados do escritório.</p></div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Nome<input class="fld" value="ColaresJur"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Endereço curto (slug)<input class="fld" value="colaresjur"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Fuso horário<select class="fld"><option>America/Manaus</option><option>America/Sao_Paulo</option></select></label>
+<div style="display:flex;gap:8px"><button class="btn" style="background:#0047ab;color:#fff;border:0">Salvar</button><button class="btn btn-out" style="margin-left:auto">Exportar todos os dados</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{v.seguranca}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:14px;max-width:560px">
+<div><h2 class="h2">Segurança</h2><p class="sub">Sua senha e onde sua conta está aberta.</p></div>
+<button class="btn btn-out" style="align-self:flex-start">Alterar senha</button>
+<div class="row"><span style="flex:1;font-size:14px">Este navegador · Manaus</span><span class="badge" style="background:#ecfdf5;color:#065f46">atual</span></div>
+<div class="row"><span style="flex:1;font-size:14px">Celular · ontem</span><button class="btn btn-out" style="height:30px;font-size:13px">Encerrar</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{v.chaves}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:flex-start;gap:10px"><div><h2 class="h2">Integrações e chaves</h2><p class="sub">Chaves usadas pelo bot (n8n) para falar com o CRM. A chave aparece uma vez só.</p></div><button class="btn" style="margin-left:auto;background:#0047ab;color:#fff;border:0">+ Nova chave</button></div>
+<div class="row"><span style="display:flex;flex-direction:column;gap:2px;flex:1"><strong style="font-size:14px;font-weight:600">Bot de triagem (n8n)</strong><span style="font-size:12px;color:#475569">crm_••••••••3f2a · escopo atendimento · usada hoje 08:20</span></span><button class="btn btn-out" style="height:30px;font-size:13px;color:#b91c1c">Revogar</button></div>
+<div class="row"><span style="display:flex;flex-direction:column;gap:2px;flex:1"><strong style="font-size:14px;font-weight:600">WhatsApp do bot</strong><span style="font-size:12px;color:#475569">Número [NÚMERO DO BOT] · conectado</span></span><span class="badge" style="background:#ecfdf5;color:#065f46">online</span></div>
+</div>
+</sc-if>
+
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const sec = st.sec || 'funis';
+const lista = [
+['funis', 'Funis e etapas'], ['membros', 'Membros'], ['beneficios', 'Benefícios'], ['campos', 'Campos do escritório'],
+['nomes', 'Nomes no sistema'], ['chaves', 'Integrações e chaves'], ['conta', 'Conta'], ['seguranca', 'Segurança']
+];
+const secoes = lista.map(([id, nome]) => ({
+nome,
+aria: id === sec ? 'page' : 'false',
+estilo: 'text-align:left;height:36px;padding:0 10px;border:0;border-radius:8px;font:500 14px Inter,sans-serif;cursor:pointer;' + (id === sec ? 'background:#e6eefa;color:#0a3d8f' : 'background:transparent;color:#334155'),
+pick: () => this.setState({ sec: id })
+}));
+const v = {};
+lista.forEach(([id]) => { v[id] = id === sec; });
+const funil = st.funil || 'Comercial';
+const dados = {
+'Comercial': [
+['Triagem pelo bot', 'aberta', 3, '#64748b'], ['Qualificado', 'aberta', 2, '#0047ab'], ['Reunião agendada', 'aberta', 2, '#c2851e'],
+['Contrato enviado', 'aberta', 1, '#7c5cc4'], ['Contrato assinado', 'ganha', 1, '#15803d'], ['Desqualificado', 'perdida', 7, '#94a3b8'], ['Não fechou', 'perdida', 0, '#94a3b8']
+],
+'Operação': [
+['[ETAPA DA OPERAÇÃO 1]', 'aberta', 0, '#0047ab'], ['[ETAPA DA OPERAÇÃO 2]', 'aberta', 0, '#c2851e'], ['[ETAPA DA OPERAÇÃO 3]', 'aberta', 0, '#7c5cc4'],
+['[ETAPA GANHA]', 'ganha', 0, '#15803d'], ['[ETAPA PERDIDA]', 'perdida', 0, '#94a3b8']
+]
+};
+const etapas = dados[funil].map(([nome, tipo, qtd, cor]) => ({
+nome, qtd,
+aberta: tipo === 'aberta', ganha: tipo === 'ganha', perdida: tipo === 'perdida',
+ponto: 'width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:' + cor,
+bloq: qtd > 0,
+dica: qtd > 0 ? 'Tem atendimentos nesta etapa' : 'Excluir etapa',
+lixo: 'width:32px;height:32px;border:0;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;' + (qtd > 0 ? 'color:#cbd5e1;cursor:not-allowed' : 'color:#b91c1c;cursor:pointer')
+}));
+const funis = ['Comercial', 'Operação'].map((nome) => ({
+nome: nome === 'Comercial' ? 'Comercial · padrão' : nome,
+estilo: 'height:32px;padding:0 12px;border-radius:8px;font:500 13px Inter,sans-serif;cursor:pointer;' + (nome === funil ? 'background:#0047ab;color:#fff;border:1px solid #0047ab' : 'background:#fff;color:#334155;border:1px solid rgba(15,23,42,0.12)'),
+pick: () => this.setState({ funil: nome })
+}));
+return { secoes, v, etapas, funis, contagem: etapas.length + ' de 9 etapas' };
+}
+}
+</script>
+</body>
+</html>

@@ -55,7 +55,14 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Infra local no ar no PC do escritório (primeira instalação real, `setup.ps1` até "Pronto") | feito | #19 |
 | 08/12 | Nameservers de `colaresjur.com.br` trocados para a Cloudflare no Registro.br | feito | #20 |
 | 08/12 | Túnel `crm-pc-escritorio` Healthy e `https://crm.colaresjur.com.br` abrindo pela internet (zona Active, HTTPS) | feito | #21 |
-| — | M7 CRM no ar no domínio (F0) — domínio no ar pelo túnel; falta tela de login, backup agendado, SMTP e monitor | em andamento | #17 a #21 |
+| 08/12 | Telas do MVP, passo 1: login em `/entrar`, middleware de sessão, barra lateral e tema cobalto (E10) | feito | #22 |
+| 08/12 | Telas do MVP, passo 2: Início (E10) | feito | #22 |
+| 08/12 | Telas do MVP, passo 3: Clientes (lista, novo, ficha) (E10) | feito | #22 |
+| 08/12 | Telas do MVP, passo 4: Atendimentos (kanban por funil e ficha) (E10) | feito | #22 |
+| 08/12 | Telas do MVP, passo 5: Tarefas (E10) | feito | #22 |
+| 08/12 | Telas do MVP, passo 6: Conversas com Assumir e triagem na ficha (E10) | feito | #22 |
+| 08/12 | Telas do MVP, passo 7: Configurações (funis e etapas, membros, benefícios, conta) (E10) | feito | #22 |
+| — | M7 CRM no ar no domínio (F0) — domínio no ar pelo túnel (#21) e login pronto no código (#22); falta atualizar o PC com as telas, backup agendado, SMTP e monitor | em andamento | #17 a #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -94,7 +101,7 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 
 | Marco | Fase | Status |
 | --- | --- | --- |
-| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento — domínio no ar pelo túnel (08/12); falta login |
+| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento — domínio no ar pelo túnel (#21) e login no código (#22); vale quando o PC for atualizado |
 | M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
@@ -198,7 +205,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
-- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18), **no ar no PC do escritório desde 08/12** (#19) e **publicado em `https://crm.colaresjur.com.br` pelo túnel desde 08/12, 17:20** (#21); falta tela de login, backup agendado, SMTP e monitor.
+- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18), **no ar no PC do escritório desde 08/12** (#19) e **publicado em `https://crm.colaresjur.com.br` pelo túnel desde 08/12, 17:20** (#21); tela de login feita no código (#22, E10); falta atualizar o PC com as telas, backup agendado, SMTP e monitor.
 - **PRs:** #17, #18, #19, #20, #21.
 - **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; nameservers `cheryl`/`jaziel` trocados no Registro.br em 08/12, aguardando a zona ficar Active). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
@@ -231,10 +238,17 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
-- **Status:** em andamento — UI base feita (#14); telas e automações pendentes.
-- **PRs:** #14.
+- **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22; automações pendentes.
+- **PRs:** #14, #22.
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
+  - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
+  - #22 passo 2 (Início): saudação com data no fuso da conta, 3 números (clientes, atendimentos abertos, tarefas de hoje pendentes), tarefas de hoje com marcar/desmarcar e aviso de atrasadas, últimos 5 clientes com benefícios e origem.
+  - #22 passo 3 (Clientes): lista com busca, filtros (origem, benefício, responsável) e paginação; painel Novo cliente (vários telefones com principal, origem, responsável, observações, "Abrir atendimento agora" com benefícios, funil, etapa e valor); ficha com dados, tarefas, atendimentos, histórico (notas e tarefas) com nota rápida, Registrar conversa, Editar (com telefones) e Novo atendimento. Rota nova `GET /api/v1/membros`.
+  - #22 passo 4 (Atendimentos): kanban por funil com seletor (padrão, definir padrão), arrastar entre etapas (e menu "Mover para" no cartão), colunas perdidas recolhidas, busca e filtros, visão em lista, Novo atendimento (com busca de cliente); ficha com etapas clicáveis, Marcar ganho, Marcar perdido com motivo, detalhes que salvam sozinhos, cliente, tarefas e histórico.
+  - #22 passo 5 (Tarefas): abas Hoje, Atrasadas, Próximas e Concluídas com contagem, filtro por tipo, Nova tarefa (tipo, o que fazer, vencimento, cliente com busca, atendimento do cliente), marcar/desmarcar na hora; contador de tarefas de hoje na barra lateral.
+  - #22 passo 6 (Conversas): caixa de conversas (lista com abas Todas/Bot/Humano/Encerradas, mensagens por dia, triagem com campos, benefício e aviso LGPD), Assumir conversa, contador de conversas aguardando humano na barra lateral e seção "Triagem do bot" na ficha do cliente. Rotas novas `GET /api/v1/atendimento/conversas`, `/:id`, `/:id/mensagens` e `POST /:id/assumir`, sob RLS; view `conversa_resumo` (security_invoker).
+  - #22 passo 7 (Configurações): seções Funis e etapas (criar, renomear, padrão, arquivar; etapas com nome, tipo, ordem por arrastar ou setas, nova e excluir com trava), Membros (só leitura), Benefícios (novo, nome, cor, ativo, ordem) e Conta (nome e fuso, só o dono). Campos do escritório, Nomes no sistema, Integrações e chaves e Segurança aparecem como "em breve". Rotas novas `GET`/`PATCH /api/v1/conta`; auditoria da conta por trigger.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -502,6 +516,81 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - Controle do computador pelo Claude: terminais (PowerShell) só aceitam cliques, não digitação. Comandos continuam com o dono; o Claude edita arquivos pela pasta conectada e confere no Docker Desktop e na Cloudflare.
 - **Pendências para fechar o M7:** tela de login no domínio; rodar `backup.ps1 -Registrar` e testar um backup; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender. Outras: trocar o token do túnel (Cloudflare > túnel > Rotate token, novo token no `.env`, `setup.ps1 -SemBuild`); atualizar a imagem do cloudflared; investigar o `unhealthy` do n8n; parar o projeto `crmcore` antigo; decidir se `SUBIR-CRM.cmd` entra no repositório.
 
+### 08/12 — PR #22, passo 1: login e estrutura das telas (E10, M7)
+
+- **O que mudou:** tema do app trocado do sálvia para o cobalto dos protótipos (`#0047ab`, acento `#e6eefa`, manchas de fundo atrás do vidro) em `apps/web/app/globals.css`. Telas do jurídico em `apps/web/app/(juridico)`: `entrar/` (React Hook Form + Zod) e `(app)/` (layout com a barra lateral do protótipo: Início, Conversas, Atendimentos, Clientes, Tarefas; Agenda e os itens "Em breve" desativados com a fase; Configurações; usuário e botão Sair no rodapé; no celular, menu lateral). Rotas públicas `POST /api/v1/auth/login` e `POST /api/v1/auth/logout` (`lib/api/recursos/sessao.ts`). `apps/web/middleware.ts`: sem sessão, página vai para `/entrar?para=<caminho>`; com sessão, `/entrar` e `/` vão para `/inicio`; renova o token vencido também nas chamadas da API com cookie. `@tanstack/react-query` adicionado; cliente `_lib/api.ts` (401 leva para `/entrar`). Teste `tests/sessao.test.ts` (6 casos) e `email` no usuário de teste de `tests/apoio.ts`.
+- **Decisões:**
+  - Login pelo servidor (rota da API), não pelo navegador: o navegador nunca recebe a chave anon nem o token; a sessão fica em cookie httpOnly, `SameSite=Lax`, `Secure` quando `x-forwarded-proto` é `https` (Cloudflare Tunnel). Assim o compose do PC não precisa expor a URL do Supabase para o navegador (pendência do #17 resolvida).
+  - Redirecionamentos do middleware usam `x-forwarded-host`/`host` (atrás do túnel o `req.url` do standalone não é o domínio).
+  - Logout revoga a sessão no Auth e apaga os cookies mesmo se o Auth falhar.
+  - Agenda aparece desativada (F2, Google Agenda), como os outros itens "Em breve".
+- **Validação:** `pnpm lint`, `format:check`, `typecheck`, `db:test` (631), `test:api` (169) e `pnpm --filter web build`; fluxo no navegador (Playwright) contra o Supabase local: `/clientes` sem sessão → `/entrar?para=/clientes`, login → volta para `/clientes` com cookie httpOnly, `/entrar` logado → `/inicio`, Sair → `/entrar` e `/inicio` volta a pedir login.
+- **Pendências:** publicar pelo túnel para o M7 valer no domínio; recuperação de senha por e-mail (depende do SMTP).
+
+### 08/12 — PR #22, passo 2: Início (E10)
+
+- **O que mudou:** `/inicio` (`app/(juridico)/(app)/inicio`) como no protótipo: cabeçalho com saudação ("Bom dia/Boa tarde/Boa noite", fuso da conta) e Novo cliente; números de clientes, atendimentos abertos e tarefas de hoje pendentes (pelo `meta.total` das listas); "Tarefas de hoje" com caixa de marcar (concluir/reabrir), tipo, cliente e benefício, link para as atrasadas e "+ Nova tarefa"; "Últimos clientes" com iniciais, selo do benefício na cor cadastrada, origem e dia. Peças comuns em `_componentes/ui.tsx` (cabeçalho e painel de vidro, linha quase opaca, selos, avatar) e `_componentes/linha-tarefa.tsx`. API: `GET/POST/PATCH /atividades` passam a embutir `contato { id, nome }`, `negocio { id, servico }` e `autor { id, nome }` (aditivo; teste em `atividades-notas.test.ts`).
+- **Decisões:** "Tarefas de hoje" conta só as pendentes de hoje; atrasadas aparecem como link à parte (como no protótipo, o número é do dia).
+- **Validação:** lint, formatação, tipos, `test:api`, build; print da tela com dados fictícios no Supabase local.
+- **Pendências:** —
+
+### 08/12 — PR #22, passo 3: Clientes (E10)
+
+- **O que mudou:** `/clientes` (lista em tabela como no protótipo: nome, telefone principal, benefícios, origem, responsável, última tarefa; busca por nome, telefone ou e-mail; filtros de origem, benefício e responsável; paginação de 25) e painel lateral "Novo cliente" (`?novo=1`, também aberto pelo Início): nome, telefones com principal e remoção, e-mail, origem, responsável, observações e "Abrir atendimento agora" (benefícios, funil, etapa e valor estimado). `/clientes/[id]`: cabeçalho com benefícios, "+ benefício", origem, responsável, Chamar no WhatsApp (`wa.me`), Registrar conversa (registro rápido), Editar (painel com dados e telefones: adicionar, remover, tornar principal); Dados; Tarefas pendentes com "+ Nova"; Atendimentos com etapa, status e valor; Histórico (Tudo/Tarefas/Notas) com campo de nota. Peças comuns: `campos.tsx`, `busca-cliente.tsx`, `nova-tarefa.tsx`, `novo-atendimento.tsx`, `escolha-funil.tsx`, `escolha-beneficios.tsx`, `historico.tsx`. API: `GET /api/v1/membros` (usuários da conta sob RLS, dono → admin → membro, usuário de sistema por último com `sistema: true`); `notas` embutem `autor { id, nome }`. Testes: `tests/membros.test.ts` (4).
+- **Decisões:**
+  - Benefício de interesse é benefício de atendimento (o core não guarda benefício no contato): no Novo cliente, os benefícios marcados abrem um atendimento cada; sem benefício marcado, abre um atendimento sem benefício; com "Abrir atendimento agora" desmarcado, nenhum.
+  - Origem "Indicação" e "Outro" do protótipo viram `origem = manual` com `origemDetalhe`; a tela mostra o detalhe quando houver.
+  - Registro rápido sem rota própria: grava tarefa de WhatsApp concluída com o resultado e, se houver próxima ação, tarefa nova para a data de retorno (9h).
+  - Mensagens de erro da API aparecem com os rótulos do jurídico (contato → cliente etc.) na tela.
+  - Usuário de sistema (o Bot) reconhecido pelo e-mail `bot@sistema.<slug>.local` do seed; fica fora da escolha de responsável.
+  - Coluna "Última atividade" do protótipo mostra a data da última tarefa criada (`ultimaAtividade` da API).
+- **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador: cadastro com telefone repetido (aviso no formulário), dois telefones com o segundo principal, benefício abrindo atendimento, registro rápido criando a tarefa de retorno, edição de e-mail e origem, nota, busca por trecho do telefone.
+- **Pendências:** "Alterações" no histórico (auditoria ainda sem rota de leitura para a tela); campos do escritório (fora de escopo); triagem do bot na ficha entra no passo 6; "Importar" fica para depois.
+
+### 08/12 — PR #22, passo 4: Atendimentos (E10)
+
+- **O que mudou:** `/atendimentos` (`?funil=<id>`): cabeçalho com seletor de funil (lista com padrão e número de etapas, "Definir como padrão", atalho para Configurações), Kanban/Lista, busca por cliente, filtros de benefício e responsável, contagem "N de 9 etapas" e Novo atendimento. Kanban: uma coluna por etapa (bolinha cobalto para aberta, verde para ganha com selo "ganha"), cartões com cliente, benefício, valor e data; arrastar e soltar entre colunas (HTML5, atualização otimista e volta se a API recusar) e menu "Mover para" no cartão (teclado e celular); etapas perdidas ficam recolhidas à direita ("Desqualificado · 7") e aceitam soltar; "+ Adicionar" na coluna abre o atendimento já na etapa. `/atendimentos/[id]`: volta para o funil, cliente, benefício e status (em aberto / ganho / perdido com motivo), Marcar ganho, Marcar perdido (motivo da lista do protótipo + detalhe opcional, vai para `motivo_perda`), etapas do funil como botões (clique move), Detalhes (valor, data prevista, responsável, benefício, observações; salvam ao sair do campo), Cliente com WhatsApp, Tarefas do atendimento e Histórico (nota grava no atendimento e no cliente). `NovoAtendimento` ganhou busca de cliente e etapa inicial.
+- **Decisões:**
+  - Arrastar sem biblioteca nova (HTML5 drag and drop); o menu "Mover para" cobre teclado e toque.
+  - Motivo da perda gravado como "Motivo: detalhe" em `motivo_perda` (lista fixa do protótipo; sem tabela de motivos no MVP).
+  - O kanban carrega até 200 atendimentos por funil (limite da API); paginação por coluna fica para quando houver volume.
+  - Criar, renomear e arquivar funil ficam em Configurações (passo 7); o seletor leva para lá.
+- **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador: arrastar cartão de "Novo" para "Proposta" e conferir depois de recarregar, valor "2.500,50" salvo ao sair do campo, perda com motivo e detalhe, nota, ganho.
+- **Pendências:** "lápis" para renomear rótulos e etapas direto no kanban (rótulos personalizados fora do MVP; etapas no passo 7); filtro de valor; movimentações no histórico (eventos `negocio.*` ainda sem rota de leitura).
+
+### 08/12 — PR #22, passo 5: Tarefas (E10)
+
+- **O que mudou:** `/tarefas` (`?aba=atrasadas|proximas|concluidas`, `?nova=1`): abas com contagem (Atrasadas em vermelho), filtro por tipo, painel "Nova tarefa" do protótipo (tipo, o que fazer, vencimento, cliente com busca, atendimento do cliente escolhido) e lista com tipo, título, cliente e atendimento, quem criou, benefício e vencimento ("hoje 14:00", "venceu 04/12"). Marcar/desmarcar é otimista em todas as listas (Início, fichas, Tarefas) e volta se a API recusar. Barra lateral mostra o número de tarefas pendentes de hoje. No Início, "tarefas atrasadas" passa a contar só as vencidas antes de hoje.
+- **Decisões:**
+  - As abas são repartidas pelo dia do vencimento no fuso da conta: Hoje = vence hoje (mesmo que a hora já tenha passado); Atrasadas = venceu antes de hoje; Próximas = depois de hoje e as sem data (no fim). As pendentes vêm numa consulta só (até 200) e as concluídas à parte (50 mais recentes).
+  - Filtro e escolha de "Responsável" da tarefa ficam de fora: a tabela `atividade` não tem responsável (só `criado_por`). A tela mostra quem criou. Incluir responsável exige migration nova (pendência).
+- **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador (fuso de São Paulo): nova ligação com cliente e atendimento escolhidos entra em Hoje; concluir move para Concluídas com "concluída hoje HH:MM".
+- **Pendências:** responsável da tarefa (migration); editar tarefa pela tela (a API já tem `PATCH /atividades/:id`).
+
+### 08/12 — PR #22, passo 6: Conversas (E10)
+
+- **O que mudou:** `/conversas` (`?status=bot|humano|encerrada`, `?id=<conversa>`) no layout do protótipo: lista à esquerda (nome, hora, última mensagem e situação: "Bot · BPC · B2", "Precisa de humano · M4", "Com Jonas"), mensagens no meio separadas por dia (cliente à direita, bot e equipe à esquerda; mídia aparece como "[Áudio]" com a transcrição), triagem à direita (roteiro, passo, versão das regras, desfecho e motivo, campos extraídos, benefício, atendimento, aviso LGPD, link para a ficha). Botão "Assumir conversa": o bot para de responder e a pessoa vê "Abrir no WhatsApp". Lista e mensagens se atualizam a cada 10 s. No celular, lista e conversa em telas separadas. Barra lateral mostra quantas conversas o bot passou para a equipe sem ninguém assumir. Ficha do cliente ganha a seção "Triagem do bot" (some sem conversa ou sem o módulo).
+- **API (módulo Atendimento, rotas próprias, regra 3):** `GET /atendimento/conversas` (`status`, `assumida`, `contatoId`, `busca`, paginação, ordem pela última mensagem), `GET /atendimento/conversas/:id` (com a triagem mais recente e o consentimento), `GET /atendimento/conversas/:id/mensagens` (da mais nova para a mais antiga), `POST /atendimento/conversas/:id/assumir`. Todas com o cliente do usuário logado, sob RLS; módulo inativo na conta = 403.
+- **Banco:** migration nova `20261208120000_conversa_resumo.sql` com a view `conversa_resumo` (uma linha por conversa: nome do cliente, quem assumiu, última mensagem e triagem mais recente), `security_invoker` para valer a RLS de cada tabela; sem acesso para `anon`. Teste de cobertura novo: toda view em `public` precisa ser `security_invoker`.
+- **Decisões:**
+  - Assumir: `status = humano`, `assumida_por` = quem clicou, `assumida_em` = agora. Já assumida pela mesma pessoa: 200 sem mudar nada. Assumida por outra pessoa ou encerrada: 409. Conversa que o bot encaminhou (humano sem ninguém) pode ser assumida. A troca é condicional no UPDATE (duas pessoas ao mesmo tempo não assumem as duas). Auditoria pelo trigger que já existia em `conversa`.
+  - Responder pelo CRM fica fora do MVP (precisa da rota de envio pela Evolution, E8): depois de assumir, a resposta vai pelo WhatsApp do escritório. O número aparece mascarado na conversa ("(96) 9••••-4567").
+  - Rótulos dos campos da triagem vêm das chaves (`maeMoraJunto` → "Mãe mora junto"), com acento nas palavras comuns; roteiros com nome do seed da conta mestre.
+- **Validação:** lint, formatação, tipos, `db:test` (635, com isolamento da view entre contas e `anon` sem acesso), `test:api` (186; testes novos em `tests/conversas.test.ts`: isolamento entre contas, filtros, 404 de outra conta, assumir, 409, módulo inativo), build; no navegador: lista, triagem, Assumir e seção da ficha.
+- **Pendências:** responder pelo CRM (rota de envio, E8); devolver a conversa ao bot e encerrar pela tela; tempo real (hoje é atualização a cada 10 s).
+
+### 08/12 — PR #22, passo 7: Configurações (E10)
+
+- **O que mudou:** `/configuracoes` (`?secao=funis|membros|beneficios|conta`) no layout do protótipo, com o menu de seções à esquerda. **Funis e etapas:** escolher o funil, criar funil, renomear, definir como padrão, arquivar (o padrão não arquiva); etapas com nome editável no lugar (Enter salva, Esc desfaz), tipo (aberta/ganha/perdida), quantos atendimentos há em cada uma, reordenar arrastando ou pelas setas (teclado), "+ Nova etapa" até 9 e excluir só etapa vazia. **Membros:** tabela só de leitura (nome, e-mail, papel; Bot como "Sistema"). **Benefícios:** novo (nome e cor), renomear, trocar a cor, ativar/desativar e reordenar. **Conta:** nome e fuso horário (fusos do Brasil), slug só leitura; só o dono salva. As seções fora do escopo do MVP (Campos do escritório, Nomes no sistema, Integrações e chaves, Segurança) ficam no menu como "em breve".
+- **API:** `GET /conta` (qualquer papel) e `PATCH /conta` `{ nome?, fusoHorario? }` (só dono: 403 para os outros; fuso validado pelo `Intl`; corpo estrito). Funis, etapas e benefícios usam as rotas que já existiam (T6).
+- **Banco:** migration nova `20261208130000_auditoria_conta.sql`: trigger `trg_conta_auditoria` com a função `auditar_conta()` (uma linha por campo alterado, autor = quem alterou). A `auditar()` genérica não serve para `conta` (procura `conta_id`, e aqui a chave é o próprio `id`). Testes novos em `api-base.spec.ts` (auditoria do dono; admin não altera a conta).
+- **Decisões:**
+  - Tela só com as rotas que já existem: convidar, trocar papel e remover membro ficam para depois (Membros só leitura, como no plano aprovado). Slug não muda pela tela.
+  - Mudar o tipo da etapa recarrega o kanban (o trigger muda o status dos atendimentos daquela etapa). Arquivar funil e excluir etapa pedem confirmação.
+  - Qualquer papel mexe em funis, etapas e benefícios (é o que as policies permitem hoje); só a Conta é exclusiva do dono.
+- **Validação:** lint, formatação, tipos, `db:test` (637), `test:api` (192; testes novos em `tests/conta.test.ts`: leitura por qualquer papel, dono altera com auditoria, membro 403, fuso inválido/corpo vazio/campo extra 400, outra conta intocada), build; no navegador: renomear e reordenar etapa, criar e excluir etapa, criar e desativar benefício, membros, trocar fuso (auditado). Imagem de `apps/web/Dockerfile` construída e testada (página `/entrar`, redirecionamento sem sessão e login respondendo); no sandbox o build precisou do contorno de proxy/CA, sem mudar o Dockerfile.
+- **Pendências:** convites e papéis de membros; campos do escritório, nomes no sistema (lápis), chaves de API e segurança (fora do escopo do MVP); ver e restaurar funis arquivados; nomes de benefício repetidos não são barrados (a tabela não tem índice único).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -543,9 +632,14 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 04 a 07/12 | Oracle abandonada: upgrade PAYG travado com reserva de US$ 100 no cartão; chamado 16914615 pede cancelar o upgrade e estornar | Dono | `docs/log-desenvolvimento.md` (E7) |
 | 06/12 | Domínio `colaresjur.com.br` no Registro.br (R$ 40/ano, CNPJ do escritório), DNS na Cloudflare Free | Dono | `infra/local/README.md` (passo 6) |
 | 06/12 | Rótulos da UI do jurídico: Contato → Cliente, Negócio → Atendimento, Serviço → Benefício, Atividade → Tarefa; barra lateral no estilo do LinkLei | Dono (protótipos no canvas) | pendente no código (E10) |
-| 06/12 | Tema cobalto `#0047ab` no protótipo; troca do tema sálvia no código pendente | Dono (protótipos no canvas) | pendente em `apps/web/app/globals.css` |
+| 06/12 | Tema cobalto `#0047ab` no protótipo; troca do tema sálvia no código pendente | Dono (protótipos no canvas) | `apps/web/app/globals.css` (#22) |
 | 07 e 08/12 | Hostinger KVM 2 descartada (sem pagamento anual adiantado; mensal R$ 108,99) e mantida como plano B; planos gratuitos de AWS, GCP e Azure descartados (duram pouco ou têm 1 GB de RAM) | Dono | `docs/log-desenvolvimento.md` (E7) |
 | 07/12 | Servidor do piloto = PC Windows 11 do dono (Docker Desktop/WSL2) + Cloudflare Tunnel em `crm.colaresjur.com.br`; Oracle cancelada (estorno pedido); Hostinger mensal como plano B; só piloto fechado | Dono | `infra/local/`, `CLAUDE.md`, `docs/alinhamento.md` |
 | 08/12 | Portas do servidor local no `.env` (`PORTA_*`, padrões 13000/15421/15423/15432/15678/18080) e conferidas pelo setup antes de subir | PO (bug no PC do dono) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1` |
 | 08/12 | Comandos para o dono sempre em PowerShell (inclusive para criar/editar arquivos), passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer | Dono | `CLAUDE.md` (Como trabalhar), `infra/local/README.md` |
 | 08/12 | Troca do token do túnel (exposto no chat) adiada | Dono | `docs/log-desenvolvimento.md` (PR #21) |
+| 08/12 | Login do app pelo servidor (`/api/v1/auth/login`), sessão em cookie httpOnly (`Secure` por HTTPS); navegador nunca recebe a chave anon; middleware protege as páginas | PO (plano do E10 aprovado pelo dono) | `apps/web/lib/api/recursos/sessao.ts`, `apps/web/middleware.ts` |
+| 08/12 | Benefício de interesse no Novo cliente abre um atendimento por benefício; origem Indicação/Outro em `origemDetalhe`; registro rápido grava tarefas (sem rota própria) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/clientes/` |
+| 08/12 | Abas de Tarefas pelo dia do vencimento no fuso da conta (Hoje inclui as de hoje já passadas; Atrasadas = antes de hoje; sem data em Próximas); tarefa sem responsável no MVP (a tabela não tem a coluna) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/tarefas/` |
+| 08/12 | Caixa de conversas pelas rotas do módulo (`/atendimento/conversas`), lista pela view `conversa_resumo` com `security_invoker`; Assumir = 409 se outra pessoa já assumiu ou se encerrada; responder pelo CRM fica para o E8 | PO (plano do E10) | `apps/web/lib/api/recursos/conversas.ts`, `supabase/migrations/20261208120000_conversa_resumo.sql` |
+| 08/12 | Configurações do MVP com as rotas existentes (membros só leitura); conta: só o dono altera nome e fuso, auditada por trigger próprio (`auditar_conta`) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/configuracoes/`, `apps/web/lib/api/recursos/conta.ts`, `supabase/migrations/20261208130000_auditoria_conta.sql` |

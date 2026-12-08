@@ -7,7 +7,9 @@ import { rota } from '../rota'
 import { idDaRota, lerCorpo, lerQuery, textoObrigatorio, z } from '../validacao'
 
 const RECURSO = 'Nota'
-const COLUNAS = 'id, conteudo, contato_id, negocio_id, criado_por, criado_em, atualizado_em'
+// Autor embutido para o histórico das fichas.
+const COLUNAS =
+  'id, conteudo, contato_id, negocio_id, criado_por, criado_em, atualizado_em, autor:criado_por(id, nome)'
 const conteudo = textoObrigatorio(10_000)
 
 const listaSchema = paginacao(

@@ -37,11 +37,28 @@ describe('cobertura de RLS', () => {
     expect(semPolicy.map((l) => l.tabela)).toEqual([])
   })
 
+  // View roda como o dono (postgres) por padrão e ignoraria a RLS: exigir security_invoker.
+  it('toda view em public é security_invoker', async () => {
+    const semInvoker = await sql<{ view: string }[]>`
+      select c.relname as view
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public'
+        and c.relkind = 'v'
+        and not coalesce('security_invoker=true' = any(c.reloptions), false)
+      order by 1
+    `
+    expect(semInvoker.map((l) => l.view)).toEqual([])
+  })
+
   it('toda tabela com atualizado_em tem trigger de updated_at', async () => {
     const semTrigger = await sql<{ tabela: string }[]>`
       select c.table_name as tabela
       from information_schema.columns c
+      join information_schema.tables tb
+        on tb.table_schema = c.table_schema and tb.table_name = c.table_name
       where c.table_schema = 'public'
+        and tb.table_type = 'BASE TABLE'
         and c.column_name = 'atualizado_em'
         and not exists (
           select 1 from information_schema.triggers t

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Negócios · kanban</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#f3f4f7}
+a{color:#0047ab;text-decoration:none}a:hover{color:#003a8c}
+.glass{background:rgba(255,255,255,0.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,0.85);box-shadow:0 1px 2px rgba(15,23,42,0.04),0 8px 24px rgba(15,23,42,0.06)}
+.nav{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:rgba(15,23,42,0.04);color:#0f172a}
+.NAV_NEGOCIOS{background:#e6eefa;color:#0a3d8f}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;font:500 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.btn-out{border:1px solid rgba(15,23,42,0.1);background:rgba(255,255,255,0.9);color:#0f172a;box-shadow:0 1px 2px rgba(15,23,42,0.05)}
+.btn-ghost{border:0;background:transparent;color:#334155}
+.badge{display:inline-flex;align-items:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;border:1px solid transparent;white-space:nowrap}
+.col{flex:0 0 272px;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.card{background:#fff;border:1px solid rgba(15,23,42,0.07);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(15,23,42,0.05)}
+.mi{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:14px;color:#0f172a}
+.mi:hover{background:#f1f5f9}
+.pen{color:#94a3b8;display:inline-flex}
+</style>
+</helmet>
+<div style="position:relative;min-height:900px;font-family:Inter,system-ui,sans-serif;color:#0f172a;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;width:560px;height:560px;left:200px;top:-200px;border-radius:50%;background:#c9d9f5;opacity:0.6;filter:blur(100px)"></div>
+<div aria-hidden="true" style="position:absolute;width:460px;height:460px;right:-120px;bottom:-140px;border-radius:50%;background:#e4e9f2;opacity:0.9;filter:blur(90px)"></div>
+<div style="position:relative;display:flex;flex-wrap:wrap;gap:16px;padding:16px;min-height:900px;box-sizing:border-box">
+<div style="flex:1 1 224px;max-width:244px;display:flex">
+<dc-import name="Sidebar" ativo="atendimentos" hint-size="100%,868px"></dc-import>
+</div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+
+<header class="glass" style="position:relative;z-index:5;border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<div style="display:flex;align-items:center;gap:6px"><h1 style="margin:0;font-size:20px;font-weight:600">Atendimentos</h1><span class="pen" title="Renomear rótulo"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></span></div>
+<div style="width:1px;height:24px;background:rgba(15,23,42,0.1)"></div>
+<div style="position:relative">
+<button class="btn btn-out" onClick="{{toggleMenu}}" aria-haspopup="menu" aria-expanded="{{menuOpen}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/></svg>Comercial<span class="badge" style="background:#f1f5f9;color:#334155;padding:0 6px;font-size:11px">padrão</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{true}}">
+<div role="menu" style="position:absolute;top:42px;left:0;width:260px;background:#fff;border:1px solid rgba(15,23,42,0.1);border-radius:10px;padding:4px;box-shadow:0 10px 30px rgba(15,23,42,0.12);display:flex;flex-direction:column">
+<div style="font-size:12px;font-weight:500;color:#475569;padding:6px 8px">Funis</div>
+<a class="mi" role="menuitem" href="#" style="background:#f1f5f9"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Comercial<span style="margin-left:auto;font-size:12px;color:#475569">padrão · 7 etapas</span></a>
+<a class="mi" role="menuitem" href="#"><span style="width:16px"></span>Operação<span style="margin-left:auto;font-size:12px;color:#475569">7 etapas</span></a>
+<div style="height:1px;background:rgba(15,23,42,0.08);margin:4px -4px"></div>
+<a class="mi" role="menuitem" href="#" style="color:{{accent}};font-weight:500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>Criar funil</a>
+<a class="mi" role="menuitem" href="#"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>Renomear este funil</a>
+<a class="mi" role="menuitem" href="#"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5 14 8l6 .6-4.5 4 1.3 5.9L11.5 15.5 6.3 18.5l1.3-5.9L3 8.6 9 8z"/></svg>Definir como padrão</a>
+<a class="mi" role="menuitem" href="#"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>Arquivar funil</a>
+<a class="mi" role="menuitem" href="#" style="color:#475569">Ver arquivados (0)</a>
+</div>
+</sc-if>
+</div>
+<div role="tablist" aria-label="Visualização" style="display:flex;height:36px;box-sizing:border-box;background:rgba(15,23,42,0.06);padding:3px;border-radius:10px">
+<button role="tab" aria-selected="true" class="btn" style="height:30px;border:0;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,0.1);padding:0 10px">Kanban</button>
+<button role="tab" aria-selected="false" class="btn btn-ghost" style="height:30px;padding:0 10px;color:#475569">Lista</button>
+</div>
+<label style="flex:1 1 200px;max-width:300px;display:flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;background:rgba(255,255,255,0.9);border:1px solid rgba(15,23,42,0.1);border-radius:8px;padding:0 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input aria-label="Buscar" placeholder="Buscar contato ou telefone" style="border:0;outline:0;background:transparent;font:14px Inter,sans-serif;flex:1;min-width:0"></label>
+<button class="btn" style="margin-left:auto;border:0;background:{{accent}};color:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.1)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>Novo atendimento</button>
+<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+<span style="font-size:12px;color:#475569;margin-right:2px">Filtros</span>
+<button class="btn btn-out" style="height:30px;font-size:13px;border-style:dashed">+ Etapa</button>
+<button class="btn btn-out" style="height:30px;font-size:13px;border-style:dashed">+ Responsável</button>
+<button class="btn btn-out" style="height:30px;font-size:13px;border-style:dashed">+ Benefício</button>
+<button class="btn btn-out" style="height:30px;font-size:13px;border-style:dashed">+ Valor</button>
+<span style="margin-left:auto;font-size:12px;color:#475569">7 de 9 etapas</span>
+</div>
+</header>
+
+<section aria-label="Etapas do funil" style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;align-items:flex-start">
+
+<div class="col glass">
+<div style="display:flex;align-items:center;gap:8px;padding:2px 4px"><span style="width:8px;height:8px;border-radius:50%;background:#64748b"></span><h2 style="margin:0;font-size:14px;font-weight:600">Triagem pelo bot</h2><span class="pen"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span><span class="badge" style="margin-left:auto;background:#f1f5f9;color:#334155">3</span></div>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo1</a><div><span class="badge" style="background:#e6eefa;color:#0a3d8f">BPC/LOAS</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#475569">[VALOR]</span><span style="color:#475569">03/12</span></div></article>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo2</a><div><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#475569">[VALOR]</span><span style="color:#475569">03/12</span></div></article>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo3</a><div><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#475569">[VALOR]</span><span style="color:#475569">02/12</span></div></article>
+<button class="btn btn-ghost" style="justify-content:center;color:#475569;font-size:13px">+ Adicionar</button>
+</div>
+
+<div class="col glass">
+<div style="display:flex;align-items:center;gap:8px;padding:2px 4px"><span style="width:8px;height:8px;border-radius:50%;background:#0047ab"></span><h2 style="margin:0;font-size:14px;font-weight:600">Qualificado</h2><span class="pen"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span><span class="badge" style="margin-left:auto;background:#f1f5f9;color:#334155">2</span></div>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo4</a><div><span class="badge" style="background:#e6eefa;color:#0a3d8f">BPC/LOAS</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">[VALOR]</span><span style="color:#475569">02/12</span></div></article>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo5</a><div><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">[VALOR]</span><span style="color:#475569">01/12</span></div></article>
+<button class="btn btn-ghost" style="justify-content:center;color:#475569;font-size:13px">+ Adicionar</button>
+</div>
+
+<div class="col glass">
+<div style="display:flex;align-items:center;gap:8px;padding:2px 4px"><span style="width:8px;height:8px;border-radius:50%;background:#c2851e"></span><h2 style="margin:0;font-size:14px;font-weight:600">Reunião agendada</h2><span class="pen"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span><span class="badge" style="margin-left:auto;background:#f1f5f9;color:#334155">2</span></div>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo6</a><div><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">[VALOR]</span><span style="color:#475569">04/12</span></div></article>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo7</a><div><span class="badge" style="background:#e6eefa;color:#0a3d8f">BPC/LOAS</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">[VALOR]</span><span style="color:#475569">05/12</span></div></article>
+<button class="btn btn-ghost" style="justify-content:center;color:#475569;font-size:13px">+ Adicionar</button>
+</div>
+
+<div class="col glass">
+<div style="display:flex;align-items:center;gap:8px;padding:2px 4px"><span style="width:8px;height:8px;border-radius:50%;background:#7c5cc4"></span><h2 style="margin:0;font-size:14px;font-weight:600">Contrato enviado</h2><span class="pen"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span><span class="badge" style="margin-left:auto;background:#f1f5f9;color:#334155">1</span></div>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo8</a><div><span class="badge" style="background:#e6eefa;color:#0a3d8f">BPC/LOAS</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">[VALOR]</span><span style="color:#475569">30/11</span></div></article>
+<button class="btn btn-ghost" style="justify-content:center;color:#475569;font-size:13px">+ Adicionar</button>
+</div>
+
+<div class="col glass">
+<div style="display:flex;align-items:center;gap:8px;padding:2px 4px"><span style="width:8px;height:8px;border-radius:50%;background:#15803d"></span><h2 style="margin:0;font-size:14px;font-weight:600">Contrato assinado</h2><span class="badge" style="background:#ecfdf5;color:#065f46;padding:0 6px;font-size:11px">ganha</span><span class="badge" style="margin-left:auto;background:#f1f5f9;color:#334155">1</span></div>
+<article class="card"><a href="FichaAtendimento.dc.html" style="font-size:14px;font-weight:600;color:#0f172a">Cliente Exemplo9</a><div><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:600">[VALOR]</span><span style="color:#475569">01/12</span></div></article>
+</div>
+
+<div style="flex:0 0 56px;display:flex;flex-direction:column;gap:8px">
+<button class="glass" aria-label="Desqualificado, 7 negócios, coluna recolhida" style="height:220px;border-radius:14px;writing-mode:vertical-rl;font:600 13px Inter,sans-serif;color:#334155;cursor:pointer">Desqualificado · 7</button>
+<button class="glass" aria-label="Não fechou, 1 negócio, coluna recolhida" style="height:160px;border-radius:14px;writing-mode:vertical-rl;font:600 13px Inter,sans-serif;color:#334155;cursor:pointer">Não fechou · 1</button>
+</div>
+
+<button style="flex:0 0 200px;height:120px;border:1.5px dashed rgba(15,23,42,0.18);border-radius:14px;background:rgba(255,255,255,0.4);font:500 14px Inter,sans-serif;color:#334155;cursor:pointer">+ Nova etapa<br><span style="font-size:12px;color:#475569;font-weight:400">restam 2 de 9</span></button>
+
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0047ab","options":["#0047ab","#1e3a8a","#0f172a","#334155"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const open = this.state && this.state.menuOpen !== undefined ? this.state.menuOpen : true;
+return { accent: this.props.accent ?? '#0047ab', menuOpen: open, toggleMenu: () => this.setState({ menuOpen: !open }) };
+}
+}
+</script>
+</body>
+</html>

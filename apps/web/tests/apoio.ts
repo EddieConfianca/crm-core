@@ -21,6 +21,7 @@ export interface Usuario {
   id: string
   token: string
   contaId: string
+  email: string
 }
 
 const criados: string[] = []
@@ -31,8 +32,9 @@ export async function cadastrar(nome: string): Promise<Usuario> {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const s = randomUUID().slice(0, 8)
+  const email = `${nome}-${s}@teste.local`
   const { data, error } = await client.auth.signUp({
-    email: `${nome}-${s}@teste.local`,
+    email,
     password: 'senha123456',
     options: { data: { nome, nome_empresa: `API ${nome} ${s}` } },
   })
@@ -42,7 +44,7 @@ export async function cadastrar(nome: string): Promise<Usuario> {
   const [u] = await sql<
     { conta_id: string }[]
   >`select conta_id from usuario where id = ${data.user.id}`
-  return { id: data.user.id, token: data.session.access_token, contaId: u!.conta_id }
+  return { id: data.user.id, token: data.session.access_token, contaId: u!.conta_id, email }
 }
 
 /** Cadastra e move o usuário para a conta de `dono` com o papel indicado. */

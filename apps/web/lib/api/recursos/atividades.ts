@@ -18,8 +18,12 @@ import {
 } from '../validacao'
 
 const RECURSO = 'Atividade'
+// Vínculos embutidos (nome do cliente, benefício do atendimento, autor) para as listas das telas.
 const COLUNAS = `id, tipo, titulo, descricao, contato_id, negocio_id, data_vencimento, concluida,
-  concluida_em, resultado, criado_por, criado_em, atualizado_em`
+  concluida_em, resultado, criado_por, criado_em, atualizado_em,
+  contato:contato_id(id, nome),
+  negocio:negocio_id(id, servico:servico_id(id, nome, cor)),
+  autor:criado_por(id, nome)`
 
 const tipo = z.enum(['tarefa', 'lembrete', 'ligacao', 'whatsapp', 'email', 'reuniao', 'outro'])
 const resultado = z.enum(['respondeu', 'agendou', 'pediu_preco', 'sem_interesse', 'outro'])

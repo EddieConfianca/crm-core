@@ -68,3 +68,36 @@ Decisões de T7 fora do texto da doc:
 - Chave sem `usuario_sistema_id`: 403 (o Bot não é criado na hora; vem do seed da conta, T8).
 - Criação e revogação de chaves (tela/rota de admin) ficam para depois; `gerarChaveApi()` já existe.
 - `POST /atendimento/conversas/:id/assumir` (usuário logado) não faz parte de T7.
+
+## Sessão do app web (E10)
+
+- `POST /auth/login` `{ email, senha }` → 200 `{ ok: true }` e cookie de sessão do Supabase
+  (httpOnly, `SameSite=Lax`, `Secure` quando `x-forwarded-proto` é `https`). Senha errada: 401.
+  Rota pública; o token nunca vai no corpo.
+- `POST /auth/logout` → 204, revoga a sessão no Auth e apaga os cookies.
+- `middleware.ts` renova o token vencido (páginas e chamadas da API com cookie) e manda as páginas
+  sem sessão para `/entrar?para=<caminho>`.
+
+## Caixa de conversas (E10): `/atendimento/conversas/*`
+
+Usuário logado, sob RLS (não é rota de integração). Exige o módulo `atendimento` ativo em
+`conta_modulo` (senão 403).
+
+- `GET /atendimento/conversas` — `?status=bot|humano|encerrada`, `?assumida=true|false`,
+  `?contatoId=`, `?busca=` (nome do cliente), paginação; ordem padrão `ultimaEm desc`. Lê a view
+  `conversa_resumo` (security_invoker): cada linha traz `contatoNome`, `assumidaPorNome`, a última
+  mensagem (`ultimaConteudo`, `ultimaTipo`, `ultimaAutor`, `ultimaEm`) e a triagem mais recente
+  (`triagemRoteiro`, `triagemEtapa`, `triagemDesfecho`).
+- `GET /atendimento/conversas/:id` — o mesmo resumo + `triagem` (com `campos` e `servico`) e
+  `consentimento` mais recentes.
+- `GET /atendimento/conversas/:id/mensagens` — paginada, da mais nova para a mais antiga.
+- `POST /atendimento/conversas/:id/assumir` — `status = humano`, `assumidaPor` = quem chamou.
+  Já assumida por quem chamou: 200 sem mudar. Por outra pessoa ou encerrada: 409 `CONFLITO`.
+  Conversa de outra conta: 404.
+
+## Conta (E10): `/conta`
+
+- `GET /conta` → `{ id, nome, slug, plano, fusoHorario, criadoEm }`, para qualquer papel.
+- `PATCH /conta` `{ nome?, fusoHorario? }` → só o dono (403 para admin e membro; a policy
+  `update_conta` também barra). Fuso validado pelo `Intl` (ex.: `America/Manaus`). Slug e plano não
+  mudam por aqui. Auditoria pelo trigger `trg_conta_auditoria`.

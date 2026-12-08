@@ -355,3 +355,29 @@ describe('referência a registro de outra conta', () => {
     })
   })
 })
+
+// Configurações (E10, passo 7): conta alterada pela tela também gera auditoria.
+describe('auditoria da conta', () => {
+  it('dono altera nome e fuso: uma linha por campo, com o autor', async () => {
+    const linhas = await comoUsuario(sql, f.donoA, async (tx) => {
+      await tx`update conta set nome = 'Conta A editada', fuso_horario = 'America/Manaus' where id = ${f.contaA}`
+      return tx<{ campo: string; usuario_id: string; valor_novo: string }[]>`
+        select campo, usuario_id, valor_novo from registro_auditoria
+        where entidade = 'conta' and entidade_id = ${f.contaA}
+        order by campo`
+    })
+    expect(linhas.map((l) => [l.campo, l.valor_novo])).toEqual([
+      ['fuso_horario', 'America/Manaus'],
+      ['nome', 'Conta A editada'],
+    ])
+    expect(linhas.every((l) => l.usuario_id === f.donoA)).toBe(true)
+  })
+
+  it('admin não altera a conta (RLS: só o dono)', async () => {
+    const atualizadas = await comoUsuario(sql, f.adminA, async (tx) => {
+      const upd = await tx`update conta set nome = 'Tentativa' where id = ${f.contaA}`
+      return upd.count
+    })
+    expect(atualizadas).toBe(0)
+  })
+})

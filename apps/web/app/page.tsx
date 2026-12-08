@@ -1,8 +1,6 @@
-export default function Inicio() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-8">
-      <h1 className="text-3xl font-semibold">CRM Core</h1>
-      <p className="text-muted-foreground">Em construção.</p>
-    </main>
-  )
+import { redirect } from 'next/navigation'
+
+// A raiz leva ao Início (o middleware manda para /entrar sem sessão).
+export default function Raiz() {
+  redirect('/inicio')
 }
