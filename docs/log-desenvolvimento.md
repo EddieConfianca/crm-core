@@ -58,6 +58,7 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Telas do MVP, passo 2: Início (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 3: Clientes (lista, novo, ficha) (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 4: Atendimentos (kanban por funil e ficha) (E10) | feito | #22 (rascunho) |
+| 08/12 | Telas do MVP, passo 5: Tarefas (E10) | feito | #22 (rascunho) |
 | — | M7 CRM no ar no domínio (F0) — infra local no ar, login pronto no código (#22); falta publicar pelo túnel | código feito; falta túnel | #17 a #20, #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
@@ -241,6 +242,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - #22 passo 2 (Início): saudação com data no fuso da conta, 3 números (clientes, atendimentos abertos, tarefas de hoje pendentes), tarefas de hoje com marcar/desmarcar e aviso de atrasadas, últimos 5 clientes com benefícios e origem.
   - #22 passo 3 (Clientes): lista com busca, filtros (origem, benefício, responsável) e paginação; painel Novo cliente (vários telefones com principal, origem, responsável, observações, "Abrir atendimento agora" com benefícios, funil, etapa e valor); ficha com dados, tarefas, atendimentos, histórico (notas e tarefas) com nota rápida, Registrar conversa, Editar (com telefones) e Novo atendimento. Rota nova `GET /api/v1/membros`.
   - #22 passo 4 (Atendimentos): kanban por funil com seletor (padrão, definir padrão), arrastar entre etapas (e menu "Mover para" no cartão), colunas perdidas recolhidas, busca e filtros, visão em lista, Novo atendimento (com busca de cliente); ficha com etapas clicáveis, Marcar ganho, Marcar perdido com motivo, detalhes que salvam sozinhos, cliente, tarefas e histórico.
+  - #22 passo 5 (Tarefas): abas Hoje, Atrasadas, Próximas e Concluídas com contagem, filtro por tipo, Nova tarefa (tipo, o que fazer, vencimento, cliente com busca, atendimento do cliente), marcar/desmarcar na hora; contador de tarefas de hoje na barra lateral.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -536,6 +538,15 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador: arrastar cartão de "Novo" para "Proposta" e conferir depois de recarregar, valor "2.500,50" salvo ao sair do campo, perda com motivo e detalhe, nota, ganho.
 - **Pendências:** "lápis" para renomear rótulos e etapas direto no kanban (rótulos personalizados fora do MVP; etapas no passo 7); filtro de valor; movimentações no histórico (eventos `negocio.*` ainda sem rota de leitura).
 
+### 08/12 — PR #22, passo 5: Tarefas (E10)
+
+- **O que mudou:** `/tarefas` (`?aba=atrasadas|proximas|concluidas`, `?nova=1`): abas com contagem (Atrasadas em vermelho), filtro por tipo, painel "Nova tarefa" do protótipo (tipo, o que fazer, vencimento, cliente com busca, atendimento do cliente escolhido) e lista com tipo, título, cliente e atendimento, quem criou, benefício e vencimento ("hoje 14:00", "venceu 04/12"). Marcar/desmarcar é otimista em todas as listas (Início, fichas, Tarefas) e volta se a API recusar. Barra lateral mostra o número de tarefas pendentes de hoje. No Início, "tarefas atrasadas" passa a contar só as vencidas antes de hoje.
+- **Decisões:**
+  - As abas são repartidas pelo dia do vencimento no fuso da conta: Hoje = vence hoje (mesmo que a hora já tenha passado); Atrasadas = venceu antes de hoje; Próximas = depois de hoje e as sem data (no fim). As pendentes vêm numa consulta só (até 200) e as concluídas à parte (50 mais recentes).
+  - Filtro e escolha de "Responsável" da tarefa ficam de fora: a tabela `atividade` não tem responsável (só `criado_por`). A tela mostra quem criou. Incluir responsável exige migration nova (pendência).
+- **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador (fuso de São Paulo): nova ligação com cliente e atendimento escolhidos entra em Hoje; concluir move para Concluídas com "concluída hoje HH:MM".
+- **Pendências:** responsável da tarefa (migration); editar tarefa pela tela (a API já tem `PATCH /atividades/:id`).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -584,3 +595,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 08/12 | Comandos para o dono sempre em PowerShell (inclusive para criar/editar arquivos), passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer | Dono | `CLAUDE.md` (Como trabalhar), `infra/local/README.md` |
 | 08/12 | Login do app pelo servidor (`/api/v1/auth/login`), sessão em cookie httpOnly (`Secure` por HTTPS); navegador nunca recebe a chave anon; middleware protege as páginas | PO (plano do E10 aprovado pelo dono) | `apps/web/lib/api/recursos/sessao.ts`, `apps/web/middleware.ts` |
 | 08/12 | Benefício de interesse no Novo cliente abre um atendimento por benefício; origem Indicação/Outro em `origemDetalhe`; registro rápido grava tarefas (sem rota própria) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/clientes/` |
+| 08/12 | Abas de Tarefas pelo dia do vencimento no fuso da conta (Hoje inclui as de hoje já passadas; Atrasadas = antes de hoje; sem data em Próximas); tarefa sem responsável no MVP (a tabela não tem a coluna) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/tarefas/` |

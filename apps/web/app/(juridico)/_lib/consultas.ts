@@ -39,8 +39,33 @@ export function useAlternarTarefa() {
         method: 'POST',
         body: t.concluida ? undefined : {},
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: chaves.tarefas }),
-    onError: (e) => toast.error(mensagemDeErro(e)),
+    // Marca na hora em todas as listas; a API confirma (ou desfaz) depois.
+    onMutate: async (t) => {
+      await qc.cancelQueries({ queryKey: chaves.tarefas })
+      const antes = qc.getQueriesData<Pagina<Tarefa>>({ queryKey: chaves.tarefas })
+      qc.setQueriesData<Pagina<Tarefa>>({ queryKey: chaves.tarefas }, (p) =>
+        p?.data
+          ? {
+              ...p,
+              data: p.data.map((x) =>
+                x.id === t.id
+                  ? {
+                      ...x,
+                      concluida: !t.concluida,
+                      concluidaEm: t.concluida ? null : new Date().toISOString(),
+                    }
+                  : x,
+              ),
+            }
+          : p,
+      )
+      return { antes }
+    },
+    onError: (e, _t, ctx) => {
+      for (const [chave, dados] of ctx?.antes ?? []) qc.setQueryData(chave, dados)
+      toast.error(mensagemDeErro(e))
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: chaves.tarefas }),
   })
 }
 

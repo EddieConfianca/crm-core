@@ -18,7 +18,7 @@ import {
 } from '../../_componentes/ui'
 import { api, type Pagina } from '../../_lib/api'
 import { chaves, useEu, useTarefas } from '../../_lib/consultas'
-import { dataExtenso, diaRelativo, primeiroNome, saudacao } from '../../_lib/formato'
+import { chaveDia, dataExtenso, diaRelativo, primeiroNome, saudacao } from '../../_lib/formato'
 import { ORIGENS } from '../../_lib/rotulos'
 import type { Atendimento, Cliente } from '../../_lib/tipos'
 
@@ -64,9 +64,14 @@ export function TelaInicio() {
     queryFn: () => api<Pagina<Atendimento>>('/negocios', { query: { status: 'aberto', limit: 1 } }),
   })
   const hoje = useTarefas({ vencimento: 'hoje', limit: 50 })
-  const atrasadas = useTarefas({ vencimento: 'atrasadas', limit: 1 })
+  const atrasadas = useTarefas({ vencimento: 'atrasadas', limit: 200 })
 
   const tarefas = hoje.data?.data ?? []
+  // Atrasadas = vencidas antes de hoje (as de hoje já aparecem na lista).
+  const diaDeHoje = chaveDia(agora, fuso)
+  const nAtrasadas = (atrasadas.data?.data ?? []).filter(
+    (t) => t.dataVencimento && chaveDia(new Date(t.dataVencimento), fuso) < diaDeHoje,
+  ).length
   const pendentes = tarefas.filter((t) => !t.concluida).length
 
   return (

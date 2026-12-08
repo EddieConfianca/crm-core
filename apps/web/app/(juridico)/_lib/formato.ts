@@ -2,6 +2,11 @@
 
 const FUSO_PADRAO = 'America/Manaus'
 
+/** Dia AAAA-MM-DD no fuso (para comparar dias). */
+export function chaveDia(d: Date, fuso = FUSO_PADRAO): string {
+  return partes(d, fuso)
+}
+
 function partes(d: Date, fuso: string) {
   const f = new Intl.DateTimeFormat('en-CA', {
     timeZone: fuso,
