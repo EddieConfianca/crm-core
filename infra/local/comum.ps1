@@ -117,3 +117,71 @@ function Nova-ChaveSupabase([string]$segredo, [string]$papel) {
     $hmac.Dispose()
     return "$semAssinatura.$assinatura"
 }
+
+# ------------------------------------------------------------------ portas
+# Portas publicadas no PC: variável do .env, padrão atual e valor antigo (até 08/12 eram fixas).
+$Portas = [ordered]@{
+    PORTA_DB        = @{ Padrao = 15432; Antiga = 54322; Uso = 'banco Postgres' }
+    PORTA_API       = @{ Padrao = 15421; Antiga = 54321; Uso = 'API do Supabase' }
+    PORTA_STUDIO    = @{ Padrao = 15423; Antiga = 54323; Uso = 'Studio' }
+    PORTA_APP       = @{ Padrao = 13000; Antiga = 3000; Uso = 'CRM' }
+    PORTA_N8N       = @{ Padrao = 15678; Antiga = 5678; Uso = 'n8n' }
+    PORTA_EVOLUTION = @{ Padrao = 18080; Antiga = 8080; Uso = 'Evolution API' }
+}
+
+function Porta-Env([string[]]$linhas, [string]$nome) {
+    $v = Valor-Env $linhas $nome
+    if ($v) { return $v }
+    return [string]$Portas[$nome].Padrao
+}
+
+# Faixas que o Windows (Hyper-V/WSL) reservou: nenhum programa consegue usar essas portas.
+function Faixas-Reservadas {
+    $faixas = @()
+    $anterior = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $saida = & netsh interface ipv4 show excludedportrange protocol=tcp 2>$null } catch { $saida = @() }
+    finally { $ErrorActionPreference = $anterior }
+    foreach ($l in $saida) {
+        if ($l -match '^\s*(\d+)\s+(\d+)') { $faixas += , @([int]$Matches[1], [int]$Matches[2]) }
+    }
+    return , $faixas
+}
+
+# Portas já publicadas pelos contêineres deste projeto: rodar o setup de novo não pode acusá-las.
+function Portas-DoCrm {
+    $anterior = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $saida = & docker ps --filter 'label=com.docker.compose.project=crm' --format '{{.Ports}}' 2>$null }
+    finally { $ErrorActionPreference = $anterior }
+    $portas = @()
+    foreach ($m in [regex]::Matches(($saida | Out-String), '127\.0\.0\.1:(\d+)->')) {
+        $portas += [int]$m.Groups[1].Value
+    }
+    return , $portas
+}
+
+# Devolve $null se a porta está livre, ou o motivo de não estar.
+function Problema-Porta([int]$porta, $faixas, $doCrm) {
+    if ($doCrm -contains $porta) { return $null }
+    foreach ($f in $faixas) {
+        if ($porta -ge $f[0] -and $porta -le $f[1]) {
+            return "reservada pelo Windows (faixa $($f[0])-$($f[1]) de 'netsh interface ipv4 show excludedportrange protocol=tcp')"
+        }
+    }
+    if (Get-NetTCPConnection -LocalPort $porta -State Listen -ErrorAction SilentlyContinue) {
+        return 'em uso por outro programa'
+    }
+    return $null
+}
+
+# Próxima porta livre depois de $porta, fora de $evitar.
+function Sugerir-Porta([int]$porta, $faixas, $doCrm, $evitar) {
+    for ($q = $porta + 1; $q -le 65535; $q++) {
+        foreach ($f in $faixas) { if ($q -ge $f[0] -and $q -le $f[1]) { $q = $f[1] + 1 } }
+        if ($q -gt 65535) { break }
+        if ($evitar -contains $q) { continue }
+        if (-not (Problema-Porta $q $faixas $doCrm)) { return $q }
+    }
+    return $null
+}
