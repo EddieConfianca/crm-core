@@ -409,6 +409,32 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** dono em 04/12 — o produto segue como CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento; Core genérico extraído na F5. Jurídico segue neste repositório; código só do jurídico em `packages/juridico` e `apps/web/app/(juridico)`; repositório separado do Core só na F5. Prioridade do advogado-chefe: chatbot + CRM o mais rápido possível (F0 e F1). Custo até F4 perto de zero (domínio e chip).
 - **Pendências:** F0 (E7, M7); F1 (E8, E10, E11, M8, M9). Marcos pendentes antigos absorvidos por M7 a M10.
 
+### 04 a 07/12 — Oracle abandonada (E7, sem PR)
+
+- **O que aconteceu:** o upgrade da conta Oracle para pague-pelo-uso (PAYG) ficou travado em "in progress" desde 04/12, com reserva de US$ 100 (cerca de R$ 537) no cartão. Chamado de billing 16914615 aberto em 05/12; em 07/12, comentário no chamado pedindo cancelar o upgrade e estornar a reserva. O loop de criação da VM ARM (sem capacidade na região) foi parado.
+- **Decisões:** Oracle abandonada para o projeto.
+- **Pendências:** acompanhar o chamado 16914615 até o estorno da reserva.
+
+### 06/12 — Domínio colaresjur.com.br (E7, sem PR)
+
+- **O que aconteceu:** domínio `colaresjur.com.br` registrado no Registro.br (R$ 40/ano, no CNPJ do escritório). Zona criada na Cloudflare (plano Free), com nameservers `cheryl` e `jaziel`.
+- **Decisões:** DNS do domínio na Cloudflare Free (necessário para o Cloudflare Tunnel).
+- **Pendências:** trocar os nameservers no Registro.br para os da Cloudflare e esperar a zona ficar Active.
+
+### 06/12 — Protótipos no canvas de design (E10, sem PR)
+
+- **O que aconteceu:** protótipos das telas do MVP no canvas de design: barra lateral no estilo do LinkLei (Início, Conversas, Atendimentos, Clientes, Tarefas, Agenda; "em breve": Documentos/assinaturas na F2, Processos e Intimações na F3, Financeiro e Relatórios na F4; Configurações); telas Início, Clientes com cadastro manual, Ficha do cliente, Ficha do atendimento, Tarefas e Configurações.
+- **Decisões:**
+  - Rótulos na interface do jurídico: Contato → Cliente, Negócio → Atendimento, Serviço → Benefício, Atividade → Tarefa (só textos de UI; tabelas e API mantêm os nomes do core).
+  - Tema cobalto `#0047ab` no protótipo. O código ainda usa o tema sálvia do PR #14.
+- **Pendências:** levar os protótipos para o código (E10); trocar o tema sálvia pelo cobalto; aplicar os rótulos novos.
+
+### 07 e 08/12 — Hostinger descartada, servidor no PC do dono (E7, sem PR)
+
+- **O que aconteceu:** avaliada a VPS Hostinger KVM 2. Descartada porque o dono não quer pagar o plano anual adiantado e o mensal sai a R$ 108,99. Os planos gratuitos da AWS, GCP e Azure também foram descartados: duram pouco ou têm só 1 GB de RAM, pouco para Supabase + n8n + Evolution.
+- **Decisões:** servidor do piloto no PC Windows do dono (Docker Desktop + Cloudflare Tunnel); Hostinger mensal fica como plano B. Implementado no PR #17.
+- **Pendências:** —
+
 ### 08/12 — PR #17: infra local com Docker Desktop e Cloudflare Tunnel (E7)
 
 - **O que mudou:** `infra/local/` novo: `docker-compose.yml` com Supabase mínimo (Postgres 17, GoTrue, PostgREST, Kong, postgres-meta, Studio só em `localhost:54323`) nas mesmas versões que o Supabase CLI 3.4 usa no CI, app Next standalone, n8n 3.5, Evolution 2.3.8 + Redis e cloudflared (perfil `tunel`, token pelo `.env`); todas as portas em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória (teto somado de cerca de 7,6 GB). `kong/kong.yml` com marcadores de chave (trocados na subida). `db/`: senhas dos papéis internos na criação do volume, bancos `n8n` e `evolution` no mesmo Postgres com papéis próprios, aplicação das migrations com registro em `supabase_migrations.schema_migrations` (mesma tabela do CLI), backup e restauração. `setup.ps1` (PowerShell 5.1, idempotente), `backup.ps1 [-Registrar]`, `comum.ps1`, `.env.example` e README passo a passo. `apps/web/Dockerfile` multi-estágio (alvos `app` e `ferramentas`), `.dockerignore` e `.gitattributes` (`.sh` sempre LF). `CLAUDE.md`: hospedagem e estrutura. `docs/alinhamento.md`: nota da revisão de 07/12 na seção Hospedagem.
@@ -424,8 +450,10 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 ### 08/12 — PR #18: portas configuráveis no servidor local (E7)
 
-- **O que mudou:** bug real no PC do dono: `setup.ps1` parou em `docker compose up -d db` com `ports are not available: exposing port TCP 127.0.0.1:54322 ... bind: Normalmente é permitida apenas uma utilização de cada endereço de soquete` (faixa reservada pelo Hyper-V/WSL ou porta em uso). Todas as portas do `infra/local/docker-compose.yml` saem do `.env` com padrão: `PORTA_DB` 15432, `PORTA_API` 15421, `PORTA_STUDIO` 15423, `PORTA_APP` 13000, `PORTA_N8N` 15678, `PORTA_EVOLUTION` 18080; `API_EXTERNAL_URL` e a URL pública do Studio seguem `PORTA_API`. `setup.ps1`: acrescenta as portas que faltam no `.env` e troca as que ainda estão no valor antigo (54322, 54321, 54323, 3000, 5678, 8080), limpa o `API_EXTERNAL_URL` antigo; antes de subir, confere cada porta contra `netsh interface ipv4 show excludedportrange protocol=tcp` e `Get-NetTCPConnection` (ignorando as que os próprios contêineres do CRM já usam), porta repetida e valor inválido, e para dizendo qual variável trocar e qual porta livre usar; health check, criação do dono e resumo usam `PORTA_API` e as demais. `.env.example` e README (tabela de portas, seção "Erro de porta") atualizados. `backup.ps1` não usa porta (roda tudo por `docker compose exec`), sem mudança.
-- **Decisões:** portas do servidor local configuráveis, com padrões fora das faixas dinâmicas comuns do Windows e fora das portas do Supabase local de desenvolvimento (543xx), para os dois poderem rodar no mesmo PC; valor escolhido à mão no `.env` nunca é sobrescrito.
+- **O que mudou:** primeiro teste real do `setup.ps1` no PC do dono (08/12) falhou: parou em `docker compose up -d db` com `ports are not available: exposing port TCP 127.0.0.1:54322 ... bind: Normalmente é permitida apenas uma utilização de cada endereço de soquete` (faixa reservada pelo Hyper-V/WSL ou porta em uso). Todas as portas do `infra/local/docker-compose.yml` saem do `.env` com padrão: `PORTA_DB` 15432, `PORTA_API` 15421, `PORTA_STUDIO` 15423, `PORTA_APP` 13000, `PORTA_N8N` 15678, `PORTA_EVOLUTION` 18080; `API_EXTERNAL_URL` e a URL pública do Studio seguem `PORTA_API`. `setup.ps1`: acrescenta as portas que faltam no `.env` e troca as que ainda estão no valor antigo (54322, 54321, 54323, 3000, 5678, 8080), limpa o `API_EXTERNAL_URL` antigo; antes de subir, confere cada porta contra `netsh interface ipv4 show excludedportrange protocol=tcp` e `Get-NetTCPConnection` (ignorando as que os próprios contêineres do CRM já usam), porta repetida e valor inválido, e para dizendo qual variável trocar e qual porta livre usar; health check, criação do dono e resumo usam `PORTA_API` e as demais. `.env.example` e README (tabela de portas, seção "Erro de porta") atualizados. `backup.ps1` não usa porta (roda tudo por `docker compose exec`), sem mudança.
+- **Decisões:**
+  - Regra nova do dono: comandos para ele sempre em PowerShell, com passo a passo para leigo.
+  - Portas do servidor local configuráveis, com padrões fora das faixas dinâmicas comuns do Windows e fora das portas do Supabase local de desenvolvimento (543xx), para os dois poderem rodar no mesmo PC; valor escolhido à mão no `.env` nunca é sobrescrito.
 - **Validação:** `docker compose config` com `.env` vazio e com portas definidas; banco, Auth e Kong subindo nas portas novas e `API_EXTERNAL_URL` derivada de `PORTA_API`; formato do `docker ps` usado para reconhecer as portas do próprio CRM. Os `.ps1` seguem sem rodar aqui (sem PowerShell no ambiente).
 - **Pendências:** rodar `git pull` + `setup.ps1` no PC do dono; as do #17 continuam.
 
@@ -467,5 +495,11 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 04/12 | Jurídico primeiro: produto = CRM Jurídico (vertical previdenciário da ColaresJur) até o lançamento; Core genérico extraído na F5; fases F0 a F5 e marcos M7 a M13 | Dono (prioridade do advogado-chefe: chatbot + CRM) | `docs/planejamento/2026-12-04-juridico-primeiro.md`, `CLAUDE.md` |
 | 04/12 | Jurídico segue neste repositório; código só do jurídico em `packages/juridico` e `apps/web/app/(juridico)`; repositório do Core só na F5 | Dono | `CLAUDE.md` (Produto atual, Estrutura) |
 | 04/12 | Prioridade atual = F0 (infra) e F1 (chatbot + CRM); E10 passa a ser parte da F1 | Dono | `CLAUDE.md`, `docs/log-desenvolvimento.md` (seção 2) |
+| 04 a 07/12 | Oracle abandonada: upgrade PAYG travado com reserva de US$ 100 no cartão; chamado 16914615 pede cancelar o upgrade e estornar | Dono | `docs/log-desenvolvimento.md` (E7) |
+| 06/12 | Domínio `colaresjur.com.br` no Registro.br (R$ 40/ano, CNPJ do escritório), DNS na Cloudflare Free | Dono | `infra/local/README.md` (passo 6) |
+| 06/12 | Rótulos da UI do jurídico: Contato → Cliente, Negócio → Atendimento, Serviço → Benefício, Atividade → Tarefa; barra lateral no estilo do LinkLei | Dono (protótipos no canvas) | pendente no código (E10) |
+| 06/12 | Tema cobalto `#0047ab` no protótipo; troca do tema sálvia no código pendente | Dono (protótipos no canvas) | pendente em `apps/web/app/globals.css` |
+| 07 e 08/12 | Hostinger KVM 2 descartada (sem pagamento anual adiantado; mensal R$ 108,99) e mantida como plano B; planos gratuitos de AWS, GCP e Azure descartados (duram pouco ou têm 1 GB de RAM) | Dono | `docs/log-desenvolvimento.md` (E7) |
 | 07/12 | Servidor do piloto = PC Windows 11 do dono (Docker Desktop/WSL2) + Cloudflare Tunnel em `crm.colaresjur.com.br`; Oracle cancelada (estorno pedido); Hostinger mensal como plano B; só piloto fechado | Dono | `infra/local/`, `CLAUDE.md`, `docs/alinhamento.md` |
 | 08/12 | Portas do servidor local no `.env` (`PORTA_*`, padrões 13000/15421/15423/15432/15678/18080) e conferidas pelo setup antes de subir | PO (bug no PC do dono) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1` |
+| 08/12 | Comandos para o dono sempre em PowerShell, passo a passo para leigo | Dono | `infra/local/README.md` |
