@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Clientes · novo cliente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#f3f4f7}
+a{color:#0047ab;text-decoration:none}a:hover{color:#003a8c}
+.glass{background:rgba(255,255,255,0.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid rgba(255,255,255,0.85);box-shadow:0 1px 2px rgba(15,23,42,0.04),0 8px 24px rgba(15,23,42,0.06)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;font:500 14px Inter,sans-serif;cursor:pointer;white-space:nowrap;box-sizing:border-box}
+.btn-out{border:1px solid rgba(15,23,42,0.1);background:rgba(255,255,255,0.9);color:#0f172a;box-shadow:0 1px 2px rgba(15,23,42,0.05)}
+.badge{display:inline-flex;align-items:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.th{text-align:left;font-size:12px;font-weight:500;color:#475569;padding:10px 12px;border-bottom:1px solid rgba(15,23,42,0.08);white-space:nowrap}
+.td{font-size:14px;padding:12px;border-bottom:1px solid rgba(15,23,42,0.06);white-space:nowrap}
+.lbl{font-size:13px;font-weight:500;color:#0f172a}
+.fld{height:36px;box-sizing:border-box;border:1px solid rgba(15,23,42,0.14);border-radius:8px;background:rgba(255,255,255,0.96);padding:0 10px;font:14px Inter,sans-serif;color:#0f172a;width:100%}
+.help{font-size:12px;color:#475569}
+</style>
+</helmet>
+<div style="position:relative;min-height:900px;font-family:Inter,system-ui,sans-serif;color:#0f172a;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;width:560px;height:560px;left:200px;top:-200px;border-radius:50%;background:#c9d9f5;opacity:0.6;filter:blur(100px)"></div>
+<div aria-hidden="true" style="position:absolute;width:460px;height:460px;right:-120px;bottom:-140px;border-radius:50%;background:#e4e9f2;opacity:0.9;filter:blur(90px)"></div>
+<div style="position:relative;display:flex;flex-wrap:wrap;gap:16px;padding:16px;min-height:900px;box-sizing:border-box">
+<div style="flex:1 1 224px;max-width:244px;display:flex">
+<dc-import name="Sidebar" ativo="clientes" hint-size="100%,868px"></dc-import>
+</div>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<header class="glass" style="border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<div style="display:flex;align-items:center;gap:6px"><h1 style="margin:0;font-size:20px;font-weight:600">Clientes</h1><span style="color:#94a3b8;display:inline-flex" title="Renomear rótulo"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span><span class="badge" style="background:#f1f5f9;color:#334155">17</span></div>
+<label style="flex:1 1 220px;max-width:340px;display:flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;background:rgba(255,255,255,0.9);border:1px solid rgba(15,23,42,0.1);border-radius:8px;padding:0 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input aria-label="Buscar clientes" placeholder="Buscar por nome, telefone ou e-mail" style="border:0;outline:0;background:transparent;font:14px Inter,sans-serif;flex:1;min-width:0"></label>
+<button class="btn btn-out" style="height:32px;font-size:13px;border-style:dashed">+ Origem</button>
+<button class="btn btn-out" style="height:32px;font-size:13px;border-style:dashed">+ Benefício</button>
+<button class="btn btn-out" style="height:32px;font-size:13px;border-style:dashed">+ Responsável</button>
+<button class="btn btn-out" style="margin-left:auto">Importar</button>
+<button class="btn" onClick="{{abrir}}" style="border:0;background:#0047ab;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.1)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>Novo cliente</button>
+</header>
+
+<section class="glass" aria-label="Lista de clientes" style="border-radius:16px;padding:6px;overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;min-width:760px">
+<thead><tr><th class="th">Nome</th><th class="th">Telefone principal</th><th class="th">Benefícios</th><th class="th">Origem</th><th class="th">Responsável</th><th class="th">Última atividade ▾</th></tr></thead>
+<tbody>
+<tr><td class="td"><a href="FichaCliente.dc.html" style="font-weight:600;color:#0f172a">Cliente Exemplo 7</a></td><td class="td" style="color:#334155">(92) 90000-0007</td><td class="td"><span class="badge" style="background:#e6eefa;color:#0a3d8f">BPC/LOAS</span></td><td class="td" style="color:#334155">Bot WhatsApp</td><td class="td" style="color:#334155">Jonas</td><td class="td" style="color:#475569">hoje</td></tr>
+<tr><td class="td"><a href="FichaCliente.dc.html" style="font-weight:600;color:#0f172a">Cliente Exemplo 6</a></td><td class="td" style="color:#334155">(92) 90000-0006</td><td class="td"><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></td><td class="td" style="color:#334155">Bot WhatsApp</td><td class="td" style="color:#334155">Jonas</td><td class="td" style="color:#475569">ontem</td></tr>
+<tr><td class="td"><a href="FichaCliente.dc.html" style="font-weight:600;color:#0f172a">Cliente Exemplo 3</a></td><td class="td" style="color:#334155">(92) 90000-0003</td><td class="td"><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></td><td class="td" style="color:#334155">Cadastro manual</td><td class="td" style="color:#334155">[RESPONSÁVEL]</td><td class="td" style="color:#475569">04/12</td></tr>
+<tr><td class="td"><a href="FichaCliente.dc.html" style="font-weight:600;color:#0f172a">Cliente Exemplo 4</a></td><td class="td" style="color:#334155">(92) 90000-0004</td><td class="td"><span class="badge" style="background:#e6eefa;color:#0a3d8f">BPC/LOAS</span></td><td class="td" style="color:#334155">Indicação</td><td class="td" style="color:#334155">Jonas</td><td class="td" style="color:#475569">03/12</td></tr>
+<tr><td class="td"><a href="FichaCliente.dc.html" style="font-weight:600;color:#0f172a">Cliente Exemplo 5</a></td><td class="td" style="color:#334155">(92) 90000-0005</td><td class="td"><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></td><td class="td" style="color:#334155">Bot WhatsApp</td><td class="td" style="color:#334155">[RESPONSÁVEL]</td><td class="td" style="color:#475569">01/12</td></tr>
+<tr><td class="td"><a href="FichaCliente.dc.html" style="font-weight:600;color:#0f172a">Cliente Exemplo 8</a></td><td class="td" style="color:#334155">(92) 90000-0008</td><td class="td"><span style="display:flex;gap:6px"><span class="badge" style="background:#e6eefa;color:#0a3d8f">BPC/LOAS</span><span class="badge" style="background:#f1f5f9;color:#334155">+1</span></span></td><td class="td" style="color:#334155">Link de captura</td><td class="td" style="color:#334155">Jonas</td><td class="td" style="color:#475569">30/11</td></tr>
+<tr><td class="td"><a href="FichaCliente.dc.html" style="font-weight:600;color:#0f172a">Cliente Exemplo 9</a></td><td class="td" style="color:#334155">(92) 90000-0009</td><td class="td"><span class="badge" style="background:#fdf2f8;color:#9d174d">Salário-maternidade</span></td><td class="td" style="color:#334155">Bot WhatsApp</td><td class="td" style="color:#334155">Jonas</td><td class="td" style="color:#475569">29/11</td></tr>
+</tbody>
+</table>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;font-size:13px;color:#475569"><span>Mostrando 7 de 17</span><span style="display:flex;gap:6px"><button class="btn btn-out" style="height:30px;font-size:13px">Anterior</button><button class="btn btn-out" style="height:30px;font-size:13px">Próxima</button></span></div>
+</section>
+</main>
+</div>
+
+<sc-if value="{{aberto}}" hint-placeholder-val="{{true}}">
+<div aria-hidden="true" onClick="{{fechar}}" style="position:absolute;inset:0;background:rgba(15,23,42,0.18)"></div>
+<aside role="dialog" aria-modal="true" aria-labelledby="t-novo" class="glass" style="position:absolute;top:16px;right:16px;bottom:16px;width:min(460px,calc(100% - 32px));box-sizing:border-box;border-radius:18px;display:flex;flex-direction:column;background:rgba(255,255,255,0.9)">
+<div style="display:flex;align-items:center;gap:8px;padding:18px 20px 12px;border-bottom:1px solid rgba(15,23,42,0.06)">
+<h2 id="t-novo" style="margin:0;font-size:18px;font-weight:600">Novo cliente</h2>
+<button aria-label="Fechar" onClick="{{fechar}}" style="margin-left:auto;width:36px;height:36px;border:0;background:transparent;border-radius:8px;cursor:pointer;color:#475569;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+</div>
+
+<form style="flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:16px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="f-nome">Nome completo <span style="color:#b91c1c">*</span></label>
+<input id="f-nome" class="fld" placeholder="Nome do cliente">
+</div>
+
+<fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
+<legend class="lbl" style="padding:0;margin-bottom:6px">Telefones <span style="color:#b91c1c">*</span></legend>
+<sc-for list="{{telefones}}" as="tel" hint-placeholder-count="1">
+<div style="display:flex;align-items:center;gap:8px">
+<input aria-label="Telefone" class="fld" placeholder="(DDD) 9XXXX-XXXX" style="flex:1">
+<label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#334155;white-space:nowrap"><input type="radio" name="principal" checked="{{tel.principal}}" style="accent-color:#0047ab;margin:0">Principal</label>
+<sc-if value="{{tel.removivel}}" hint-placeholder-val="{{false}}"><button type="button" aria-label="Remover telefone" onClick="{{tel.remover}}" style="width:32px;height:32px;border:0;background:transparent;color:#64748b;cursor:pointer;border-radius:8px">×</button></sc-if>
+</div>
+</sc-for>
+<button type="button" onClick="{{addTel}}" style="align-self:flex-start;border:0;background:transparent;color:#0047ab;font:500 13px Inter,sans-serif;cursor:pointer;padding:0">+ Adicionar telefone</button>
+<span class="help">DDD obrigatório. O CRM avisa se o número já existir, com ou sem o 9º dígito.</span>
+</fieldset>
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="f-email">E-mail</label>
+<input id="f-email" type="email" class="fld" placeholder="nome@exemplo.com">
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="f-origem">Origem</label>
+<select id="f-origem" class="fld"><option>Cadastro manual</option><option>Indicação</option><option>Bot WhatsApp</option><option>Link de captura</option><option>Outro</option></select>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="f-resp">Responsável</label>
+<select id="f-resp" class="fld"><option>Jonas</option><option>[MEMBRO DA EQUIPE]</option></select>
+</div>
+</div>
+
+<fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
+<legend class="lbl" style="padding:0;margin-bottom:6px">Benefícios de interesse</legend>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{beneficios}}" as="b" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{b.ativo}}" onClick="{{b.toggle}}" style="{{b.estilo}}">{{b.nome}}</button>
+</sc-for>
+</div>
+</fieldset>
+
+<details style="border:1px solid rgba(15,23,42,0.08);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,0.6)">
+<summary style="font-size:13px;font-weight:500;cursor:pointer">Campos do escritório (11)</summary>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+<div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="f-c1">[CAMPO PERSONALIZADO 1]</label><input id="f-c1" class="fld"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="f-c2">[CAMPO PERSONALIZADO 2]</label><input id="f-c2" class="fld"></div>
+<span class="help">Os campos seguem o que foi criado em Configurações. Dados sensíveis ficam criptografados.</span>
+</div>
+</details>
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<label class="lbl" for="f-obs">Observações</label>
+<textarea id="f-obs" rows="3" placeholder="Como chegou, o que precisa, combinados" style="box-sizing:border-box;border:1px solid rgba(15,23,42,0.14);border-radius:8px;background:rgba(255,255,255,0.96);padding:8px 10px;font:14px Inter,sans-serif;resize:vertical;width:100%"></textarea>
+</div>
+
+<div style="border:1px solid rgba(0,71,171,0.18);border-radius:12px;padding:12px;background:rgba(230,238,250,0.5);display:flex;flex-direction:column;gap:10px">
+<label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;cursor:pointer"><input type="checkbox" checked="{{criarAtend}}" onChange="{{toggleAtend}}" style="width:18px;height:18px;accent-color:#0047ab;margin:0">Abrir atendimento agora</label>
+<sc-if value="{{criarAtend}}" hint-placeholder-val="{{true}}">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="f-ben">Benefício</label><select id="f-ben" class="fld"><option>Salário-maternidade</option><option>BPC/LOAS</option><option>Aposentadoria</option></select></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="f-funil">Funil</label><select id="f-funil" class="fld"><option>Comercial (padrão)</option><option>Operação</option></select></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="f-etapa">Etapa</label><select id="f-etapa" class="fld"><option>Qualificado</option><option>Triagem pelo bot</option><option>Reunião agendada</option></select></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="f-valor">Valor estimado</label><input id="f-valor" class="fld" placeholder="[VALOR]"></div>
+</div>
+</sc-if>
+</div>
+</form>
+
+<div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 16px;border-top:1px solid rgba(15,23,42,0.06)">
+<button class="btn btn-out" onClick="{{fechar}}">Cancelar</button>
+<button class="btn" style="border:0;background:#0047ab;color:#fff">Salvar cliente</button>
+</div>
+</aside>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const aberto = st.aberto !== undefined ? st.aberto : true;
+const nTel = st.nTel || 1;
+const telefones = Array.from({ length: nTel }, (_, i) => ({
+principal: i === 0,
+removivel: i > 0,
+remover: () => this.setState({ nTel: Math.max(1, nTel - 1) })
+}));
+const sel = st.sel || { 'Salário-maternidade': true };
+const nomes = ['Salário-maternidade', 'BPC/LOAS', 'Aposentadoria', '[BENEFÍCIO 4]', '[BENEFÍCIO 5]'];
+const beneficios = nomes.map((nome) => {
+const ativo = !!sel[nome];
+return {
+nome,
+ativo,
+estilo: 'height:32px;padding:0 12px;border-radius:999px;font:500 13px Inter,sans-serif;cursor:pointer;' + (ativo ? 'background:#0047ab;color:#fff;border:1px solid #0047ab' : 'background:#fff;color:#334155;border:1px solid rgba(15,23,42,0.14)'),
+toggle: () => this.setState({ sel: { ...sel, [nome]: !ativo } })
+};
+});
+const criarAtend = st.criarAtend !== undefined ? st.criarAtend : true;
+return {
+aberto,
+abrir: () => this.setState({ aberto: true }),
+fechar: () => this.setState({ aberto: false }),
+telefones,
+addTel: () => this.setState({ nTel: nTel + 1 }),
+beneficios,
+criarAtend,
+toggleAtend: () => this.setState({ criarAtend: !criarAtend })
+};
+}
+}
+</script>
+</body>
+</html>
