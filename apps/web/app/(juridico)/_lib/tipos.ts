@@ -119,6 +119,7 @@ export interface Nota {
   criadoPor: string | null
   criadoEm: string
   atualizadoEm: string
+  autor?: { id: string; nome: string } | null
 }
 
 export interface Membro {

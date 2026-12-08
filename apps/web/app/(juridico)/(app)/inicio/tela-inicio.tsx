@@ -126,7 +126,7 @@ export function TelaInicio() {
           ) : tarefas.length === 0 ? (
             <Vazio>Nenhuma tarefa para hoje.</Vazio>
           ) : (
-            tarefas.map((t) => <LinhaTarefa key={t.id} tarefa={t} fuso={fuso} compacta />)
+            tarefas.map((t) => <LinhaTarefa key={t.id} tarefa={t} fuso={fuso} compacta soHora />)
           )}
           {!!atrasadas.data?.meta.total && (
             <LinkTexto

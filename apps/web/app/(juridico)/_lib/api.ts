@@ -63,11 +63,32 @@ export async function api<T = unknown>(
   return dados as T
 }
 
+// A API fala os nomes do core; a tela do jurídico usa os rótulos de 06/12.
+const ROTULOS: [RegExp, string][] = [
+  [/\bcontatos\b/g, 'clientes'],
+  [/\bContatos\b/g, 'Clientes'],
+  [/\bcontato\b/g, 'cliente'],
+  [/\bContato\b/g, 'Cliente'],
+  [/\bnegócios\b/g, 'atendimentos'],
+  [/\bnegócio\b/g, 'atendimento'],
+  [/\bNegócio\b/g, 'Atendimento'],
+  [/\bServiço\b/g, 'Benefício'],
+  [/\bserviço\b/g, 'benefício'],
+  [/\bAtividade\b/g, 'Tarefa'],
+  [/\batividade\b/g, 'tarefa'],
+  [/\bPipeline\b/g, 'Funil'],
+  [/\bpipeline\b/g, 'funil'],
+]
+
+export function rotular(texto: string): string {
+  return ROTULOS.reduce((t, [de, para]) => t.replace(de, para), texto)
+}
+
 /** Mensagem para toast: a da API, com o primeiro detalhe quando houver. */
 export function mensagemDeErro(e: unknown): string {
   if (e instanceof ErroApi) {
     const d = e.details.find((x) => x.message && x.message !== e.message)
-    return d ? `${e.message} ${d.message}` : e.message
+    return rotular(d ? `${e.message} ${d.message}` : e.message)
   }
   return 'Não foi possível concluir. Tente de novo.'
 }

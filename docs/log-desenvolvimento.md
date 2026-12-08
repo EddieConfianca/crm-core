@@ -56,6 +56,7 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Nameservers de `colaresjur.com.br` trocados para a Cloudflare no Registro.br | feito | #20 |
 | 08/12 | Telas do MVP, passo 1: login em `/entrar`, middleware de sessão, barra lateral e tema cobalto (E10) | feito | #22 (rascunho) |
 | 08/12 | Telas do MVP, passo 2: Início (E10) | feito | #22 (rascunho) |
+| 08/12 | Telas do MVP, passo 3: Clientes (lista, novo, ficha) (E10) | feito | #22 (rascunho) |
 | — | M7 CRM no ar no domínio (F0) — infra local no ar, login pronto no código (#22); falta publicar pelo túnel | código feito; falta túnel | #17 a #20, #22 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
@@ -237,6 +238,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
   - #22 passo 2 (Início): saudação com data no fuso da conta, 3 números (clientes, atendimentos abertos, tarefas de hoje pendentes), tarefas de hoje com marcar/desmarcar e aviso de atrasadas, últimos 5 clientes com benefícios e origem.
+  - #22 passo 3 (Clientes): lista com busca, filtros (origem, benefício, responsável) e paginação; painel Novo cliente (vários telefones com principal, origem, responsável, observações, "Abrir atendimento agora" com benefícios, funil, etapa e valor); ficha com dados, tarefas, atendimentos, histórico (notas e tarefas) com nota rápida, Registrar conversa, Editar (com telefones) e Novo atendimento. Rota nova `GET /api/v1/membros`.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -508,6 +510,19 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Validação:** lint, formatação, tipos, `test:api`, build; print da tela com dados fictícios no Supabase local.
 - **Pendências:** —
 
+### 08/12 — PR #22, passo 3: Clientes (E10)
+
+- **O que mudou:** `/clientes` (lista em tabela como no protótipo: nome, telefone principal, benefícios, origem, responsável, última tarefa; busca por nome, telefone ou e-mail; filtros de origem, benefício e responsável; paginação de 25) e painel lateral "Novo cliente" (`?novo=1`, também aberto pelo Início): nome, telefones com principal e remoção, e-mail, origem, responsável, observações e "Abrir atendimento agora" (benefícios, funil, etapa e valor estimado). `/clientes/[id]`: cabeçalho com benefícios, "+ benefício", origem, responsável, Chamar no WhatsApp (`wa.me`), Registrar conversa (registro rápido), Editar (painel com dados e telefones: adicionar, remover, tornar principal); Dados; Tarefas pendentes com "+ Nova"; Atendimentos com etapa, status e valor; Histórico (Tudo/Tarefas/Notas) com campo de nota. Peças comuns: `campos.tsx`, `busca-cliente.tsx`, `nova-tarefa.tsx`, `novo-atendimento.tsx`, `escolha-funil.tsx`, `escolha-beneficios.tsx`, `historico.tsx`. API: `GET /api/v1/membros` (usuários da conta sob RLS, dono → admin → membro, usuário de sistema por último com `sistema: true`); `notas` embutem `autor { id, nome }`. Testes: `tests/membros.test.ts` (4).
+- **Decisões:**
+  - Benefício de interesse é benefício de atendimento (o core não guarda benefício no contato): no Novo cliente, os benefícios marcados abrem um atendimento cada; sem benefício marcado, abre um atendimento sem benefício; com "Abrir atendimento agora" desmarcado, nenhum.
+  - Origem "Indicação" e "Outro" do protótipo viram `origem = manual` com `origemDetalhe`; a tela mostra o detalhe quando houver.
+  - Registro rápido sem rota própria: grava tarefa de WhatsApp concluída com o resultado e, se houver próxima ação, tarefa nova para a data de retorno (9h).
+  - Mensagens de erro da API aparecem com os rótulos do jurídico (contato → cliente etc.) na tela.
+  - Usuário de sistema (o Bot) reconhecido pelo e-mail `bot@sistema.<slug>.local` do seed; fica fora da escolha de responsável.
+  - Coluna "Última atividade" do protótipo mostra a data da última tarefa criada (`ultimaAtividade` da API).
+- **Validação:** lint, formatação, tipos, `db:test` (631), `test:api` (173), build; no navegador: cadastro com telefone repetido (aviso no formulário), dois telefones com o segundo principal, benefício abrindo atendimento, registro rápido criando a tarefa de retorno, edição de e-mail e origem, nota, busca por trecho do telefone.
+- **Pendências:** "Alterações" no histórico (auditoria ainda sem rota de leitura para a tela); campos do escritório (fora de escopo); triagem do bot na ficha entra no passo 6; "Importar" fica para depois.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -555,3 +570,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 08/12 | Portas do servidor local no `.env` (`PORTA_*`, padrões 13000/15421/15423/15432/15678/18080) e conferidas pelo setup antes de subir | PO (bug no PC do dono) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1` |
 | 08/12 | Comandos para o dono sempre em PowerShell (inclusive para criar/editar arquivos), passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer | Dono | `CLAUDE.md` (Como trabalhar), `infra/local/README.md` |
 | 08/12 | Login do app pelo servidor (`/api/v1/auth/login`), sessão em cookie httpOnly (`Secure` por HTTPS); navegador nunca recebe a chave anon; middleware protege as páginas | PO (plano do E10 aprovado pelo dono) | `apps/web/lib/api/recursos/sessao.ts`, `apps/web/middleware.ts` |
+| 08/12 | Benefício de interesse no Novo cliente abre um atendimento por benefício; origem Indicação/Outro em `origemDetalhe`; registro rápido grava tarefas (sem rota própria) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/clientes/` |

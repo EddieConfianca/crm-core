@@ -91,3 +91,20 @@ export function localParaIso(valor: string): string | null {
 export function primeiroNome(nome: string): string {
   return nome.trim().split(/\s+/)[0] ?? nome
 }
+
+/**
+ * "(92) 99123-4567", "92991234567" ou "5592991234567" → { ddd, telefone }.
+ * DDD obrigatório (2 dígitos); a API normaliza e valida o resto.
+ */
+export function separarTelefone(entrada: string): { ddd: string; telefone: string } | null {
+  let d = entrada.replace(/\D/g, '')
+  if (d.length >= 12 && d.startsWith('55')) d = d.slice(2)
+  if (d.length < 10 || d.length > 11) return null
+  return { ddd: d.slice(0, 2), telefone: d.slice(2) }
+}
+
+/** Link do WhatsApp (wa.me) para o telefone. */
+export function linkWhatsapp(t: { ddd: string | null; telefone: string } | null | undefined) {
+  if (!t) return null
+  return `https://wa.me/55${t.ddd ?? ''}${t.telefone}`
+}

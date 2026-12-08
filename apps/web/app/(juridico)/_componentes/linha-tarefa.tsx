@@ -31,10 +31,13 @@ export function LinhaTarefa({
   tarefa: t,
   fuso,
   compacta = false,
+  soHora = false,
 }: {
   tarefa: Tarefa
   fuso?: string
   compacta?: boolean
+  /** Lista do dia (Início): mostra só a hora. */
+  soHora?: boolean
 }) {
   const alternar = useAlternarTarefa()
   const atrasada = !t.concluida && !!t.dataVencimento && new Date(t.dataVencimento) < new Date()
@@ -111,7 +114,7 @@ export function LinhaTarefa({
           atrasada ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground',
         )}
       >
-        {compacta && t.dataVencimento ? hora(t.dataVencimento, fuso) : textoVencimento(t, fuso)}
+        {soHora && t.dataVencimento ? hora(t.dataVencimento, fuso) : textoVencimento(t, fuso)}
       </span>
     </div>
   )
