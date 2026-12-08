@@ -85,3 +85,7 @@ powershell -ExecutionPolicy Bypass -File infra\local\setup.ps1     # servidor lo
 - Escrever os testes antes do código em `packages/regras` e nas policies.
 - Mudanças pequenas, um commit por passo, mensagem em português.
 - Se a documentação estiver ambígua ou em conflito, perguntar em vez de adivinhar.
+- **Comandos para o dono sempre em PowerShell** (Windows 11), inclusive para criar ou editar
+  arquivos (ex.: `notepad .env`, `Set-Content`), nunca bash. Passo a passo para leigo: um comando
+  por bloco, dizendo onde clicar (ex.: menu Iniciar > digitar "PowerShell" > Enter), em que pasta
+  estar e o que deve aparecer na tela depois de cada passo.
