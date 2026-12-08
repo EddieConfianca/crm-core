@@ -52,7 +52,8 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 04/12 | Replanejamento jurídico-primeiro: fases F0 a F5, épicos J0 e E11 a E18, marcos M7 a M13 | feito | #16 |
 | 08/12 | Pacote de infra local: PC Windows + Docker Desktop + Cloudflare Tunnel (`infra/local/`) | feito | #17 |
 | 08/12 | Infra local: portas configuráveis e conferidas antes de subir (bug no PC do dono) | feito | #18 |
-| — | M7 CRM no ar no domínio (F0) — PC local + Cloudflare Tunnel (era Oracle) | em andamento | #17, #18 |
+| 08/12 | Infra local no ar no PC do escritório (primeira instalação real, `setup.ps1` até "Pronto") | feito | #19 |
+| — | M7 CRM no ar no domínio (F0) — infra local no ar; falta túnel, domínio e login | em andamento | #17, #18, #19 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -91,7 +92,7 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 
 | Marco | Fase | Status |
 | --- | --- | --- |
-| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento |
+| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento — infra local no ar (08/12) |
 | M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
@@ -195,12 +196,13 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
-- **Status:** em andamento — pacote de infra feito (#17) e corrigido para portas reservadas do Windows (#18); falta subir no PC, ligar o túnel e a tela de login.
-- **PRs:** #17, #18.
+- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18) e **no ar no PC do escritório desde 08/12** (#19); falta backup agendado, túnel, domínio e tela de login.
+- **PRs:** #17, #18, #19.
 - **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; troca dos nameservers `cheryl`/`jaziel` em andamento no Registro.br). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
   - #17: `infra/local/` com `docker-compose.yml` (Supabase mínimo: db, auth, rest, kong, meta, studio; app standalone; n8n; Evolution + Redis; cloudflared por perfil), portas só em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória; `.env.example`; `setup.ps1` idempotente (segredos, JWT anon/service, bancos do n8n e da Evolution, migrations, login do dono, seed da conta mestre); `backup.ps1` (pg_dump diário com rotação e tarefa no Agendador) e `db/restaurar.sh`; README para leigo; `apps/web/Dockerfile`.
   - #18: portas publicadas viram `PORTA_DB`, `PORTA_API`, `PORTA_STUDIO`, `PORTA_APP`, `PORTA_N8N` e `PORTA_EVOLUTION` no `.env` (padrões 15432, 15421, 15423, 13000, 15678, 18080); `setup.ps1` migra o `.env` antigo e confere cada porta (faixas reservadas do `netsh` e `Get-NetTCPConnection`) antes de subir, com sugestão de porta livre.
+  - #19 (registro): primeira instalação real no PC do escritório em 08/12 — todos os contêineres no ar, `setup.ps1` validado no Windows 11.
 - **Entregas previstas:** subir no PC do escritório; túnel com `crm.colaresjur.com.br` (e `n8n.` atrás do Cloudflare Access, opcional); tela de login no domínio; SMTP; monitor de disponibilidade; janela mensal de atualização.
 - **Critério para avançar:** login da ColaresJur funcionando no domínio.
 
@@ -457,6 +459,24 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Validação:** `docker compose config` com `.env` vazio e com portas definidas; banco, Auth e Kong subindo nas portas novas e `API_EXTERNAL_URL` derivada de `PORTA_API`; formato do `docker ps` usado para reconhecer as portas do próprio CRM. Os `.ps1` seguem sem rodar aqui (sem PowerShell no ambiente).
 - **Pendências:** rodar `git pull` + `setup.ps1` no PC do dono; as do #17 continuam.
 
+### 08/12 — PR #19: primeira instalação real no PC do escritório (E7, M7)
+
+- **O que aconteceu:** depois do #18, o dono rodou `git pull` + `setup.ps1` no PC do escritório e o setup terminou com "Pronto". Docker Compose subiu 71/71. Contêineres no ar:
+  - app `crm/app:local` (healthy, `127.0.0.1:13000`);
+  - db `supabase/postgres:17.12.0.002` (healthy, `:15432`);
+  - auth `supabase/gotrue:v2.198.0` (healthy);
+  - rest `postgrest/postgrest:v16.6`;
+  - kong `kong:2.8.1` (healthy, `:15421`);
+  - meta `supabase/postgres-meta:v1.0.0`;
+  - studio `supabase/studio:2026.11.23-sha-4a73166` (healthy, `:15423`);
+  - n8n `n8nio/n8n:3.5.4` (`:15678`, health ainda "starting" no fim do setup);
+  - evolution `evoapicloud/evolution-api:v2.3.8` (`:18080`);
+  - redis `redis:7.4-alpine` (healthy).
+
+  Volumes criados: `crm_evolution_instancias`, `crm_n8n_dados` e `crm_redis_dados`, além do volume do banco. Primeira execução real dos `.ps1` no Windows 11 validada (setup ok depois da correção de portas do #18). Login do dono e chave de API do n8n gerados e guardados pelo dono fora do repositório. Neste PR: `CLAUDE.md` com a regra de comandos em PowerShell para o dono.
+- **Decisões:** regra do dono no `CLAUDE.md` (Como trabalhar): comandos para ele sempre em PowerShell, inclusive para criar e editar arquivos; passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer.
+- **Pendências para fechar o M7:** rodar `backup.ps1 -Registrar` e testar um backup; trocar os nameservers no Registro.br; criar o túnel na Cloudflare e publicar `crm.colaresjur.com.br`; tela de login; SMTP; monitor de disponibilidade; BitLocker e PC sem suspender.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -502,4 +522,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 07 e 08/12 | Hostinger KVM 2 descartada (sem pagamento anual adiantado; mensal R$ 108,99) e mantida como plano B; planos gratuitos de AWS, GCP e Azure descartados (duram pouco ou têm 1 GB de RAM) | Dono | `docs/log-desenvolvimento.md` (E7) |
 | 07/12 | Servidor do piloto = PC Windows 11 do dono (Docker Desktop/WSL2) + Cloudflare Tunnel em `crm.colaresjur.com.br`; Oracle cancelada (estorno pedido); Hostinger mensal como plano B; só piloto fechado | Dono | `infra/local/`, `CLAUDE.md`, `docs/alinhamento.md` |
 | 08/12 | Portas do servidor local no `.env` (`PORTA_*`, padrões 13000/15421/15423/15432/15678/18080) e conferidas pelo setup antes de subir | PO (bug no PC do dono) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1` |
-| 08/12 | Comandos para o dono sempre em PowerShell, passo a passo para leigo | Dono | `infra/local/README.md` |
+| 08/12 | Comandos para o dono sempre em PowerShell (inclusive para criar/editar arquivos), passo a passo para leigo, um comando por bloco, dizendo onde clicar e o que deve aparecer | Dono | `CLAUDE.md` (Como trabalhar), `infra/local/README.md` |
