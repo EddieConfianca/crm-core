@@ -51,7 +51,8 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 03/12 | Log corrigido: status dos PRs #12 a #14 | feito | #15 |
 | 04/12 | Replanejamento jurídico-primeiro: fases F0 a F5, épicos J0 e E11 a E18, marcos M7 a M13 | feito | #16 |
 | 08/12 | Pacote de infra local: PC Windows + Docker Desktop + Cloudflare Tunnel (`infra/local/`) | feito | #17 |
-| — | M7 CRM no ar no domínio (F0) — PC local + Cloudflare Tunnel (era Oracle) | em andamento | #17 |
+| 08/12 | Infra local: portas configuráveis e conferidas antes de subir (bug no PC do dono) | feito | #18 |
+| — | M7 CRM no ar no domínio (F0) — PC local + Cloudflare Tunnel (era Oracle) | em andamento | #17, #18 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -194,11 +195,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
-- **Status:** em andamento — pacote de infra feito (#17); falta subir no PC, ligar o túnel e a tela de login.
-- **PRs:** #17.
+- **Status:** em andamento — pacote de infra feito (#17) e corrigido para portas reservadas do Windows (#18); falta subir no PC, ligar o túnel e a tela de login.
+- **PRs:** #17, #18.
 - **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; troca dos nameservers `cheryl`/`jaziel` em andamento no Registro.br). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
   - #17: `infra/local/` com `docker-compose.yml` (Supabase mínimo: db, auth, rest, kong, meta, studio; app standalone; n8n; Evolution + Redis; cloudflared por perfil), portas só em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória; `.env.example`; `setup.ps1` idempotente (segredos, JWT anon/service, bancos do n8n e da Evolution, migrations, login do dono, seed da conta mestre); `backup.ps1` (pg_dump diário com rotação e tarefa no Agendador) e `db/restaurar.sh`; README para leigo; `apps/web/Dockerfile`.
+  - #18: portas publicadas viram `PORTA_DB`, `PORTA_API`, `PORTA_STUDIO`, `PORTA_APP`, `PORTA_N8N` e `PORTA_EVOLUTION` no `.env` (padrões 15432, 15421, 15423, 13000, 15678, 18080); `setup.ps1` migra o `.env` antigo e confere cada porta (faixas reservadas do `netsh` e `Get-NetTCPConnection`) antes de subir, com sugestão de porta livre.
 - **Entregas previstas:** subir no PC do escritório; túnel com `crm.colaresjur.com.br` (e `n8n.` atrás do Cloudflare Access, opcional); tela de login no domínio; SMTP; monitor de disponibilidade; janela mensal de atualização.
 - **Critério para avançar:** login da ColaresJur funcionando no domínio.
 
@@ -420,6 +422,13 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Validação:** pilha subida no ambiente do Claude Code (Docker Linux): todos os serviços saudáveis; migrations aplicadas e reaplicação sem efeito; seed e login do dono pelo Kong; `/api/v1/auth/me` e `/api/v1/pipelines` pelo app; `pnpm db:test` (631) e `pnpm test:api` (163) passando contra a pilha (com signup e autoconfirmação ligados só para o teste); backup, `down -v` e restauração com login de volta. Os `.ps1` não rodaram aqui (sem PowerShell no ambiente): primeira execução no PC do escritório.
 - **Pendências:** rodar no PC do escritório; terminar a troca de nameservers e criar o túnel; tela de login no domínio (M7); SMTP; monitor de disponibilidade; `docs/planejamento/2026-12-04-juridico-primeiro.md` e o README da demo ainda citam Oracle (histórico; este log manda); URL pública do Supabase para o navegador quando houver login no front.
 
+### 08/12 — PR #18: portas configuráveis no servidor local (E7)
+
+- **O que mudou:** bug real no PC do dono: `setup.ps1` parou em `docker compose up -d db` com `ports are not available: exposing port TCP 127.0.0.1:54322 ... bind: Normalmente é permitida apenas uma utilização de cada endereço de soquete` (faixa reservada pelo Hyper-V/WSL ou porta em uso). Todas as portas do `infra/local/docker-compose.yml` saem do `.env` com padrão: `PORTA_DB` 15432, `PORTA_API` 15421, `PORTA_STUDIO` 15423, `PORTA_APP` 13000, `PORTA_N8N` 15678, `PORTA_EVOLUTION` 18080; `API_EXTERNAL_URL` e a URL pública do Studio seguem `PORTA_API`. `setup.ps1`: acrescenta as portas que faltam no `.env` e troca as que ainda estão no valor antigo (54322, 54321, 54323, 3000, 5678, 8080), limpa o `API_EXTERNAL_URL` antigo; antes de subir, confere cada porta contra `netsh interface ipv4 show excludedportrange protocol=tcp` e `Get-NetTCPConnection` (ignorando as que os próprios contêineres do CRM já usam), porta repetida e valor inválido, e para dizendo qual variável trocar e qual porta livre usar; health check, criação do dono e resumo usam `PORTA_API` e as demais. `.env.example` e README (tabela de portas, seção "Erro de porta") atualizados. `backup.ps1` não usa porta (roda tudo por `docker compose exec`), sem mudança.
+- **Decisões:** portas do servidor local configuráveis, com padrões fora das faixas dinâmicas comuns do Windows e fora das portas do Supabase local de desenvolvimento (543xx), para os dois poderem rodar no mesmo PC; valor escolhido à mão no `.env` nunca é sobrescrito.
+- **Validação:** `docker compose config` com `.env` vazio e com portas definidas; banco, Auth e Kong subindo nas portas novas e `API_EXTERNAL_URL` derivada de `PORTA_API`; formato do `docker ps` usado para reconhecer as portas do próprio CRM. Os `.ps1` seguem sem rodar aqui (sem PowerShell no ambiente).
+- **Pendências:** rodar `git pull` + `setup.ps1` no PC do dono; as do #17 continuam.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -459,3 +468,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 04/12 | Jurídico segue neste repositório; código só do jurídico em `packages/juridico` e `apps/web/app/(juridico)`; repositório do Core só na F5 | Dono | `CLAUDE.md` (Produto atual, Estrutura) |
 | 04/12 | Prioridade atual = F0 (infra) e F1 (chatbot + CRM); E10 passa a ser parte da F1 | Dono | `CLAUDE.md`, `docs/log-desenvolvimento.md` (seção 2) |
 | 07/12 | Servidor do piloto = PC Windows 11 do dono (Docker Desktop/WSL2) + Cloudflare Tunnel em `crm.colaresjur.com.br`; Oracle cancelada (estorno pedido); Hostinger mensal como plano B; só piloto fechado | Dono | `infra/local/`, `CLAUDE.md`, `docs/alinhamento.md` |
+| 08/12 | Portas do servidor local no `.env` (`PORTA_*`, padrões 13000/15421/15423/15432/15678/18080) e conferidas pelo setup antes de subir | PO (bug no PC do dono) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1` |
