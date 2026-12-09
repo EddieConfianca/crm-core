@@ -92,3 +92,17 @@ export function mensagemDeErro(e: unknown): string {
   }
   return 'Não foi possível concluir. Tente de novo.'
 }
+
+/** Erros da API que apontam para campos do formulário (`details[].field`). */
+export function errosDosCampos<C extends string>(
+  e: unknown,
+  campos: readonly C[],
+): Partial<Record<C, string>> {
+  const erros: Partial<Record<C, string>> = {}
+  if (!(e instanceof ErroApi)) return erros
+  for (const d of e.details) {
+    const campo = campos.find((c) => c === d.field)
+    if (campo && !erros[campo]) erros[campo] = d.message
+  }
+  return erros
+}

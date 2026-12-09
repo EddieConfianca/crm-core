@@ -7,9 +7,10 @@ import { SecaoBeneficios } from './secao-beneficios'
 import { SecaoConta } from './secao-conta'
 import { SecaoFunis } from './secao-funis'
 import { SecaoMembros } from './secao-membros'
+import { SecaoSeguranca } from './secao-seguranca'
 
 // Configurações (protótipo Configuracoes.dc.html). No MVP: funis e etapas, membros (leitura),
-// benefícios e conta. As outras seções do protótipo aparecem desativadas ("em breve").
+// benefícios, conta e segurança (trocar senha). As outras seções do protótipo aparecem desativadas ("em breve").
 
 const SECOES = [
   { id: 'funis', nome: 'Funis e etapas', Componente: SecaoFunis },
@@ -19,7 +20,7 @@ const SECOES = [
   { id: 'nomes', nome: 'Nomes no sistema' },
   { id: 'chaves', nome: 'Integrações e chaves' },
   { id: 'conta', nome: 'Conta', Componente: SecaoConta },
-  { id: 'seguranca', nome: 'Segurança' },
+  { id: 'seguranca', nome: 'Segurança', Componente: SecaoSeguranca },
 ] as const
 
 export function TelaConfiguracoes() {

@@ -1,6 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -87,6 +88,12 @@ export function FormEntrar() {
         <Button type="submit" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? 'Entrando…' : 'Entrar'}
         </Button>
+        <Link
+          href="/esqueci-senha"
+          className="self-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Esqueci minha senha
+        </Link>
       </form>
     </Form>
   )
