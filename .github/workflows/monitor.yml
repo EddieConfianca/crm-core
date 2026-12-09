@@ -1,0 +1,46 @@
+name: Monitor de disponibilidade
+
+# Abre https://crm.colaresjur.com.br a cada 10 minutos, de fora do PC do escritório, e manda
+# e-mail pelo Resend quando o CRM cai e quando volta (infra/monitor/verificar.sh).
+# Segredos do repositório: RESEND_API_KEY e ALERTA_EMAIL.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    name: Verificar se o CRM responde
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: infra/monitor
+      # O último estado ("no_ar" ou "fora") fica no cache, para avisar só quando muda.
+      - uses: actions/cache/restore@v4
+        with:
+          path: estado
+          key: monitor-estado-${{ github.run_id }}
+          restore-keys: monitor-estado-
+      - name: Verificar e avisar
+        env:
+          MONITOR_URL: https://crm.colaresjur.com.br/entrar
+          ESTADO_ARQUIVO: estado/estado.txt
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERTA_EMAIL: ${{ secrets.ALERTA_EMAIL }}
+          EMAIL_REMETENTE: naoresponda@colaresjur.com.br
+          EMAIL_NOME: ColaresJur
+        run: bash infra/monitor/verificar.sh
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: estado
+          key: monitor-estado-${{ github.run_id }}

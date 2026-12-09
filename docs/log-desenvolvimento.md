@@ -639,6 +639,18 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** —
 - **Pendências:** no PC, `git pull` + `setup.ps1 -SemBuild` e conferir `crm-n8n-1` como `healthy`.
 
+### 08/12 — PR #25: início automático, backup às 18h, alertas e monitor de disponibilidade (E7)
+
+- **O que mudou:**
+  - `infra/local/iniciar.ps1`: sobe o CRM depois do login no Windows. Abre o Docker Desktop se preciso, espera até 10 minutos e roda `docker compose up -d` sem montar imagens (perfis do `COMPOSE_PROFILES`, túnel incluído). `-Registrar` cria a tarefa "CRM ColaresJur - iniciar" (ao fazer logon, 1 minuto de atraso). Histórico em `C:\CRM-backups\iniciar.log`.
+  - `backup.ps1`: horário padrão da tarefa diária passa de 03:00 para **18:00** (pedido do dono; o PC fica ligado no expediente). Falha manda e-mail.
+  - `comum.ps1`: `Enviar-Alerta` manda e-mail pela API do Resend (`RESEND_API_KEY`, `EMAIL_REMETENTE`, `EMAIL_NOME`) para `ALERTA_EMAIL` (novo no `.env.example`). Sem chave ou destinatário, só avisa na tela; nunca derruba o script.
+  - Monitor de disponibilidade fora do PC: `.github/workflows/monitor.yml` (a cada 10 minutos e manual) roda `infra/monitor/verificar.sh`, que abre `https://crm.colaresjur.com.br/entrar` até 3 vezes e guarda o último estado no cache do Actions. E-mail pelo Resend só quando muda: "CRM fora do ar" e "CRM voltou". Precisa dos segredos do repositório `RESEND_API_KEY` e `ALERTA_EMAIL`.
+  - README do `infra/local`: passo 7 com o `iniciar.ps1`, passo 9 com 18:00 e passo 11 (alertas e monitor).
+  - No PC (sem PR): o projeto antigo `crmcore` (Supabase do `supabase start`, contêineres `supabase_*_crmcore`, imagens `public.ecr.aws/supabase/*`, portas 54321 a 54327; o `supabase_vector_crmcore` reiniciava sem parar) foi **parado** pelo Docker Desktop, sem apagar nada. O projeto do servidor é o `crm` (contêineres `crm-*-1`, portas 13000/154xx/15678/18080).
+- **Decisões:** backup diário às 18:00; monitor no GitHub Actions (repositório público: minutos grátis) para usar o Resend que já existe; alertas só na mudança de estado; o e-mail de alerta fica em segredo do repositório, não no código.
+- **Pendências:** cadastrar os segredos `RESEND_API_KEY` e `ALERTA_EMAIL` no GitHub; no PC, `git pull`, `iniciar.ps1 -Registrar`, `backup.ps1 -Registrar` e um backup de teste; ligar "Start Docker Desktop when you sign in" no Docker Desktop; o monitor só vê se a tela de entrar abre (banco fora do ar não é detectado; rota de saúde no app fica para depois); o cron do GitHub pode atrasar alguns minutos.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -696,3 +708,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Senha com mínimo de 6 caracteres e pelo menos 1 caractere especial, mesmo schema Zod na tela e no servidor; Auth com mínimo 6 | Dono | `apps/web/lib/senha.ts` |
 | 09/12 | Domínio e remetente só pelo `.env` (`DOMINIO_CRM`, `EMAIL_REMETENTE`, `EMAIL_NOME`, `EMAIL_RESPONDER_PARA`), pensando na F5: domínio próprio do produto como padrão e domínio do cliente opcional via Cloudflare for SaaS | Dono | `infra/local/.env.example`, `infra/local/docker-compose.yml`, `apps/web/public/emails/recuperar-senha.html` |
 | 09/12 | Recuperação e troca de senha pelo servidor (`/api/v1/auth/esqueci-senha`, `/redefinir-senha`, `/trocar-senha`): resposta neutra, limites por IP, e-mail e usuário, auditoria sem a senha | PO (plano aprovado pelo dono em 08/12) | `apps/web/lib/api/recursos/senha.ts`, `apps/web/lib/api/limite.ts` |
+| 08/12 | Backup diário às 18:00; CRM sobe sozinho após o login (`iniciar.ps1`); alertas por e-mail pelo Resend; monitor de disponibilidade no GitHub Actions avisando só quando o estado muda | Dono | `infra/local/iniciar.ps1`, `infra/local/backup.ps1`, `.github/workflows/monitor.yml` |

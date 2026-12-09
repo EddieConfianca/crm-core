@@ -223,3 +223,33 @@ function Sugerir-Porta([int]$porta, $faixas, $doCrm, $evitar) {
     }
     return $null
 }
+
+# Manda um e-mail pelo Resend (RESEND_API_KEY, EMAIL_REMETENTE e EMAIL_NOME do .env) para
+# ALERTA_EMAIL. Sem chave ou sem destinatário, só avisa na tela. Nunca derruba quem chamou.
+function Enviar-Alerta([string]$assunto, [string]$texto) {
+    try {
+        $linhas = Ler-Env
+        $chave = Valor-Env $linhas 'RESEND_API_KEY'
+        $para = Valor-Env $linhas 'ALERTA_EMAIL'
+        if (-not $chave -or -not $para) {
+            Escrever-Aviso 'Alerta por e-mail desligado (falta RESEND_API_KEY ou ALERTA_EMAIL no .env).'
+            return
+        }
+        $de = Valor-Env $linhas 'EMAIL_REMETENTE'
+        if (-not $de) { $de = 'naoresponda@colaresjur.com.br' }
+        $nome = Valor-Env $linhas 'EMAIL_NOME'
+        if (-not $nome) { $nome = 'ColaresJur' }
+        $corpo = @{
+            from    = "$nome <$de>"
+            to      = @($para -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            subject = $assunto
+            text    = "$texto`n`nPC: $env:COMPUTERNAME`nHora: $(Get-Date -Format 'dd/MM/yyyy HH:mm')"
+        } | ConvertTo-Json -Compress
+        Invoke-RestMethod -Method Post -Uri 'https://api.resend.com/emails' `
+            -Headers @{ Authorization = "Bearer $chave" } `
+            -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) | Out-Null
+        Escrever-Ok "Alerta enviado para $para"
+    } catch {
+        Escrever-Aviso "Não consegui mandar o alerta por e-mail: $($_.Exception.Message)"
+    }
+}

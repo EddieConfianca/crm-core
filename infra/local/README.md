@@ -170,8 +170,16 @@ túnel.
 2. **Windows Update > Opções avançadas > Horário ativo**: deixe ajustado para o horário do
    escritório, para o Windows não reiniciar no meio do expediente.
 3. Depois de qualquer reinício, **alguém precisa entrar no Windows** com o usuário do servidor: o
-   Docker Desktop só liga depois do login, e aí todos os serviços voltam sozinhos
-   (`restart: unless-stopped`).
+   Docker Desktop só liga depois do login. Para o CRM subir sozinho depois do login, registre a
+   tarefa de início (uma vez só), em `C:\crm-core\infra\local`:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\iniciar.ps1 -Registrar
+   ```
+
+   Ela abre o Docker Desktop se precisar, espera ele ficar pronto (até 10 minutos) e roda
+   `docker compose up -d` com as imagens já montadas. O histórico fica em
+   `C:\CRM-backups\iniciar.log`. Se não subir, manda e-mail para `ALERTA_EMAIL` (passo 11).
 4. Se der, ligue o PC num **nobreak**. Queda de energia = sistema fora até alguém religar e entrar.
 
 ## Passo 8 — BitLocker (disco cifrado)
@@ -185,7 +193,7 @@ O banco tem dados pessoais e de saúde. Se o PC for roubado, o disco precisa est
 
 ## Passo 9 — Backup diário
 
-Registre a tarefa diária (03:00) no Agendador de Tarefas do Windows:
+Registre a tarefa diária (18:00) no Agendador de Tarefas do Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backup.ps1 -Registrar
@@ -199,8 +207,9 @@ powershell -ExecutionPolicy Bypass -File .\backup.ps1
 
 Cada backup é uma pasta em `C:\CRM-backups\AAAA-MM-DD_HHMM` com o banco do CRM, do n8n e da
 Evolution e uma cópia do `.env`. Ficam os últimos **7 dias** (mude em `BACKUP_DIAS` no `.env`). O
-histórico fica em `C:\CRM-backups\backup.log`. Se o PC estava desligado às 03:00, o backup roda
-assim que ele voltar.
+histórico fica em `C:\CRM-backups\backup.log`. Se o PC estava desligado às 18:00, o backup roda
+assim que ele voltar. Para outro horário: `.\backup.ps1 -Registrar -Hora 20:00`. Se o backup falhar,
+chega e-mail para `ALERTA_EMAIL` (passo 11).
 
 **Cópia externa (obrigatória):** o backup no mesmo PC não protege contra roubo, incêndio ou disco
 queimado. **Uma vez por semana**, copie a pasta mais recente de `C:\CRM-backups` para um **pendrive
@@ -310,6 +319,26 @@ Para outro usuário, informe o e-mail: `.\redefinir-senha.ps1 -Email pessoa@cola
 Quem está logado e lembra a senha troca sozinho em **Configurações > Segurança** (senha atual e
 a nova duas vezes). Regra da senha: mínimo de 6 caracteres e pelo menos 1 caractere especial
 (ex.: `! @ # $ %`).
+
+## Passo 11 — Alertas por e-mail e monitor de disponibilidade
+
+São dois avisos, os dois pelo Resend (passo 10):
+
+- **Do próprio PC:** backup que falhou e sistema que não subiu depois do login. Coloque o e-mail no
+  `.env` (vários: separe por vírgula):
+
+  ```powershell
+  notepad .env
+  ```
+
+  Na linha `ALERTA_EMAIL=`, escreva o e-mail depois do `=` e salve.
+
+- **De fora do PC (monitor):** o GitHub abre `https://crm.colaresjur.com.br/entrar` a cada 10
+  minutos (`.github/workflows/monitor.yml`). Se não responder em 3 tentativas, chega o e-mail "CRM
+  fora do ar"; quando voltar, "CRM voltou". Só avisa quando muda, sem repetir. Pega PC desligado,
+  sem internet, Docker parado e túnel caído. Precisa de dois segredos no repositório do GitHub
+  (Settings > Secrets and variables > Actions): `RESEND_API_KEY` e `ALERTA_EMAIL`. O GitHub pode
+  atrasar a rodada alguns minutos em horário de pico.
 
 ## Restaurar um backup
 
