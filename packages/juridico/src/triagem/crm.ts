@@ -274,7 +274,7 @@ export function conclusaoDaTriagem(
   const erro = r.tipo === 'erro'
   const resultado: ResultadoCrm = erro ? 'humano' : RESULTADO_DO_DESFECHO[r.desfecho]
   const codigo = erro ? 'erro' : r.motivo
-  const motivo = erro ? MOTIVO_ERRO : MOTIVOS[r.motivo]
+  const motivo = erro ? MOTIVO_ERRO : `${MOTIVOS[r.motivo]} (${r.motivo})`
   const tags = erro ? [] : r.tags
   const retornoEmDias = erro ? null : (r.retornoEmDias ?? null)
 

@@ -92,13 +92,13 @@ describe('conclusão', () => {
     expect(r).toMatchObject({
       resultado: 'desqualificado',
       codigo: 'sem_laudo',
-      motivo: 'Criança ainda sem laudo médico',
+      motivo: 'Criança ainda sem laudo médico (sem_laudo)',
       retornoEmDias: 60,
       tags: ['bpc_bolsa_familia'],
       camposAtendimento: {
         roteiro_triagem: 'bpc_loas',
         resultado_triagem: 'desqualificado',
-        motivo_resultado: 'Criança ainda sem laudo médico',
+        motivo_resultado: 'Criança ainda sem laudo médico (sem_laudo)',
         pessoas_na_casa: 3,
         renda_familiar_mensal: 800,
       },
