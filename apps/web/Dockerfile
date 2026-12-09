@@ -30,8 +30,9 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 WORKDIR /app
 COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
-# Quando o app tiver a pasta public/, copiar também:
-# COPY --from=builder --chown=node:node /repo/apps/web/public ./apps/web/public
+# public/ tem o modelo do e-mail de recuperação de senha, que o Auth busca em
+# http://app:3000/emails/recuperar-senha.html.
+COPY --from=builder --chown=node:node /repo/apps/web/public ./apps/web/public
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
