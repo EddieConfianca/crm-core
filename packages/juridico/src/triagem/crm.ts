@@ -15,11 +15,20 @@ import {
   type RespostasMaternidade,
   type Tag,
 } from '@crmcore/regras'
-import type { Anotacao, Leitura } from './dialogo'
+import type { Anotacao, EstadoDialogo, Leitura } from './dialogo'
 import { formatarDataBr, formatarReais } from './interpretar'
 import type { Fluxo } from './palavras-chave'
 
-/** Chave do roteiro (triagem.roteiro, seed da conta mestre e origem `bot:<chave>`). */
+/**
+ * Origem do lead criado pelo bot (contato.origem = whatsapp; este texto vai em origem_detalhe
+ * e é o que aparece na tela). Todo contato novo que manda mensagem vira lead com ela.
+ */
+export const ORIGEM_DO_LEAD = 'WhatsApp (tráfego pago)'
+
+/** Etapa do funil padrão (Comercial) enquanto a triagem corre ou se a pessoa abandona. */
+export const ETAPA_DA_TRIAGEM = 'Triagem pelo bot'
+
+/** Chave do roteiro (triagem.roteiro e seed da conta mestre). */
 export const ROTEIRO_DO_FLUXO: Record<Fluxo, string> = {
   maternidade: 'salario_maternidade',
   bpc: 'bpc_loas',
@@ -35,13 +44,15 @@ export const BENEFICIO_DO_FLUXO: Record<Fluxo, string> = {
 export type ResultadoCrm = 'reuniao' | 'desqualificado' | 'humano'
 
 /**
- * Etapa do funil padrão (Comercial) para onde o atendimento vai em cada resultado.
- * `humano` fica onde está (Triagem pelo bot) até alguém da equipe mover.
+ * Etapa do funil padrão (Comercial) para onde o atendimento vai em cada resultado
+ * (etapas do seed da conta mestre, packages/db/seed/colaresjur/config.ts):
+ * reunião = para o advogado; humano = para a equipe; desqualificado = perdido, com o motivo
+ * do desfecho como motivo da perda.
  */
-export const ETAPA_DO_RESULTADO: Record<ResultadoCrm, string | null> = {
+export const ETAPA_DO_RESULTADO: Record<ResultadoCrm, string> = {
   reuniao: 'Qualificado',
+  humano: 'Com a equipe',
   desqualificado: 'Desqualificado',
-  humano: null,
 }
 
 export const MOTIVOS: Record<MotivoMaternidade | MotivoBpc, string> = {
@@ -92,10 +103,16 @@ export interface ConclusaoCrm {
 
 const simNao = (v: boolean) => (v ? 'sim' : 'não')
 
-/** Campos da triagem para a tela (triagem.campos). Nada sensível aqui. */
+/**
+ * Campos da triagem para a tela (triagem.campos). Nada sensível aqui.
+ * Com `parcial` (estado do diálogo), entram também as respostas de blocos ainda não
+ * terminados (família do B1, renda por partes do B2a): quem abandona no meio fica com
+ * tudo o que respondeu.
+ */
 export function camposDaTriagem(
   leitura: Leitura | null,
   anotacoes: readonly Anotacao[] = [],
+  parcial?: Pick<EstadoDialogo, 'b1' | 'b2a'>,
 ): Record<string, Valor> {
   if (!leitura) return {}
   const campos =
@@ -104,6 +121,24 @@ export function camposDaTriagem(
       : camposBpc(leitura.respostas)
   for (const a of anotacoes) {
     if (a.passo === 'B1') campos.maisAlguemNaCasa = a.texto
+  }
+  if (leitura.fluxo === 'bpc' && parcial) {
+    const r = leitura.respostas
+    const b1 = parcial.b1
+    if (!r.familia && Object.keys(b1).length) {
+      const partes: string[] = []
+      if (b1.mae !== undefined) partes.push(`mãe: ${simNao(b1.mae)}`)
+      if (b1.pai !== undefined) partes.push(`pai: ${simNao(b1.pai)}`)
+      if (b1.padrasto !== undefined) partes.push(`padrasto ou madrasta: ${simNao(b1.padrasto)}`)
+      if (b1.irmaos !== undefined) partes.push(`irmãos solteiros: ${b1.irmaos}`)
+      campos.moramComACrianca = `${partes.join(', ')} (incompleto)`
+    }
+    const parcelas = parcial.b2a.parcelas
+    if (!r.rendaPorPartes && parcelas.length) {
+      campos.rendaPorPartes = `${parcelas
+        .map((p) => `${formatarReais(p.valor)} (${p.origem})`)
+        .join(' + ')} (incompleto)`
+    }
   }
   return campos
 }

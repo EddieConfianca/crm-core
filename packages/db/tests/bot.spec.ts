@@ -89,7 +89,8 @@ async function receber(
   const [l] = await tx<{ r: R }[]>`
     select bot_atendimento_receber(
       ${conta}, ${usuario}, ${instancia}, ${n.numero}, ${n.ddd}, ${n.telefone}, 'Maria',
-      ${opcoes.botAtivo ?? true}, ${opcoes.id ?? randomUUID()}, 'texto', ${opcoes.texto ?? 'oi'}
+      ${opcoes.botAtivo ?? true}, ${opcoes.id ?? randomUUID()}, 'texto', ${opcoes.texto ?? 'oi'},
+      'WhatsApp (tráfego pago)'
     ) as r
   `
   return l!.r
@@ -106,7 +107,7 @@ async function iniciar(tx: Tx, conversa: string): Promise<R> {
 
 const FUNCOES = [
   'bot_atendimento_contexto(text)',
-  'bot_atendimento_receber(uuid, uuid, text, text, text, text, text, boolean, text, tipo_mensagem, text)',
+  'bot_atendimento_receber(uuid, uuid, text, text, text, text, text, boolean, text, tipo_mensagem, text, text)',
   'bot_atendimento_iniciar_triagem(uuid, uuid, uuid, text, text, text, text)',
   'bot_atendimento_salvar_estado(uuid, uuid, jsonb, timestamptz)',
   'bot_atendimento_nomear_contato(uuid, uuid, uuid, text)',
@@ -139,6 +140,18 @@ describe('contexto pela instância', () => {
     expect(r.fusoHorario).toBeTruthy()
   })
 
+  it('nome do escritório: o do canal; vazio = nome da conta', async () => {
+    const r = await comoApp(async (tx) => {
+      const [conta] = await tx<{ nome: string }[]>`select nome from conta where id = ${f.contaA}`
+      const [a] = await tx<{ r: R }[]>`select bot_atendimento_contexto(${INSTANCIA}) as r`
+      await tx`update canal_whatsapp set nome_escritorio = 'Escritório do Canal' where instancia = ${INSTANCIA}`
+      const [b] = await tx<{ r: R }[]>`select bot_atendimento_contexto(${INSTANCIA}) as r`
+      return { conta: conta!.nome, a: a!.r, b: b!.r }
+    })
+    expect(r.a.nomeEscritorio).toBe(r.conta)
+    expect(r.b.nomeEscritorio).toBe('Escritório do Canal')
+  })
+
   it('instância desconhecida: CRM04', async () => {
     const erro = await comoApp((tx) =>
       erroDe(tx, (sp) => sp`select bot_atendimento_contexto('nao-existe')`),
@@ -153,7 +166,7 @@ describe('receber mensagem', () => {
     const r = await comoApp(async (tx) => {
       const r = await receber(tx, n)
       const [contato] =
-        await tx`select nome, origem, criado_por from contato where id = ${r.contatoId as string}`
+        await tx`select nome, origem, origem_detalhe, criado_por from contato where id = ${r.contatoId as string}`
       const [tel] =
         await tx`select ddd, telefone_normalizado from telefone_contato where contato_id = ${r.contatoId as string}`
       const msgs =
@@ -170,7 +183,12 @@ describe('receber mensagem', () => {
       contatoNovo: true,
       mensagemNova: true,
     })
-    expect(r.contato).toMatchObject({ nome: 'Maria', origem: 'whatsapp', criado_por: bot })
+    expect(r.contato).toMatchObject({
+      nome: 'Maria',
+      origem: 'whatsapp',
+      origem_detalhe: 'WhatsApp (tráfego pago)',
+      criado_por: bot,
+    })
     expect(r.tel).toMatchObject({ ddd: '96', telefone_normalizado: n.telefone })
     expect(r.msgs).toEqual([{ autor: 'cliente', conteudo: 'oi' }])
     expect(r.aud).toMatchObject({ usuario_id: bot })
@@ -229,7 +247,7 @@ describe('receber mensagem', () => {
         (sp) => sp`
           select bot_atendimento_receber(
             ${f.contaA}, ${bot}, ${INSTANCIA_B}, ${n.numero}, ${n.ddd}, ${n.telefone}, 'X',
-            true, 'id-x', 'texto', 'oi'
+            true, 'id-x', 'texto', 'oi', null
           )`,
       ),
     )
@@ -244,7 +262,7 @@ describe('receber mensagem', () => {
         (sp) => sp`
           select bot_atendimento_receber(
             ${f.contaA}, ${botB}, ${INSTANCIA}, ${n.numero}, ${n.ddd}, ${n.telefone}, 'X',
-            true, 'id-y', 'texto', 'oi'
+            true, 'id-y', 'texto', 'oi', null
           )`,
       ),
     )
@@ -275,7 +293,8 @@ describe('triagem', () => {
       servico: 'BPC/LOAS',
       criado_por: bot,
     })
-    expect(r.contato).toMatchObject({ origem_detalhe: 'bot:bpc_loas' })
+    // A origem do lead não muda quando o assunto aparece.
+    expect(r.contato).toMatchObject({ origem_detalhe: 'WhatsApp (tráfego pago)' })
   })
 
   it('estado: grava, atualiza e não volta o processado_ate', async () => {

@@ -7,7 +7,13 @@ import {
   sensiveisDaTriagem,
 } from '../src/triagem/crm'
 import { formatarReais } from '../src/triagem/interpretar'
-import { conversar, type ConfigTriagem, type TextosFim } from '../src/triagem/dialogo'
+import {
+  conversar,
+  iniciarDialogo,
+  responderDialogo,
+  type ConfigTriagem,
+  type TextosFim,
+} from '../src/triagem/dialogo'
 
 const CONFIG: ConfigTriagem = {
   nomeEscritorio: 'Escritório Teste',
@@ -23,6 +29,13 @@ const digitar = (...textos: string[]) =>
     '09:59',
     FIM,
   )
+
+/** Passo a passo, como o bot (estado do diálogo disponível no fim). */
+function passos(...textos: string[]) {
+  let p = iniciarDialogo(CONFIG)
+  for (const t of textos) p = responderDialogo(p.estado, t, CONFIG, FIM)
+  return { leitura: p.leitura, anotacoes: p.estado.anotacoes, estado: p.estado }
+}
 
 describe('campos da triagem', () => {
   it('maternidade: campos legíveis, datas em ISO', () => {
@@ -51,6 +64,18 @@ describe('campos da triagem', () => {
 
   it('sem fluxo: nada', () => {
     expect(camposDaTriagem(null)).toEqual({})
+  })
+
+  it('abandono no meio do BPC: respostas parciais da família e da renda entram nos campos', () => {
+    const c = passos('autismo', 'sim', 'não')
+    expect(camposDaTriagem(c.leitura, c.anotacoes, c.estado)).toEqual({
+      moramComACrianca: 'mãe: sim, pai: não (incompleto)',
+    })
+    const d = passos('autismo', 'sim', 'sim', 'não', '0', 'não', 'não sei', 'sim', '900')
+    expect(camposDaTriagem(d.leitura, d.anotacoes, d.estado)).toMatchObject({
+      pessoasNaCasa: 3,
+      rendaPorPartes: `${formatarReais(90_000)} (trabalho) (incompleto)`,
+    })
     expect(sensiveisDaTriagem(null)).toEqual([])
     expect(conclusaoDaTriagem(null)).toBeNull()
   })
@@ -104,6 +129,6 @@ describe('conclusão', () => {
       resultado: { tipo: 'erro', mensagem: 'Parcela de renda inválida' },
     })!
     expect(r).toMatchObject({ resultado: 'humano', codigo: 'erro', motivo: MOTIVO_ERRO })
-    expect(ETAPA_DO_RESULTADO.humano).toBeNull()
+    expect(ETAPA_DO_RESULTADO.humano).toBe('Com a equipe')
   })
 })

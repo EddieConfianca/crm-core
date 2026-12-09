@@ -17,6 +17,7 @@ import {
   ETAPA_DO_RESULTADO,
   MOTIVOS,
   nomeUtilizavel,
+  ORIGEM_DO_LEAD,
   passarParaEquipe,
   responderBot,
   ROTEIRO_DO_FLUXO,
@@ -51,6 +52,8 @@ interface ContextoConta {
   contaId: string
   usuarioId: string
   nomeConta: string
+  /** Nome com que o bot se apresenta (canal_whatsapp.nome_escritorio; vazio = da conta). */
+  nomeEscritorio: string
   fusoHorario: string
 }
 
@@ -159,6 +162,7 @@ export class Bot {
         p_id_externo: msg.id,
         p_tipo: msg.tipo,
         p_conteudo: semCpf,
+        p_origem_detalhe: ORIGEM_DO_LEAD,
       }),
     ) as { conversaId: string; status: string; mensagemNova: boolean }
     if (!r.mensagemNova) return null
@@ -277,7 +281,7 @@ export class Bot {
       )
     const hoje = this.hoje(ctx.fusoHorario)
     const config: ConfigTriagem = {
-      nomeEscritorio: ctx.nomeConta,
+      nomeEscritorio: ctx.nomeEscritorio,
       salarioMinimo: SALARIO_MINIMO_VIGENTE,
       hoje,
     }
@@ -405,7 +409,7 @@ export class Bot {
           ...base,
           p_triagem_id: triagemId,
           p_etapa_atual: dialogo.passo,
-          p_campos: camposDaTriagem(leitura, dialogo.anotacoes),
+          p_campos: camposDaTriagem(leitura, dialogo.anotacoes, dialogo),
           p_tentativas_invalidas: dialogo.falhas,
         }),
       )

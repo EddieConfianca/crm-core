@@ -55,7 +55,7 @@ class IaFalsa implements Ia {
 
 let dono: Usuario
 let integ: Integracao
-let nomeConta: string
+let nomeEscritorio: string
 const db = clienteServico()
 const silencioso = { info: () => {}, warn: () => {}, error: () => {} }
 
@@ -134,9 +134,23 @@ async function mensagensDe(conversaId: string) {
 beforeAll(async () => {
   dono = await cadastrar('bot')
   integ = await integracaoDe(dono)
-  const [c] = await sql<{ nome: string }[]>`select nome from conta where id = ${dono.contaId}`
-  nomeConta = c!.nome
-  await sql`insert into servico (conta_id, nome) values (${dono.contaId}, 'BPC/LOAS')`
+  // Nome com que o bot se apresenta: o do canal da conta (o seed da conta mestre preenche).
+  nomeEscritorio = 'Colares Assessoria Jurídica'
+  await sql`update canal_whatsapp set nome_escritorio = ${nomeEscritorio} where instancia = ${integ.instancia}`
+  await sql`
+    insert into servico (conta_id, nome) values
+      (${dono.contaId}, 'BPC/LOAS'), (${dono.contaId}, 'Salário-maternidade')
+  `
+  // Etapas do funil da conta mestre que o bot usa (o signup só cria o funil genérico).
+  const [p] = await sql<{ id: string }[]>`
+    select id from pipeline where conta_id = ${dono.contaId} and padrao
+  `
+  await sql`
+    insert into etapa (pipeline_id, nome, ordem, tipo) values
+      (${p!.id}, 'Com a equipe', 100, 'aberta'),
+      (${p!.id}, 'Qualificado', 101, 'aberta'),
+      (${p!.id}, 'Desqualificado', 102, 'perdida')
+  `
 })
 
 afterAll(limpar)
@@ -302,7 +316,7 @@ describe('bot de triagem', () => {
       'não',
     )
     const textos = evolution.enviadas.map((e) => e.texto)
-    expect(textos.slice(0, inicio(nomeConta).length)).toEqual([...inicio(nomeConta)])
+    expect(textos.slice(0, inicio(nomeEscritorio).length)).toEqual([...inicio(nomeEscritorio)])
     expect(textos).toContain(BPC.b1Intro)
     expect(textos.slice(-DESFECHO_BPC.sem_laudo.length)).toEqual([...DESFECHO_BPC.sem_laudo])
     expect(new Set(evolution.enviadas.map((e) => e.numero))).toEqual(new Set([numero]))
@@ -320,13 +334,33 @@ describe('bot de triagem', () => {
     expect(t).toMatchObject({ desfecho: 'desqualificado', roteiro: 'bpc_loas' })
     expect(t!.motivo_desfecho).toContain('sem_laudo')
 
-    const [n] = await sql<{ etapa: string; servico: string | null; origem: string | null }[]>`
-      select e.nome as etapa, s.nome as servico, ct.origem_detalhe as origem
+    const [n] = await sql<
+      {
+        etapa: string
+        servico: string | null
+        origem: string | null
+        motivo_perda: string | null
+        status: string
+      }[]
+    >`
+      select e.nome as etapa, s.nome as servico, ct.origem_detalhe as origem, n.motivo_perda,
+        n.status
       from negocio n join etapa e on e.id = n.etapa_id left join servico s on s.id = n.servico_id
       join contato ct on ct.id = n.contato_id
       where n.id = ${t!.negocio_id}
     `
-    expect(n).toMatchObject({ servico: 'BPC/LOAS', origem: 'bot:bpc_loas' })
+    // Perdido na etapa Desqualificado, com o motivo do desfecho como motivo da perda.
+    expect(n).toMatchObject({
+      etapa: 'Desqualificado',
+      status: 'perdido',
+      servico: 'BPC/LOAS',
+      origem: 'WhatsApp (tráfego pago)',
+    })
+    expect(n!.motivo_perda).toBe(t!.motivo_desfecho)
+    const [nota] = await sql<{ conteudo: string }[]>`
+      select conteudo from nota where negocio_id = ${t!.negocio_id}
+    `
+    expect(nota?.conteudo).toContain('Resultado: Desqualificado')
 
     const tarefas = await sql<{ titulo: string; criado_por: string; data_vencimento: Date }[]>`
       select titulo, criado_por, data_vencimento from atividade where negocio_id = ${t!.negocio_id}
@@ -371,7 +405,7 @@ describe('bot de triagem', () => {
     const numero = novoNumero()
     const r = await bot.receber(texto(numero, 'oi', { nome: '🌸' }))
     await bot.processar(r!.conversaId)
-    expect(evolution.enviadas.map((e) => e.texto)).toEqual([...WHATSAPP.pedirNome(nomeConta)])
+    expect(evolution.enviadas.map((e) => e.texto)).toEqual([...WHATSAPP.pedirNome(nomeEscritorio)])
     const r2 = await bot.receber(texto(numero, 'meu nome é joana silva', { nome: '🌸' }))
     await bot.processar(r2!.conversaId)
     expect(evolution.enviadas.map((e) => e.texto)).toContain(WHATSAPP.agradecerNome('Joana Silva'))
@@ -389,7 +423,7 @@ describe('bot de triagem', () => {
     await bot.processar(r!.conversaId)
     const textos = evolution.enviadas.map((e) => e.texto)
     expect(textos).toContain(BPC.b1Intro)
-    expect(textos).not.toContain(WHATSAPP.pedirNome(nomeConta)[1])
+    expect(textos).not.toContain(WHATSAPP.pedirNome(nomeEscritorio)[1])
     evolution.enviadas = []
     await bot.processar(r!.conversaId)
     expect(evolution.enviadas).toEqual([])
@@ -423,12 +457,66 @@ describe('bot de triagem', () => {
     expect(evolution.enviadas).toEqual([])
   })
 
+  it('resultado "humano": atendimento vai para Com a equipe, com resumo e motivo', async () => {
+    const numero = novoNumero()
+    const conversaId = await conversar(
+      bot,
+      numero,
+      'Oi',
+      'maternidade',
+      'grávida',
+      '20/05/2027',
+      's',
+      'não lembro',
+    )
+    const [n] = await sql<{ etapa: string; status: string; servico: string; motivo: string }[]>`
+      select e.nome as etapa, n.status, s.nome as servico, t.motivo_desfecho as motivo
+      from triagem t join negocio n on n.id = t.negocio_id join etapa e on e.id = n.etapa_id
+      join servico s on s.id = n.servico_id
+      where t.conversa_id = ${conversaId}
+    `
+    expect(n).toMatchObject({
+      etapa: 'Com a equipe',
+      status: 'aberto',
+      servico: 'Salário-maternidade',
+    })
+    expect(n!.motivo).toContain('gestante_sem_data_demissao')
+    const notas = await sql`
+      select 1 from nota no join triagem t on t.negocio_id = no.negocio_id
+      where t.conversa_id = ${conversaId}
+    `
+    expect(notas).toHaveLength(1)
+  })
+
+  it('abandono no meio: lead em triagem com as respostas que deu', async () => {
+    const numero = novoNumero()
+    const conversaId = await conversar(bot, numero, 'Oi', 'autismo', 'sim', 'não')
+    const [n] = await sql<{ etapa: string; status: string; desfecho: string; campos: unknown }[]>`
+      select e.nome as etapa, n.status, t.desfecho, t.campos
+      from triagem t join negocio n on n.id = t.negocio_id join etapa e on e.id = n.etapa_id
+      where t.conversa_id = ${conversaId}
+    `
+    expect(n).toMatchObject({ etapa: 'Novo', status: 'aberto', desfecho: 'em_andamento' })
+    expect(Object.keys(n!.campos as object).length).toBeGreaterThan(0)
+  })
+
   it('bot desligado (BOT_ATIVO=false): registra e não responde', async () => {
     const { bot: desligado, evolution: ev } = novoBot({ botAtivo: false })
     const numero = novoNumero()
-    expect(await desligado.receber(texto(numero, 'Oi'))).toBeNull()
+    expect(await desligado.receber(texto(numero, 'Oi', { nome: 'Ana Souza' }))).toBeNull()
     const c = await conversaDe(numero)
     expect(c?.status).toBe('humano')
+    // Mesmo com o bot desligado, o contato novo já vira lead: nome do perfil, telefone e origem.
+    const [ct] = await sql<{ nome: string; origem: string; origem_detalhe: string; tel: string }[]>`
+      select ct.nome, ct.origem, ct.origem_detalhe, t.telefone_normalizado as tel
+      from contato ct join telefone_contato t on t.contato_id = ct.id where ct.id = ${c!.contato_id}
+    `
+    expect(ct).toEqual({
+      nome: 'Ana Souza',
+      origem: 'whatsapp',
+      origem_detalhe: 'WhatsApp (tráfego pago)',
+      tel: numero.slice(4),
+    })
     await desligado.processar(c!.id)
     expect(ev.enviadas).toEqual([])
   })

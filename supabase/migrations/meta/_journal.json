@@ -29,6 +29,13 @@
       "when": 1796837346218,
       "tag": "20261209172906_estado_bot",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796839139716,
+      "tag": "20261209175859_canal_nome_escritorio",
+      "breakpoints": true
     }
   ]
 }

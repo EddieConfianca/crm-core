@@ -1,6 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { camposComOpcoes, PIPELINES, ROTEIROS, SERVICOS } from '../seed/colaresjur/config'
+import {
+  camposComOpcoes,
+  NOME_ESCRITORIO,
+  PIPELINES,
+  ROTEIROS,
+  SERVICOS,
+} from '../seed/colaresjur/config'
 import { ErroSeed, seedColaresJur, type ResultadoSeed } from '../seed/colaresjur/seed'
 import { conectar, criarUsuarioAuth } from './helpers'
 
@@ -173,11 +179,30 @@ describe('primeira rodada', () => {
     ])
   })
 
-  it('canal de WhatsApp com número só em dígitos e bot desligado', async () => {
+  it('canal de WhatsApp com número só em dígitos, bot desligado e nome do escritório', async () => {
     const [c] = await sql`
-      select numero, conector, bot_ativo from canal_whatsapp where instancia = ${INSTANCIA}
+      select numero, conector, bot_ativo, nome_escritorio from canal_whatsapp
+      where instancia = ${INSTANCIA}
     `
-    expect(c).toEqual({ numero: '5596999990000', conector: 'evolution_baileys', bot_ativo: false })
+    expect(c).toEqual({
+      numero: '5596999990000',
+      conector: 'evolution_baileys',
+      bot_ativo: false,
+      nome_escritorio: NOME_ESCRITORIO,
+    })
+  })
+
+  it('nome do escritório: preenche canal antigo vazio e não troca o que já foi editado', async () => {
+    const canal = { instancia: INSTANCIA, numero: '5596999990000' }
+    await sql`update canal_whatsapp set nome_escritorio = null where instancia = ${INSTANCIA}`
+    const r = await seedColaresJur(sql, { donoEmail: DONO, canal })
+    expect(r.mudancas).toContain(`canal de WhatsApp ${INSTANCIA}: nome do escritório`)
+    await sql`update canal_whatsapp set nome_escritorio = 'Outro Nome' where instancia = ${INSTANCIA}`
+    const r2 = await seedColaresJur(sql, { donoEmail: DONO, canal })
+    expect(r2.mudancas).toEqual([])
+    const [c] = await sql`select nome_escritorio from canal_whatsapp where instancia = ${INSTANCIA}`
+    expect(c!.nome_escritorio).toBe('Outro Nome')
+    await sql`update canal_whatsapp set nome_escritorio = ${NOME_ESCRITORIO} where instancia = ${INSTANCIA}`
   })
 
   it('chave de API: valor só no retorno; banco com prefixo + hash, ligada ao Bot', async () => {

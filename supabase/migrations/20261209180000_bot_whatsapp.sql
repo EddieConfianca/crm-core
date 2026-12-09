@@ -21,7 +21,9 @@ create trigger trg_estado_bot_updated_at before update on estado_bot
   for each row execute function set_updated_at();
 
 -- ---------------------------------------------------------------------------
--- 2. Contexto do bot: conta, usuário de sistema Bot e nome da conta pela instância.
+-- 2. Contexto do bot: conta, usuário de sistema Bot e nome do escritório pela instância.
+--    O nome com que o bot se apresenta é o do canal (canal_whatsapp.nome_escritorio,
+--    configurável por conta); vazio = nome da conta.
 -- ---------------------------------------------------------------------------
 create or replace function bot_atendimento_contexto(p_instancia text)
 returns jsonb
@@ -59,6 +61,7 @@ begin
     'contaId', v_conta.id,
     'usuarioId', v_bot,
     'nomeConta', v_conta.nome,
+    'nomeEscritorio', coalesce(nullif(trim(v_canal.nome_escritorio), ''), v_conta.nome),
     'fusoHorario', v_conta.fuso_horario,
     'canalId', v_canal.id
   );
@@ -67,7 +70,9 @@ $$;
 
 -- ---------------------------------------------------------------------------
 -- 3. Mensagem do cliente: acha ou abre a conversa e grava a mensagem (idempotente pelo
---    id da mensagem no WhatsApp). Contato novo: cria contato e telefone (origem whatsapp).
+--    id da mensagem no WhatsApp). Contato novo vira lead já na primeira mensagem, com o bot
+--    ligado ou não: contato (nome do perfil, origem whatsapp, detalhe p_origem_detalhe, ex.:
+--    "WhatsApp (tráfego pago)") e telefone.
 --    Número que já é contato da conta: a conversa abre com a equipe (status humano) e o
 --    bot não fala. Bot desligado (BOT_ATIVO=false): contato novo também abre com a equipe.
 --    Conversa encerrada que recebe mensagem volta para a equipe.
@@ -83,7 +88,8 @@ create or replace function bot_atendimento_receber(
   p_bot_ativo boolean,
   p_id_externo text,
   p_tipo tipo_mensagem,
-  p_conteudo text
+  p_conteudo text,
+  p_origem_detalhe text
 )
 returns jsonb
 language plpgsql
@@ -120,7 +126,10 @@ begin
     v_contato := buscar_contato_por_numero(p_conta_id, p_numero);
     if v_contato is null then
       insert into contato (conta_id, nome, origem, origem_detalhe, criado_por)
-      values (p_conta_id, p_nome, 'whatsapp', 'bot:whatsapp', p_usuario_id)
+      values (
+        p_conta_id, p_nome, 'whatsapp', nullif(left(trim(coalesce(p_origem_detalhe, '')), 200), ''),
+        p_usuario_id
+      )
       returning id into v_contato;
       insert into telefone_contato (
         conta_id, contato_id, ddd, telefone_normalizado, telefone_original, label, principal
@@ -158,8 +167,10 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 4. Assunto escolhido: abre o atendimento (negócio) na 1ª etapa do funil padrão, com o
---    benefício do roteiro, e a triagem. Idempotente: devolve a triagem que já existir.
+-- 4. Assunto identificado: abre o atendimento (negócio) na 1ª etapa do funil padrão (na
+--    conta mestre, Comercial / "Triagem pelo bot", que é onde fica quem abandona no meio),
+--    com o benefício do roteiro (é o que marca o benefício no cliente), e a triagem.
+--    Idempotente: devolve a triagem que já existir.
 -- ---------------------------------------------------------------------------
 create or replace function bot_atendimento_iniciar_triagem(
   p_conta_id uuid,
@@ -225,9 +236,6 @@ begin
     p_etapa_atual
   )
   returning id into v_triagem;
-
-  update contato set origem_detalhe = 'bot:' || p_roteiro
-  where id = v_contato and conta_id = p_conta_id and origem_detalhe = 'bot:whatsapp';
 
   return jsonb_build_object('triagemId', v_triagem, 'negocioId', v_negocio, 'criada', true);
 end;
@@ -366,8 +374,9 @@ $$;
 -- 9. Desfecho: usa integracao_atendimento_concluir_triagem (resultado, campos do
 --    atendimento, etapa, nota com o resumo, evento) e completa com o que é do bot:
 --      * campos do atendimento que a conta não tem (ou desativou) são ignorados, não erro;
---      * etapa pelo nome, no funil do atendimento (ex.: Qualificado, Desqualificado);
---      * motivo da perda quando a etapa é de perda;
+--      * etapa pelo nome, no funil do atendimento (Qualificado, Com a equipe, Desqualificado);
+--        etapa que a conta não tem: o atendimento fica onde está;
+--      * motivo da perda = motivo do desfecho, quando a etapa é de perda;
 --      * tarefa de retorno quando o motor pede (ex.: sem laudo, 60 dias), às 9h no fuso da conta;
 --      * dados sensíveis cifrados (bot_atendimento_guardar_sensivel).
 -- ---------------------------------------------------------------------------
@@ -468,7 +477,7 @@ declare
 begin
   foreach f in array array[
     'bot_atendimento_contexto(text)',
-    'bot_atendimento_receber(uuid, uuid, text, text, text, text, text, boolean, text, tipo_mensagem, text)',
+    'bot_atendimento_receber(uuid, uuid, text, text, text, text, text, boolean, text, tipo_mensagem, text, text)',
     'bot_atendimento_iniciar_triagem(uuid, uuid, uuid, text, text, text, text)',
     'bot_atendimento_salvar_estado(uuid, uuid, jsonb, timestamptz)',
     'bot_atendimento_nomear_contato(uuid, uuid, uuid, text)',
