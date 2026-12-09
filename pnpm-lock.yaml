@@ -87,6 +87,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@crmcore/juridico':
+        specifier: workspace:*
+        version: link:../../packages/juridico
+      '@crmcore/regras':
+        specifier: workspace:*
+        version: link:../../packages/regras
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0

@@ -49,7 +49,7 @@ begin
   -- Usuário de sistema criado pelo seed da conta (bot@sistema.<slug>.local).
   select id into v_bot
   from usuario
-  where conta_id = v_canal.conta_id and ativo and email like 'bot@sistema.%.local'
+  where conta_id = v_canal.conta_id and ativo and email like 'bot%@sistema.%'
   order by criado_em
   limit 1;
   if v_bot is null then
@@ -311,13 +311,65 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 8. Desfecho: usa integracao_atendimento_concluir_triagem (resultado, campos do
+-- 8. Dado sensível (CPF digitado na conversa, laudo do B4) cifrado com pgcrypto em
+--    dado_sensivel (CLAUDE.md, regra 6). A chave fica no .env do servidor
+--    (DADOS_SENSIVEIS_CHAVE) e chega por argumento; nunca fica no banco.
+--    Auditoria sem o valor (dado_sensivel não tem o trigger genérico, que gravaria tudo).
+-- ---------------------------------------------------------------------------
+create or replace function bot_atendimento_guardar_sensivel(
+  p_conta_id uuid,
+  p_usuario_id uuid,
+  p_conversa_id uuid,
+  p_tipo text,
+  p_valor text,
+  p_chave_cifra text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_contato uuid;
+  v_id uuid;
+begin
+  perform definir_autor_integracao(p_conta_id, p_usuario_id);
+  if nullif(p_chave_cifra, '') is null then
+    raise exception 'Chave de cifra ausente para dado sensível.' using errcode = 'CRM01';
+  end if;
+  if nullif(trim(coalesce(p_tipo, '')), '') is null or coalesce(p_valor, '') = '' then
+    raise exception 'Dado sensível vazio.' using errcode = 'CRM03', detail = 'valor';
+  end if;
+  select contato_id into v_contato
+  from conversa
+  where id = p_conversa_id and conta_id = p_conta_id;
+  if v_contato is null then
+    raise exception 'Conversa não encontrada.' using errcode = 'CRM04';
+  end if;
+
+  insert into dado_sensivel (conta_id, contato_id, tipo, valor_cifrado)
+  values (p_conta_id, v_contato, p_tipo, armor(pgp_sym_encrypt(p_valor, p_chave_cifra)))
+  returning id into v_id;
+
+  insert into registro_auditoria (
+    conta_id, usuario_id, entidade, entidade_id, acao, valor_novo, criado_em
+  ) values (
+    p_conta_id, p_usuario_id, 'dado_sensivel', v_id, 'criar',
+    jsonb_build_object('tipo', p_tipo, 'contatoId', v_contato)::text,
+    clock_timestamp()
+  );
+  return v_id;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 9. Desfecho: usa integracao_atendimento_concluir_triagem (resultado, campos do
 --    atendimento, etapa, nota com o resumo, evento) e completa com o que é do bot:
 --      * campos do atendimento que a conta não tem (ou desativou) são ignorados, não erro;
 --      * etapa pelo nome, no funil do atendimento (ex.: Qualificado, Desqualificado);
 --      * motivo da perda quando a etapa é de perda;
 --      * tarefa de retorno quando o motor pede (ex.: sem laudo, 60 dias), às 9h no fuso da conta;
---      * dados sensíveis cifrados (pgcrypto) em dado_sensivel, com auditoria sem o valor.
+--      * dados sensíveis cifrados (bot_atendimento_guardar_sensivel).
 -- ---------------------------------------------------------------------------
 create or replace function bot_atendimento_concluir(
   p_conta_id uuid,
@@ -348,7 +400,6 @@ declare
   v_fuso text;
   v_atividade uuid;
   v_item jsonb;
-  v_sensivel uuid;
 begin
   perform definir_autor_integracao(p_conta_id, p_usuario_id);
 
@@ -401,22 +452,8 @@ begin
 
   for v_item in select * from jsonb_array_elements(coalesce(p_sensiveis, '[]'::jsonb))
   loop
-    if nullif(p_chave_cifra, '') is null then
-      raise exception 'Chave de cifra ausente para dado sensível.' using errcode = 'CRM01';
-    end if;
-    insert into dado_sensivel (conta_id, contato_id, tipo, valor_cifrado)
-    values (
-      p_conta_id, t.contato_id, v_item->>'tipo',
-      armor(pgp_sym_encrypt(v_item->>'valor', p_chave_cifra))
-    )
-    returning id into v_sensivel;
-    -- Auditoria sem o valor (dado_sensivel não tem trigger de auditoria).
-    insert into registro_auditoria (
-      conta_id, usuario_id, entidade, entidade_id, acao, valor_novo, criado_em
-    ) values (
-      p_conta_id, p_usuario_id, 'dado_sensivel', v_sensivel, 'criar',
-      jsonb_build_object('tipo', v_item->>'tipo', 'contatoId', t.contato_id)::text,
-      clock_timestamp()
+    perform bot_atendimento_guardar_sensivel(
+      p_conta_id, p_usuario_id, t.conversa_id, v_item->>'tipo', v_item->>'valor', p_chave_cifra
     );
   end loop;
 
@@ -436,6 +473,7 @@ begin
     'bot_atendimento_salvar_estado(uuid, uuid, jsonb, timestamptz)',
     'bot_atendimento_nomear_contato(uuid, uuid, uuid, text)',
     'bot_atendimento_passar_para_equipe(uuid, uuid, uuid)',
+    'bot_atendimento_guardar_sensivel(uuid, uuid, uuid, text, text, text)',
     'bot_atendimento_concluir(uuid, uuid, uuid, desfecho_triagem, text, jsonb, text, text, integer, text, jsonb, text)'
   ]
   loop

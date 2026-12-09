@@ -111,6 +111,7 @@ const FUNCOES = [
   'bot_atendimento_salvar_estado(uuid, uuid, jsonb, timestamptz)',
   'bot_atendimento_nomear_contato(uuid, uuid, uuid, text)',
   'bot_atendimento_passar_para_equipe(uuid, uuid, uuid)',
+  'bot_atendimento_guardar_sensivel(uuid, uuid, uuid, text, text, text)',
   'bot_atendimento_concluir(uuid, uuid, uuid, desfecho_triagem, text, jsonb, text, text, integer, text, jsonb, text)',
 ]
 
@@ -442,6 +443,33 @@ describe('desfecho', () => {
       )
     })
     expect(erro?.code).toBe('CRM01')
+  })
+})
+
+describe('dado sensível digitado na conversa', () => {
+  it('CPF fictício cifrado no contato da conversa; conversa de outra conta: CRM04', async () => {
+    const r = await comoApp(async (tx) => {
+      const c = await receber(tx, numeroNovo())
+      const [l] = await tx<{ id: string }[]>`
+        select bot_atendimento_guardar_sensivel(
+          ${f.contaA}, ${bot}, ${c.conversaId as string}, 'cpf', '000.000.000-00', ${CHAVE}
+        ) as id
+      `
+      const [d] = await tx`
+        select contato_id, tipo, extensions.pgp_sym_decrypt(extensions.dearmor(valor_cifrado), ${CHAVE}) as valor
+        from dado_sensivel where id = ${l!.id}
+      `
+      const erro = await erroDe(
+        tx,
+        (sp) => sp`
+          select bot_atendimento_guardar_sensivel(
+            ${f.contaB}, ${botB}, ${c.conversaId as string}, 'cpf', '000.000.000-00', ${CHAVE}
+          )`,
+      )
+      return { d, erro, contato: c.contatoId }
+    })
+    expect(r.d).toMatchObject({ contato_id: r.contato, tipo: 'cpf', valor: '000.000.000-00' })
+    expect(r.erro?.code).toBe('CRM04')
   })
 })
 
