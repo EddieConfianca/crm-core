@@ -90,6 +90,14 @@ describe('primeira mensagem', () => {
     expect(p!.pergunta?.passo).toBe('M1')
   })
 
+  it('responde a 1ª mensagem só com o número da opção', () => {
+    const [, p1] = conversa('Maria', 'oi', '1')
+    expect(p1!.eventos).toEqual({ fluxo: 'maternidade' })
+    expect(p1!.pergunta?.passo).toBe('M1')
+    const [, p2] = conversa('Maria', 'oi', '2')
+    expect(p2!.eventos).toEqual({ fluxo: 'bpc' })
+  })
+
   it('só com mídia (texto null): início inteiro', () => {
     const [p] = conversa('Maria', null)
     expect(p!.baloes).toEqual(inicio(CONFIG.nomeEscritorio))

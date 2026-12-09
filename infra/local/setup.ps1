@@ -283,6 +283,10 @@ Compose --profile ferramentas run --rm ferramentas pnpm db:seed:colaresjur --ger
 # ------------------------------------------------------------------ 7. tudo no ar
 Escrever-Passo 'Subindo app, n8n, Evolution, Studio e túnel'
 Compose up -d --remove-orphans
+# O túnel guarda conexões abertas com o app; quando o app é recriado (novo build), elas ficam
+# apontando para o contêiner antigo e o domínio dá erro 524 (tempo esgotado). Reiniciar o
+# cloudflared depois de subir tudo resolve.
+if ($perfis -contains 'tunel') { Compose restart cloudflared }
 Compose ps
 
 # ------------------------------------------------------------------ 8. bot do WhatsApp

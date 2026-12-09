@@ -693,6 +693,14 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - Os scripts PowerShell novos (`conectar-whatsapp.ps1`, trechos do `setup.ps1` e do `comum.ps1`) não rodaram num Windows nesta sessão: conferir na primeira execução no PC.
   - Fora deste PR: a equipe responder pelo CRM (por enquanto responde pelo próprio WhatsApp depois de Assumir); tela para ver CPF e laudo cifrados.
 
+### 09/12 — PR #27: ajustes da Deyzi e erro 524 no domínio (E8, E7)
+
+- **O que mudou:**
+  - Bot no ar desde 09/12 à tarde (primeiro teste do dono funcionou). Ajustes pedidos depois do teste: a 1ª mensagem agora é a saudação com as opções no mesmo balão ("Olá! Eu sou a Deyzi, assistente virtual da Colares Assessoria Jurídica." + "Como posso te ajudar? Me responde com o número:" + 1/2); o aviso LGPD vem no balão seguinte e ficou curto ("Suas informações ficam só com a nossa equipe, com sigilo (LGPD). Se quiser que a gente apague seus dados, é só pedir."). Versão do aviso: `2026-12-09.2`. A resposta "1" ou "2" à 1ª mensagem passa a valer como escolha do assunto.
+  - Erro 524 em `crm.colaresjur.com.br` (lentidão e tempo esgotado) com o app rápido no PC: depois do `setup.ps1` com build, o app é recriado e o cloudflared continua com conexões abertas para o contêiner antigo. O `setup.ps1` agora reinicia o `cloudflared` depois de subir tudo (quando o túnel está ligado).
+- **Decisões:** textos da abertura e do aviso LGPD (dono, 09/12).
+- **Pendências:** próxima sprint: mensagem final da triagem mais chamativa (ex.: "Você pode ter direito ao salário-maternidade!") já seguida das opções de agenda; funis separados por benefício (Salário-maternidade e BPC/LOAS) pedidos pelo dono, hoje o bot usa o Comercial com o benefício marcado.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -765,3 +773,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Nome do escritório nos textos configurável por conta (`canal_whatsapp.nome_escritorio`, vazio = nome da conta); conta mestre: "Colares Assessoria Jurídica" | Dono | `bot_atendimento_contexto`, `packages/db/seed/colaresjur/config.ts` (`NOME_ESCRITORIO`) |
 | 09/12 | Todo contato novo que manda mensagem vira lead na primeira mensagem (nome do perfil, telefone, origem "WhatsApp (tráfego pago)"), com o bot ligado ou não | Dono | `bot_atendimento_receber`, `packages/juridico/src/triagem/crm.ts` (`ORIGEM_DO_LEAD`) |
 | 09/12 | Atendimento no funil Comercial com o benefício assim que o assunto aparece; etapas: "Triagem pelo bot" (em triagem e abandono), "Qualificado" (reunião, para o advogado), "Com a equipe" (humano, etapa nova no seed), "Desqualificado" (perdido, motivo do desfecho como motivo da perda) | Dono | `packages/db/seed/colaresjur/config.ts`, `packages/juridico/src/triagem/crm.ts` (`ETAPA_DO_RESULTADO`) |
+| 09/12 | Abertura da Deyzi com as opções no 1º balão e aviso LGPD curto no 2º | Dono | `packages/juridico/src/triagem/mensagens.ts` (PR #27) |
