@@ -224,7 +224,7 @@ export function TelaAtendimentos() {
   return (
     <>
       <header className="glass flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
-        <h1 className="text-[22px] font-semibold">Atendimentos</h1>
+        <h1 className="text-[22px] font-semibold">Jornada</h1>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" aria-label="Escolher funil">

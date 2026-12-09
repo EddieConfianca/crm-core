@@ -21,7 +21,13 @@ import {
   quando,
   separarTelefone,
 } from '../../_lib/formato'
-import { nomeRoteiro, STATUS_CONVERSA } from '../../_lib/rotulos'
+import {
+  DESFECHOS,
+  motivoLegivel,
+  nomeRoteiro,
+  STATUS_CONVERSA,
+  triagemConcluida,
+} from '../../_lib/rotulos'
 import type { Conversa, ConversaResumo, Mensagem, StatusConversa } from '../../_lib/tipos'
 
 // Caixa de conversas do bot (protótipo Conversas.dc.html): lista à esquerda, mensagens no
@@ -52,12 +58,17 @@ function numeroMascarado(numero: string): string {
   return `(${t.ddd}) ${t.telefone.slice(0, 1)}••••-${t.telefone.slice(-4)}`
 }
 
-/** Linha de situação da lista: quem conduz e em que passo está. */
+const COR_TEXTO = {
+  reuniao: 'font-semibold text-emerald-800',
+  desqualificado: 'text-red-800',
+  humano: 'font-semibold text-orange-800',
+} as const
+
+/** Linha de situação da lista: quem conduz ou, se a triagem acabou, o resultado. */
 function situacao(c: ConversaResumo): { texto: string; cor: string } {
-  const passo = c.triagemEtapa ? ` · ${c.triagemEtapa}` : ''
   if (c.status === 'encerrada') return { texto: 'Encerrada', cor: 'text-slate-500' }
   if (c.status === 'humano' && !c.assumidaPor)
-    return { texto: `Precisa de humano${passo}`, cor: 'font-semibold text-orange-800' }
+    return { texto: 'Precisa de humano', cor: 'font-semibold text-orange-800' }
   if (c.status === 'humano') {
     const reuniao = c.triagemDesfecho === 'reuniao' ? ' · reunião marcada' : ''
     return {
@@ -66,7 +77,13 @@ function situacao(c: ConversaResumo): { texto: string; cor: string } {
     }
   }
   const roteiro = c.triagemRoteiro ? ` · ${nomeRoteiro(c.triagemRoteiro, true)}` : ''
-  return { texto: `Bot${roteiro}${passo}`, cor: 'text-accent-foreground' }
+  if (triagemConcluida(c.triagemDesfecho)) {
+    return {
+      texto: `${DESFECHOS[c.triagemDesfecho]}${roteiro}`,
+      cor: COR_TEXTO[c.triagemDesfecho],
+    }
+  }
+  return { texto: `Bot${roteiro}`, cor: 'text-accent-foreground' }
 }
 
 export function TelaConversas() {
@@ -259,12 +276,15 @@ function DetalheConversa({
   const deOutro = c.status === 'humano' && !!c.assumidaPor && !meu
   const podeAssumir = c.status !== 'encerrada' && !meu && !deOutro
   const whatsapp = linkWhatsapp(separarTelefone(c.numeroWhatsapp))
+  const desfecho = c.triagem?.desfecho ?? null
   const chip =
     c.status === 'humano'
       ? c.assumidaPor
         ? `Com ${meu ? 'você' : primeiroNome(c.assumidaPorNome ?? 'a equipe')}`
         : 'Aguardando humano'
-      : STATUS_CONVERSA[c.status]
+      : c.status === 'bot' && triagemConcluida(desfecho)
+        ? DESFECHOS[desfecho]
+        : STATUS_CONVERSA[c.status]
   const corChip =
     c.status === 'bot'
       ? 'bg-accent text-accent-foreground'
@@ -361,7 +381,9 @@ function DetalheConversa({
                     : deOutro
                       ? `${primeiroNome(c.assumidaPorNome ?? 'Outra pessoa')} está atendendo esta conversa.`
                       : c.status === 'bot'
-                        ? 'O bot está conduzindo. Assuma a conversa para responder.'
+                        ? triagemConcluida(desfecho)
+                          ? 'Triagem concluída. Assuma a conversa para responder.'
+                          : 'O bot está conduzindo. Assuma a conversa para responder.'
                         : 'O bot encaminhou para a equipe. Assuma a conversa para responder.'
               }
             />
@@ -383,9 +405,6 @@ function DetalheConversa({
               <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">
                 Passo {c.triagem.etapaAtual}
               </span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                Regras {c.triagem.versaoRegras}
-              </span>
               {c.triagem.desfecho !== 'em_andamento' && (
                 <SeloDesfecho desfecho={c.triagem.desfecho} />
               )}
@@ -393,7 +412,7 @@ function DetalheConversa({
             {c.triagem.motivoDesfecho && (
               <p className="text-[13px]">
                 <span className="text-muted-foreground">Motivo: </span>
-                {c.triagem.motivoDesfecho}
+                {motivoLegivel(c.triagem.motivoDesfecho)}
               </p>
             )}
             <CamposTriagem campos={c.triagem.campos} />

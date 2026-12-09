@@ -44,12 +44,18 @@ export const OPCOES_ORIGEM = [
   { valor: 'manual', rotulo: 'Cadastro manual', origem: 'manual', detalhe: null },
   { valor: 'indicacao', rotulo: 'Indicação', origem: 'manual', detalhe: 'Indicação' },
   { valor: 'whatsapp', rotulo: 'Bot WhatsApp', origem: 'whatsapp', detalhe: null },
-  // Lead que chegou pelo bot (ORIGEM_DO_LEAD de @crmcore/juridico).
+  // Leads que chegam pelo bot (origemDoLead de @crmcore/juridico).
   {
-    valor: 'trafego_pago',
-    rotulo: 'WhatsApp (tráfego pago)',
+    valor: 'meta_ads',
+    rotulo: 'Meta Ads (tráfego pago)',
     origem: 'whatsapp',
-    detalhe: 'WhatsApp (tráfego pago)',
+    detalhe: 'Meta Ads (tráfego pago)',
+  },
+  {
+    valor: 'whatsapp_organico',
+    rotulo: 'WhatsApp (orgânico)',
+    origem: 'whatsapp',
+    detalhe: 'WhatsApp (orgânico)',
   },
   { valor: 'link', rotulo: 'Link de captura', origem: 'link', detalhe: null },
   { valor: 'outro', rotulo: 'Outro', origem: 'manual', detalhe: 'Outro' },
@@ -109,7 +115,36 @@ const ACENTOS: Record<string, string> = {
 }
 
 /** "maeMoraJunto" ou "mae_mora_junto" → "Mãe mora junto". */
+/** Rótulos dos campos que o bot grava na triagem (camposDaTriagem de @crmcore/juridico). */
+const ROTULOS_TRIAGEM: Record<string, string> = {
+  situacao: 'Situação',
+  dataPrevistaParto: 'Data prevista do parto',
+  mesesGestacao: 'Meses de gravidez',
+  jaTrabalhouCarteira: 'Já trabalhou de carteira assinada',
+  ultimaSaidaCarteira: 'Última saída de emprego com carteira',
+  trabalhavaNoNascimento: 'Trabalhava de carteira no nascimento',
+  licencaPagaPelaEmpresa: 'Licença-maternidade paga pela empresa',
+  filhoAte5Anos: 'Filho com até 5 anos',
+  dataNascimento: 'Data de nascimento do bebê',
+  atividadeSemCarteira: 'Trabalho por conta própria na gravidez',
+  recebeuSeguroDesemprego: 'Recebeu seguro-desemprego',
+  anosCarteira: 'Anos de carteira assinada',
+  saidaAntesDoNascimento: 'Saiu do emprego antes do nascimento',
+  moramComACrianca: 'Quem mora com a criança',
+  maisAlguemNaCasa: 'Mais alguém na casa',
+  pessoasNaCasa: 'Pessoas na casa',
+  rendaFamiliar: 'Renda da casa por mês',
+  rendaPorPartes: 'Renda por partes',
+}
+
+/** Motivo do desfecho sem o código interno do motor de regras no fim ("... (sem_laudo)"). */
+export function motivoLegivel(motivo: string): string {
+  return motivo.replace(/\s*\([a-z0-9_]+\)\s*$/, '')
+}
+
 export function humanizar(chave: string): string {
+  const conhecido = ROTULOS_TRIAGEM[chave]
+  if (conhecido) return conhecido
   const t = chave
     .replace(/_/g, ' ')
     .replace(/([a-zà-ú0-9])([A-Z])/g, '$1 $2')
@@ -128,11 +163,18 @@ export function nomeRoteiro(chave: string | null, curto = false): string {
 }
 
 export const DESFECHOS = {
-  em_andamento: 'Em andamento',
-  reuniao: 'Reunião',
+  em_andamento: 'Em triagem',
+  reuniao: 'Qualificado',
   desqualificado: 'Desqualificado',
-  humano: 'Encaminhada a humano',
+  humano: 'Com a equipe',
 } as const
+
+/** Triagem já terminou? Então a conversa mostra o resultado, não "Bot conduzindo". */
+export function triagemConcluida(
+  desfecho: string | null | undefined,
+): desfecho is Exclude<keyof typeof DESFECHOS, 'em_andamento'> {
+  return !!desfecho && desfecho !== 'em_andamento'
+}
 
 export const STATUS_CONVERSA = {
   bot: 'Bot conduzindo',

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type Pagina } from '../_lib/api'
 import { chaves } from '../_lib/consultas'
 import { quando } from '../_lib/formato'
-import { DESFECHOS, humanizar, nomeRoteiro, valorCampo } from '../_lib/rotulos'
+import { DESFECHOS, humanizar, motivoLegivel, nomeRoteiro, valorCampo } from '../_lib/rotulos'
 import type { Conversa, ConversaResumo, Triagem } from '../_lib/tipos'
 import { LinkTexto, Painel, Selo } from './ui'
 
@@ -69,13 +69,12 @@ export function PainelTriagemCliente({ contatoId, fuso }: { contatoId: string; f
       acoes={<LinkTexto href={`/conversas?id=${c.id}`}>Ver conversa</LinkTexto>}
     >
       <p className="px-1 text-xs text-muted-foreground">
-        Roteiro {nomeRoteiro(t.roteiro)} · regras {t.versaoRegras} · passo {t.etapaAtual} ·{' '}
-        {quando(t.concluidaEm ?? t.criadoEm, fuso)}
+        {nomeRoteiro(t.roteiro)} · {quando(t.concluidaEm ?? t.criadoEm, fuso)}
       </p>
       {t.motivoDesfecho && (
         <p className="px-1 text-[13px]">
           <span className="text-muted-foreground">Motivo: </span>
-          {t.motivoDesfecho}
+          {motivoLegivel(t.motivoDesfecho)}
         </p>
       )}
       <div className="rounded-[10px] border border-slate-900/[0.06] bg-field px-3 py-1">

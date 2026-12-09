@@ -23,7 +23,7 @@ import {
   useResponsaveis,
 } from '../../../_lib/consultas'
 import { linkWhatsapp, primeiroNome, quando } from '../../../_lib/formato'
-import { MOTIVOS_PERDA } from '../../../_lib/rotulos'
+import { MOTIVOS_PERDA, motivoLegivel } from '../../../_lib/rotulos'
 import type { Atendimento, Cliente, Tarefa } from '../../../_lib/tipos'
 
 const formatoValor = (v: number | null) =>
@@ -93,7 +93,7 @@ export function FichaAtendimento({ id }: { id: string }) {
       ? { texto: 'Ganho', classe: 'bg-emerald-50 text-emerald-800' }
       : a.status === 'perdido'
         ? {
-            texto: `Perdido${a.motivoPerda ? ` · ${a.motivoPerda}` : ''}`,
+            texto: `Perdido${a.motivoPerda ? ` · ${motivoLegivel(a.motivoPerda)}` : ''}`,
             classe: 'bg-red-50 text-red-800',
           }
         : { texto: `Em aberto · ${a.etapa?.nome ?? ''}`, classe: 'bg-slate-100 text-slate-700' }
@@ -117,7 +117,7 @@ export function FichaAtendimento({ id }: { id: string }) {
           className="flex items-center gap-1 self-start text-[13px] font-medium text-primary hover:text-primary-hover"
         >
           <ChevronLeft className="size-4" />
-          Atendimentos{funil ? ` · ${funil.nome}` : ''}
+          Jornada{funil ? ` · ${funil.nome}` : ''}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex min-w-0 flex-col gap-1">

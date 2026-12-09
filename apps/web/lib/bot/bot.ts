@@ -17,7 +17,7 @@ import {
   ETAPA_DO_RESULTADO,
   MOTIVOS,
   nomeUtilizavel,
-  ORIGEM_DO_LEAD,
+  origemDoLead,
   passarParaEquipe,
   responderBot,
   ROTEIRO_DO_FLUXO,
@@ -162,7 +162,7 @@ export class Bot {
         p_id_externo: msg.id,
         p_tipo: msg.tipo,
         p_conteudo: semCpf,
-        p_origem_detalhe: ORIGEM_DO_LEAD,
+        p_origem_detalhe: origemDoLead(msg.anuncio),
       }),
     ) as { conversaId: string; status: string; mensagemNova: boolean }
     if (!r.mensagemNova) return null

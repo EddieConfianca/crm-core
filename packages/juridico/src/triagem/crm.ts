@@ -21,9 +21,14 @@ import type { Fluxo } from './palavras-chave'
 
 /**
  * Origem do lead criado pelo bot (contato.origem = whatsapp; este texto vai em origem_detalhe
- * e é o que aparece na tela). Todo contato novo que manda mensagem vira lead com ela.
+ * e é o que aparece na tela). Decidida na 1ª mensagem: quem chega por anúncio do Meta
+ * (Click-to-WhatsApp) traz os dados do anúncio embutidos na mensagem.
  */
-export const ORIGEM_DO_LEAD = 'WhatsApp (tráfego pago)'
+export const ORIGEM_META_ADS = 'Meta Ads (tráfego pago)'
+export const ORIGEM_WHATSAPP_ORGANICO = 'WhatsApp (orgânico)'
+
+export const origemDoLead = (veioDeAnuncio: boolean) =>
+  veioDeAnuncio ? ORIGEM_META_ADS : ORIGEM_WHATSAPP_ORGANICO
 
 /** Etapa do funil padrão (Comercial) enquanto a triagem corre ou se a pessoa abandona. */
 export const ETAPA_DA_TRIAGEM = 'Triagem pelo bot'

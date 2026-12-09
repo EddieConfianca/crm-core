@@ -86,7 +86,7 @@ export function BarraLateralJuridico({
         </span>
       ) : null,
     },
-    { href: '/atendimentos', rotulo: 'Atendimentos', icone: SquareKanban },
+    { href: '/atendimentos', rotulo: 'Jornada', icone: SquareKanban },
     { href: '/clientes', rotulo: 'Clientes', icone: Users },
     {
       href: '/tarefas',
