@@ -633,6 +633,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - O Auth também limita logins por IP, e todas as chamadas chegam do app (mesmo IP): com muitos usuários, rever (`GOTRUE_RATE_LIMIT_*` ou repassar o IP).
   - E-mails de convite e troca de e-mail (quando houver convite de membros).
 
+### 08/12 — PR #24: healthcheck do n8n (E7)
+
+- **O que mudou:** o contêiner `crm-n8n-1` aparecia `unhealthy` desde a primeira instalação (#19, #21), mas o n8n funcionava: `http://localhost:15678/healthz` no PC respondeu `{"status":"ok"}`. O teste de saúde usava `wget` em `localhost`; dentro do contêiner `localhost` pode resolver para o IPv6 (`::1`), onde o n8n não escuta (`N8N_LISTEN_ADDRESS=0.0.0.0`), ou o `wget` pode faltar na imagem. Agora o teste usa o `node` da própria imagem em `127.0.0.1`.
+- **Decisões:** —
+- **Pendências:** no PC, `git pull` + `setup.ps1 -SemBuild` e conferir `crm-n8n-1` como `healthy`.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
