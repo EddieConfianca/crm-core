@@ -715,6 +715,16 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** —
 - **Pendências:** dono: `git pull` + `setup.ps1` para pegar #27/#28; confirmar "Start Docker Desktop when you sign in" e `powercfg` (PC sem dormir); trocar o token do túnel e a chave do Resend (passaram pelo chat); `.env.senha-dono.txt` no PC guarda a senha gerada em 08/12, conferir se ainda vale; BitLocker; atualizar a imagem do cloudflared (2025.11.1 "Unsupported"); funis separados por benefício; mensagem final chamativa com agenda; rota de saúde no app para o monitor ver o banco.
 
+### 09/12 — PR #29: origem do lead por anúncio, "Jornada" e triagem legível (E8, E10)
+
+- **O que mudou (pedidos do dono após os primeiros testes reais):**
+  - **Origem do lead:** o bot lê a 1ª mensagem. Quem chega por anúncio do Meta (Click-to-WhatsApp) traz no `contextInfo` o `externalAdReply` e/ou `conversionSource` de anúncio: origem **Meta Ads (tráfego pago)**; sem isso, **WhatsApp (orgânico)** (`veioDeAnuncio` em `apps/web/lib/bot/evolution.ts`, `origemDoLead` em `packages/juridico`). As duas viram opções na tela do cliente. A origem é gravada só na criação do contato (1ª mensagem).
+  - **"Atendimentos" vira "Jornada"** na barra lateral, no título da tela e na ficha; no Início, "Atendimentos abertos" vira "Em andamento na jornada" (o endereço continua `/atendimentos`).
+  - **Triagem legível:** sai a linha técnica "roteiro · regras 0.4.0 · passo M7b" (fica só o benefício e a hora), sai o selo "Regras" em Conversas, sai o código do motor no fim do motivo ("(licenca_ja_recebida)", também nos registros antigos, só na tela) e os campos ganham rótulos em português ("Filho com até 5 anos", "Já trabalhou de carteira assinada", ...).
+  - **Resultado no lugar de "Bot conduzindo":** triagem concluída mostra **Qualificado** (antes "Reunião"), **Desqualificado** ou **Com a equipe** na lista e no cabeçalho de Conversas; o passo interno (M7b...) some da lista.
+- **Decisões:** origem por anúncio detectada na mensagem; "Jornada" no lugar de "Atendimentos"; selos do resultado da triagem: Qualificado, Desqualificado, Com a equipe (dono, 09/12).
+- **Pendências:** nova aba do CRM abrindo como janela (dono confirmou que o CRM abre com barra de endereço; falta reproduzir); frases de abertura por campanha para saber de qual anúncio veio cada lead e, depois, pixel; guardar o id/título do anúncio no lead; Magic UI e melhorias visuais (pedido do dono; precisa de instalação de pacotes: fazer numa sessão do Claude Code depois que o limite semanal renovar, sex., 11/12); funis separados por benefício; mensagem final chamativa com agenda.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -788,3 +798,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Todo contato novo que manda mensagem vira lead na primeira mensagem (nome do perfil, telefone, origem "WhatsApp (tráfego pago)"), com o bot ligado ou não | Dono | `bot_atendimento_receber`, `packages/juridico/src/triagem/crm.ts` (`ORIGEM_DO_LEAD`) |
 | 09/12 | Atendimento no funil Comercial com o benefício assim que o assunto aparece; etapas: "Triagem pelo bot" (em triagem e abandono), "Qualificado" (reunião, para o advogado), "Com a equipe" (humano, etapa nova no seed), "Desqualificado" (perdido, motivo do desfecho como motivo da perda) | Dono | `packages/db/seed/colaresjur/config.ts`, `packages/juridico/src/triagem/crm.ts` (`ETAPA_DO_RESULTADO`) |
 | 09/12 | Abertura da Deyzi com as opções no 1º balão e aviso LGPD curto no 2º | Dono | `packages/juridico/src/triagem/mensagens.ts` (PR #27) |
+| 09/12 | Origem do lead pelo anúncio (Meta Ads × WhatsApp orgânico); "Jornada" no lugar de "Atendimentos"; resultado da triagem como Qualificado, Desqualificado ou Com a equipe | Dono | PR #29 |

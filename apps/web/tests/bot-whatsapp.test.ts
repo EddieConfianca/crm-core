@@ -169,6 +169,20 @@ describe('lerWebhook', () => {
     })
   })
 
+  it('anúncio do Meta (Click-to-WhatsApp): marca a mensagem como vinda de anúncio', () => {
+    const anuncio = webhook(n, {
+      extendedTextMessage: {
+        text: 'Olá! Quero saber mais',
+        contextInfo: {
+          externalAdReply: { title: 'Salário-maternidade', sourceType: 'ad', sourceId: '1' },
+          conversionSource: 'FB_Ads',
+        },
+      },
+    })
+    expect(lerWebhook(anuncio)).toMatchObject({ mensagem: { anuncio: true } })
+    expect(lerWebhook(texto(n, 'Oi'))).toMatchObject({ mensagem: { anuncio: false } })
+  })
+
   it('áudio, imagem com legenda e documento', () => {
     expect(lerWebhook(webhook(n, { audioMessage: { seconds: 3 } }))).toMatchObject({
       mensagem: { tipo: 'audio', texto: null },
@@ -354,7 +368,7 @@ describe('bot de triagem', () => {
       etapa: 'Desqualificado',
       status: 'perdido',
       servico: 'BPC/LOAS',
-      origem: 'WhatsApp (tráfego pago)',
+      origem: 'WhatsApp (orgânico)',
     })
     expect(n!.motivo_perda).toBe(t!.motivo_desfecho)
     const [nota] = await sql<{ conteudo: string }[]>`
@@ -514,7 +528,7 @@ describe('bot de triagem', () => {
     expect(ct).toEqual({
       nome: 'Ana Souza',
       origem: 'whatsapp',
-      origem_detalhe: 'WhatsApp (tráfego pago)',
+      origem_detalhe: 'WhatsApp (orgânico)',
       tel: numero.slice(4),
     })
     await desligado.processar(c!.id)

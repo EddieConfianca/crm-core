@@ -16,6 +16,8 @@ export interface MensagemRecebida {
   tipo: TipoMensagem
   /** Texto, ou a legenda da foto/documento. */
   texto: string | null
+  /** Veio de anúncio do Meta (Click-to-WhatsApp): a mensagem traz os dados do anúncio. */
+  anuncio: boolean
 }
 
 export type LeituraWebhook = { ignorar: string } | { mensagem: MensagemRecebida }
@@ -68,6 +70,27 @@ function conteudo(m: Obj): { tipo: TipoMensagem; texto: string | null } | null {
   if (chaves.length && chaves.every((k) => IGNORADAS.includes(k))) return null
   // Figurinha, contato, localização...: chega para a equipe como anexo.
   return { tipo: 'outro', texto: null }
+}
+
+/**
+ * Mensagem que chega de um anúncio do Meta (Click-to-WhatsApp) traz, no contextInfo, o
+ * externalAdReply (título, link e id do anúncio) e/ou conversionSource/entryPointConversionSource
+ * com "ad"/"ads". Procura em qualquer nível (a Evolution muda o lugar entre versões).
+ */
+export function veioDeAnuncio(dados: unknown, nivel = 0): boolean {
+  if (nivel > 6 || !dados || typeof dados !== 'object') return false
+  for (const [k, v] of Object.entries(dados as Obj)) {
+    if (k === 'externalAdReply' && v && typeof v === 'object') return true
+    if (
+      (k === 'conversionSource' || k === 'entryPointConversionSource') &&
+      typeof v === 'string' &&
+      /(^|_)ads?($|_)|ctwa/i.test(v)
+    ) {
+      return true
+    }
+    if (v && typeof v === 'object' && veioDeAnuncio(v, nivel + 1)) return true
+  }
+  return false
 }
 
 /** Número a partir do JID. Contatos com LID (@lid) trazem o número em outro campo. */
@@ -126,6 +149,7 @@ export function lerWebhook(corpo: unknown): LeituraWebhook {
       nome: str(dados.pushName)?.trim() ?? null,
       tipo: lido.tipo,
       texto: lido.texto?.trim() ? lido.texto.trim().slice(0, 4000) : null,
+      anuncio: veioDeAnuncio(dados),
     },
   }
 }

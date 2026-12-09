@@ -100,7 +100,7 @@ export function TelaInicio() {
         />
         <Numero
           href="/atendimentos"
-          rotulo="Atendimentos abertos"
+          rotulo="Em andamento na jornada"
           icone={SquareKanban}
           valor={abertos.data?.meta.total}
         />
