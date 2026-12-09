@@ -1,7 +1,16 @@
 /*
  * ============================================================================
- *  TEXTOS PROVISÓRIOS, AGUARDAM APROVAÇÃO DO DONO (E DO ADVOGADO RESPONSÁVEL).
- *  O bot do WhatsApp só deve ser ligado (BOT_ATIVO=true no .env) depois disso.
+ *  TEXTOS APROVADOS PELO DONO EM 09/12/2026.
+ *  Exceções (seguem como estão, sem aprovação específica):
+ *    - os de "não entendi" (NAO_ENTENDI, ESCOLHA_FLUXO, demissaoDeNovo, saidaAntesDeNovo,
+ *      saidaAntesNaoSei, WHATSAPP.pedirNomeDeNovo), iguais aos da demo;
+ *    - WHATSAPP.audioSemTranscricao, o 2º balão de WHATSAPP.pedirNome e
+ *      WHATSAPP.agradecerNome, que não estavam na lista de 09/12 (confirmar com o dono).
+ *  Mudou algum texto aprovado? Registre no docs/log-desenvolvimento.md.
+ *
+ *  A assistente se chama Deyzi e fala no feminino ("obrigada"). Sem referências religiosas.
+ *  O nome do escritório NÃO fica aqui: vem da conta (canal_whatsapp.nome_escritorio; na
+ *  demo, apps/demo-triagem/src/config.ts).
  *
  *  TODAS as mensagens que o bot manda estão neste arquivo: as da triagem (as mesmas
  *  da demo) e as que só existem no WhatsApp (áudio, foto, nome, erro), no fim.
@@ -9,7 +18,7 @@
  *  por balão), linguagem simples e acolhedora, sem juridiquês, tratando por "você".
  *  Cada item é uma lista: cada texto vira um balão, enviados em sequência.
  *  Para revisar: altere só os textos entre aspas; os nomes à esquerda não mudam.
- *  Textos da tela da demo (botões, painel) ficam em apps/demo-triagem/src/mensagens.ts.
+ *  Textos da simulação (botões e painel da demo) ficam em apps/demo-triagem/src/mensagens.ts.
  * ============================================================================
  */
 import type { MotivoBpc, MotivoMaternidade } from '@crmcore/regras'
@@ -20,11 +29,11 @@ type Baloes = readonly string[]
 /* --------------------------------- Início --------------------------------- */
 
 export const saudacao = (nomeEscritorio: string) =>
-  `Olá! Aqui é do escritório ${nomeEscritorio}. Que bom que você chamou.`
+  `Olá! Eu sou a Deyzi, assistente virtual da ${nomeEscritorio}. Que bom que você chamou.`
 
 /** Aviso de privacidade (LGPD). Mudou o texto? Troque também VERSAO_AVISO_LGPD. */
 export const AVISO_LGPD =
-  'Antes de começar: o que você contar aqui é usado só pela nossa equipe para entender o seu caso, com sigilo e seguindo a LGPD. Você não precisa mandar documentos agora.'
+  'Antes de começar: o que você contar aqui é usado só pela nossa equipe para entender o seu caso, com sigilo e seguindo a LGPD. Você não precisa mandar documentos agora. Se quiser que a gente apague seus dados, é só pedir.'
 
 /** Versão do aviso acima, gravada no consentimento de cada conversa (prova LGPD). */
 export const VERSAO_AVISO_LGPD = '2026-12-09'
@@ -72,7 +81,7 @@ export const MATERNIDADE = {
     `Me responde com o número:\n${LISTA.situacao}`,
   ],
   dataPrevistaParto: [
-    'Que bênção! Qual é a data prevista para o parto?',
+    'Que notícia boa! Qual é a data prevista para o parto?',
     'Ela fica no cartão da gestante. Pode mandar assim: 20/05/2027',
   ],
   dataPrevistaPartoRepetida: [
@@ -246,79 +255,79 @@ const HUMANO = 'Uma pessoa da nossa equipe vai continuar com você aqui mesmo, t
 
 export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
   sem_carteira_guia_inss: [
-    'Obrigado por responder!',
+    'Obrigada por responder!',
     'Mesmo sem carteira assinada, pode haver um caminho pagando uma guia do INSS.',
     REUNIAO,
   ],
-  sem_carteira_atividade_propria: ['Obrigado por responder!', REUNIAO],
+  sem_carteira_atividade_propria: ['Obrigada por responder!', REUNIAO],
   sem_qualidade_segurada: [
-    'Obrigado por me contar tudo isso.',
+    'Obrigada por me contar tudo isso.',
     'Pelo que você falou, quando o bebê nasceu você não tinha vínculo com o INSS: não trabalhava de carteira nem pagava o INSS por conta própria.',
     'Por isso, infelizmente, não dá para pedir o salário-maternidade desta vez.',
     'Uma dica importante: numa próxima gravidez, se você pagar a guia do INSS como contribuinte facultativa antes do parto, já garante o direito ao benefício.',
     'Se quiser saber como pagar essa guia, é só me chamar.',
   ],
   periodo_de_graca: [
-    'Obrigado por responder! Pelas datas que você contou, vale a pena o advogado olhar o seu caso.',
+    'Obrigada por responder! Pelas datas que você contou, vale a pena o advogado olhar o seu caso.',
     REUNIAO,
   ],
   fora_do_periodo_de_graca: [
-    'Obrigado por responder. Pelas datas que você contou, já passou muito tempo desde a sua última carteira assinada.',
+    'Obrigada por responder. Pelas datas que você contou, já passou muito tempo desde a sua última carteira assinada.',
     'Por isso, infelizmente, não dá para pedir o salário-maternidade agora.',
     'Se alguma data estiver diferente, é só me chamar de novo.',
   ],
   demissao_nao_informada: [
-    'Obrigado por responder. Sem a data da sua última saída de um emprego de carteira, não consigo seguir agora.',
+    'Obrigada por responder. Sem a data da sua última saída de um emprego de carteira, não consigo seguir agora.',
     'Essa data fica na carteira de trabalho ou no app Carteira de Trabalho Digital. Quando tiver, é só me chamar.',
   ],
   trabalho_sem_registro: [
-    'Obrigado por responder. Quando o trabalho é sem registro na carteira, esse pedido infelizmente não costuma dar certo.',
+    'Obrigada por responder. Quando o trabalho é sem registro na carteira, esse pedido infelizmente não costuma dar certo.',
     'Se você teve algum emprego de carteira assinada, me chama de novo.',
   ],
   ainda_empregada: [
-    'Obrigado por responder. Como você ainda trabalha de carteira assinada, quem paga o salário-maternidade é a própria empresa.',
+    'Obrigada por responder. Como você ainda trabalha de carteira assinada, quem paga o salário-maternidade é a própria empresa.',
     'Se a empresa não pagar, me chama que a gente te ajuda.',
   ],
   gestante_ainda_empregada: [
     'Que bom que você está trabalhando! Nesse caso, quem paga o salário-maternidade é a própria empresa, quando o bebê nascer.',
     'Se a empresa não pagar, me chama que a gente te ajuda.',
   ],
-  gestante_sem_data_demissao: ['Obrigado por responder!', HUMANO],
+  gestante_sem_data_demissao: ['Obrigada por responder!', HUMANO],
   filho_acima_de_5_anos: [
-    'Obrigado por responder. O salário-maternidade só pode ser pedido até 5 anos depois do nascimento.',
+    'Obrigada por responder. O salário-maternidade só pode ser pedido até 5 anos depois do nascimento.',
     'Por isso, infelizmente, não dá para pedir agora. Se precisar de outra ajuda, é só chamar.',
   ],
   licenca_ja_recebida: [
-    'Obrigado por me contar.',
+    'Obrigada por me contar.',
     'Como você tirou a licença e a empresa pagou, o salário-maternidade deste bebê já foi recebido. Ele é pago uma vez só por nascimento.',
     'Por isso não há o que pedir agora. Se precisar de outra ajuda, é só chamar.',
   ],
   licenca_nao_paga: [
-    'Obrigado por me contar! Se você estava de carteira e não recebeu a licença, vale a pena o advogado olhar o seu caso.',
+    'Obrigada por me contar! Se você estava de carteira e não recebeu a licença, vale a pena o advogado olhar o seu caso.',
     REUNIAO,
   ],
   demissao_apos_fato_gerador: [
-    'Obrigado por responder! O seu caso precisa de uma olhada com mais calma.',
+    'Obrigada por responder! O seu caso precisa de uma olhada com mais calma.',
     HUMANO,
   ],
 }
 
 export const DESFECHO_BPC: Record<MotivoBpc, Baloes> = {
   renda_acima_do_limite: [
-    'Obrigado por responder. Pela renda da casa e pelo número de pessoas, o benefício infelizmente não pode ser pedido agora.',
+    'Obrigada por responder. Pela renda da casa e pelo número de pessoas, o benefício infelizmente não pode ser pedido agora.',
     'A regra do governo é bem apertada. Se a renda da casa diminuir, me chama de novo.',
   ],
   renda_desconhecida: [
-    'Obrigado por responder! Para entender a renda da casa com calma, vou chamar alguém da equipe.',
+    'Obrigada por responder! Para entender a renda da casa com calma, vou chamar alguém da equipe.',
     HUMANO,
   ],
   sem_laudo: [
-    'Obrigado por responder. Para pedir o benefício, a criança precisa de um laudo médico.',
+    'Obrigada por responder. Para pedir o benefício, a criança precisa de um laudo médico.',
     'Procure o posto de saúde ou o CAPS da sua cidade para fazer a avaliação.',
-    'Daqui a uns 2 meses a gente volta a falar com você, combinado?',
+    'Daqui a uns 2 meses a gente volta a falar com você para seguir com o pedido, já com o laudo em mãos, combinado?',
   ],
   renda_dentro_do_limite_com_laudo: [
-    'Obrigado por responder! Vale a pena o advogado olhar o caso da criança.',
+    'Obrigada por responder! Vale a pena o advogado olhar o caso da criança.',
     REUNIAO,
   ],
 }
@@ -341,22 +350,15 @@ export const WHATSAPP = {
     'Pode me mandar a resposta escrita, por favor?',
   ],
   /** Áudio que não deu para transcrever (ruído, muito curto, falha). */
-  audioNaoEntendido: [
-    'Desculpe, não consegui entender o seu áudio.',
-    'Pode mandar de novo ou escrever a resposta, por favor?',
-  ],
+  audioNaoEntendido: ['Não consegui ouvir bem o seu áudio. Pode mandar de novo ou escrever?'],
   /** Foto, documento ou outro arquivo sem texto. */
   midiaRecebida: [
-    'Recebi o seu arquivo, obrigado! A equipe vai olhar com calma depois.',
-    'Por aqui, me responde por escrito a última pergunta, por favor.',
+    'Recebi o arquivo, obrigada! A equipe vai olhar depois. Agora me responde a pergunta, por favor.',
   ],
   /** Primeira mensagem depois do desfecho: a conversa passa para a equipe. */
   depoisDoDesfecho: [
-    'Recebi a sua mensagem! Uma pessoa da nossa equipe vai ler e te responder por aqui, tá bom?',
+    'Recebi sua mensagem! Uma pessoa da equipe vai te responder aqui assim que puder.',
   ],
   /** Falha do sistema no meio da conversa: a conversa passa para a equipe. */
-  erroInterno: [
-    'Desculpe, tive um problema aqui do meu lado.',
-    'Uma pessoa da nossa equipe vai continuar com você aqui mesmo. Aguarde só um pouquinho, tá bom?',
-  ],
+  erroInterno: ['Tive um probleminha aqui. Uma pessoa da equipe vai continuar com você em breve.'],
 }

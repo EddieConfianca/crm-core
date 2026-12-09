@@ -11,7 +11,8 @@ export function dataLocalDeHoje(agora: Date = new Date()): DataISO {
 }
 
 export const CONFIG: ConfigDemo = {
-  nomeEscritorio: 'ColaresJur',
+  // Na demo o nome é fixo aqui; no bot vem da conta (canal_whatsapp.nome_escritorio).
+  nomeEscritorio: 'Colares Assessoria Jurídica',
   salarioMinimo: SALARIO_MINIMO_VIGENTE,
   // Para revisar um cenário com data fixa, troque por uma string, ex.: '2026-12-02'.
   hoje: dataLocalDeHoje(),
