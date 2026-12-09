@@ -41,6 +41,12 @@ export interface Pipeline {
   etapas: Etapa[]
 }
 
+/**
+ * Nome do escritório com que o bot do WhatsApp se apresenta ("assistente virtual da ...").
+ * Gravado em canal_whatsapp.nome_escritorio só quando está vazio: depois, quem manda é o banco.
+ */
+export const NOME_ESCRITORIO = 'Colares Assessoria Jurídica'
+
 /** Rótulo "Serviço" vira "Benefício" (configuracao_label). */
 export const LABELS: Record<string, string> = { Servico: 'Benefício' }
 
@@ -89,12 +95,19 @@ export const PIPELINES: Pipeline[] = [
     nome: 'Comercial',
     padrao: true,
     etapas: [
-      // 1ª etapa: onde as rotas de integração criam o negócio do bot.
+      // Funil dos benefícios (Salário-maternidade, BPC/LOAS...): o benefício fica no
+      // atendimento. Etapas que o bot usa (packages/juridico, ETAPA_DO_RESULTADO):
+      // 1ª etapa: o bot abre o atendimento aqui quando identifica o assunto; quem abandona
+      // a triagem no meio fica nela, com as respostas que deu.
       { nome: 'Triagem pelo bot', tipo: 'aberta' },
+      // Resultado "humano": a equipe continua a conversa (09/12).
+      { nome: 'Com a equipe', tipo: 'aberta' },
+      // Resultado "reunião": para o advogado marcar a reunião.
       { nome: 'Qualificado', tipo: 'aberta' },
       { nome: 'Reunião agendada', tipo: 'aberta' },
       { nome: 'Contrato enviado', tipo: 'aberta' },
       { nome: 'Contrato assinado', tipo: 'ganha' },
+      // Resultado "desqualificado": perdido, com o motivo do desfecho como motivo da perda.
       { nome: 'Desqualificado', tipo: 'perdida' },
       { nome: 'Não fechou', tipo: 'perdida' },
     ],

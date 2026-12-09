@@ -6,6 +6,7 @@ import {
   camposComOpcoes,
   FUNIL_DO_SIGNUP,
   LABELS,
+  NOME_ESCRITORIO,
   PIPELINES,
   RENOMEAR_ETAPAS_DO_SIGNUP,
   SERVICOS,
@@ -166,8 +167,8 @@ async function executar(tx: Tx, opcoes: OpcoesSeed): Promise<ResultadoSeed> {
   // ------------------------------------------------------------------ canal de WhatsApp
   if (opcoes.canal) {
     const { instancia, numero } = opcoes.canal
-    const [canal] = await tx<{ conta_id: string }[]>`
-      select conta_id from canal_whatsapp where instancia = ${instancia}
+    const [canal] = await tx<{ conta_id: string; nome_escritorio: string | null }[]>`
+      select conta_id, nome_escritorio from canal_whatsapp where instancia = ${instancia}
     `
     if (canal && canal.conta_id !== contaId) {
       throw new ErroSeed(`Instância ${instancia} já pertence a outra conta.`)
@@ -176,10 +177,17 @@ async function executar(tx: Tx, opcoes: OpcoesSeed): Promise<ResultadoSeed> {
       // Conta mestre: Evolution não oficial, só para testes internos (docs/alinhamento.md).
       // bot_ativo começa desligado: alguém liga quando o fluxo estiver conferido.
       await tx`
-        insert into canal_whatsapp (conta_id, instancia, numero, conector, bot_ativo)
-        values (${contaId}, ${instancia}, ${numero.replace(/\D/g, '')}, 'evolution_baileys', false)
+        insert into canal_whatsapp (conta_id, instancia, numero, conector, bot_ativo, nome_escritorio)
+        values (${contaId}, ${instancia}, ${numero.replace(/\D/g, '')}, 'evolution_baileys', false,
+          ${NOME_ESCRITORIO})
       `
       mudancas.push(`canal de WhatsApp ${instancia}`)
+    } else if (!canal.nome_escritorio?.trim()) {
+      // Canal de antes de 09/12: ganha o nome do escritório; nome já preenchido não muda.
+      await tx`
+        update canal_whatsapp set nome_escritorio = ${NOME_ESCRITORIO} where instancia = ${instancia}
+      `
+      mudancas.push(`canal de WhatsApp ${instancia}: nome do escritório`)
     }
   }
 

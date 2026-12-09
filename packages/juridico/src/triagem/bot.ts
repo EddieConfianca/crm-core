@@ -1,0 +1,270 @@
+/**
+ * Conversa do bot do WhatsApp por cima do motor de diálogo: o que muda em relação à demo.
+ *
+ * - A pessoa manda a primeira mensagem. Se ela já diz o assunto ("tô grávida"), o bot
+ *   cumprimenta, avisa sobre a LGPD e já faz a primeira pergunta do fluxo.
+ * - Se o nome do perfil do WhatsApp não serve, o bot pergunta o nome antes de tudo.
+ * - Depois do desfecho, a primeira mensagem recebe um aviso e a conversa passa para a
+ *   equipe (o bot se cala).
+ *
+ * Funções puras: o app (apps/web/lib/bot) guarda o estado, chama a IA quando
+ * `entendeu = false` e grava no CRM a partir dos `eventos`.
+ */
+import {
+  iniciarDialogo,
+  responderDialogo,
+  type ConfigTriagem,
+  type EstadoDialogo,
+  type Leitura,
+  type PerguntaAberta,
+  type TextosFim,
+} from './dialogo'
+import { WHATSAPP } from './mensagens'
+import { detectarFluxo, normalizar, type Fluxo } from './palavras-chave'
+
+type Baloes = readonly string[]
+
+/** O que o bot diz depois do desfecho e quando o motor falha. */
+export const FIM_WHATSAPP: TextosFim = {
+  encerrada: WHATSAPP.depoisDoDesfecho,
+  erro: WHATSAPP.erroInterno,
+}
+
+export interface EstadoBot {
+  versao: 1
+  /**
+   * - `nome`: esperando a pessoa dizer o nome;
+   * - `triagem`: motor de diálogo conduzindo (inclusive já com desfecho);
+   * - `equipe`: a conversa passou para a equipe; o bot não fala mais.
+   */
+  etapa: 'nome' | 'triagem' | 'equipe'
+  nome: string | null
+  tentativasNome: number
+  /** Primeira mensagem, guardada enquanto o bot pergunta o nome (se ela já disse o assunto). */
+  pendente: string | null
+  dialogo: EstadoDialogo | null
+}
+
+/** O que mudou neste passo e o app precisa gravar no CRM. */
+export interface EventosBot {
+  /** A pessoa disse o nome agora. */
+  nome?: string
+  /** O assunto foi escolhido agora: o app abre a triagem e o atendimento. */
+  fluxo?: Fluxo
+  /** A triagem acabou agora (desfecho do motor ou erro). */
+  concluiu?: true
+  /** A conversa passa para a equipe agora. */
+  passouParaEquipe?: true
+}
+
+export interface PassoBot {
+  estado: EstadoBot
+  baloes: Baloes
+  /** `false` quando o bot não entendeu e vai perguntar de novo (vale tentar a IA). */
+  entendeu: boolean
+  /** Pergunta do motor em aberto; `null` fora da triagem ou depois do desfecho. */
+  pergunta: PerguntaAberta | null
+  leitura: Leitura | null
+  eventos: EventosBot
+}
+
+/* ---------------------------------- Nome ---------------------------------- */
+
+const NAO_E_NOME = new Set([
+  'oi',
+  'ola',
+  'oie',
+  'bom',
+  'boa',
+  'dia',
+  'tarde',
+  'noite',
+  'sim',
+  'nao',
+  'ok',
+  'eu',
+  'cliente',
+  'usuario',
+  'whatsapp',
+  'teste',
+  'quero',
+  'preciso',
+  'gravida',
+  'maternidade',
+  'autismo',
+  'bpc',
+  'loas',
+])
+
+const PREFIXOS_NOME =
+  /^(?:(?:oi|ola|bom dia|boa tarde|boa noite)[,!. ]+)?(?:meu nome (?:e|eh)|me chamo|eu me chamo|eu sou (?:a|o)?|sou (?:a|o)?|aqui (?:e|eh) (?:a|o)?|pode me chamar de|e|eh)\s+/
+
+/**
+ * Nome aproveitável do perfil do WhatsApp ou da resposta da pessoa: só letras, de 1 a 4
+ * palavras, sem número. Devolve o nome limpo (iniciais maiúsculas) ou `null`.
+ */
+export function nomeUtilizavel(texto: string | null | undefined): string | null {
+  if (!texto) return null
+  if (/\d/.test(texto)) return null
+  const original = texto
+    .normalize('NFC')
+    .replace(/[^\p{L}\s'-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  // Tira "meu nome é", "sou a"... comparando sem acento, mas devolve o texto com acento.
+  const semAcento = normalizar(original)
+  const prefixo = PREFIXOS_NOME.exec(semAcento)
+  const limpo = (prefixo ? original.slice(prefixo[0].length) : original).trim()
+  const palavras = limpo.split(' ').filter(Boolean)
+  if (!palavras.length || palavras.length > 4) return null
+  if (palavras.some((p) => NAO_E_NOME.has(normalizar(p)))) return null
+  if (limpo.replace(/[^\p{L}]/gu, '').length < 2) return null
+  return palavras
+    .map((p) =>
+      palavras.length > 1 && /^(da|das|de|do|dos|e)$/i.test(p)
+        ? p.toLowerCase()
+        : p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(),
+    )
+    .join(' ')
+    .slice(0, 60)
+}
+
+/* ------------------------------- Passo a passo ------------------------------- */
+
+function semPergunta(estado: EstadoBot, baloes: Baloes, eventos: EventosBot = {}): PassoBot {
+  return { estado, baloes, entendeu: true, pergunta: null, leitura: null, eventos }
+}
+
+/** Abre a triagem: início do motor e, se a mensagem já diz o assunto, a primeira pergunta. */
+function abrir(
+  base: EstadoBot,
+  texto: string | null,
+  config: ConfigTriagem,
+  primeiroBalao: string | null,
+  eventos: EventosBot,
+): PassoBot {
+  const inicio = iniciarDialogo(config)
+  // primeiroBalao: null = início inteiro; texto = no lugar da saudação ("Prazer, Maria!");
+  // '' = sem a saudação (o bot já cumprimentou ao pedir o nome).
+  const abertura =
+    primeiroBalao === null
+      ? inicio.baloes
+      : primeiroBalao
+        ? [primeiroBalao, ...inicio.baloes.slice(1)]
+        : inicio.baloes.slice(1)
+  if (texto && detectarFluxo(texto)) {
+    const p = responderDialogo(inicio.estado, texto, config, FIM_WHATSAPP)
+    return {
+      estado: { ...base, etapa: 'triagem', pendente: null, dialogo: p.estado },
+      // Sem o "Como posso te ajudar hoje?": a pessoa já disse.
+      baloes: [...abertura.slice(0, -1), ...p.baloes],
+      entendeu: true,
+      pergunta: p.pergunta,
+      leitura: p.leitura,
+      eventos: { ...eventos, fluxo: p.estado.fluxo ?? undefined },
+    }
+  }
+  return {
+    estado: { ...base, etapa: 'triagem', pendente: null, dialogo: inicio.estado },
+    baloes: abertura,
+    entendeu: true,
+    pergunta: inicio.pergunta,
+    leitura: null,
+    eventos,
+  }
+}
+
+/**
+ * Primeira mensagem de um contato novo. `nomeWhatsapp` é o nome do perfil (pushName).
+ * `texto` pode ser `null` (a primeira mensagem foi um áudio ou uma foto).
+ */
+export function comecarBot(
+  texto: string | null,
+  nomeWhatsapp: string | null,
+  config: ConfigTriagem,
+): PassoBot {
+  const nome = nomeUtilizavel(nomeWhatsapp)
+  const base: EstadoBot = {
+    versao: 1,
+    etapa: 'nome',
+    nome,
+    tentativasNome: 0,
+    pendente: null,
+    dialogo: null,
+  }
+  if (!nome) {
+    return semPergunta(
+      { ...base, pendente: texto && detectarFluxo(texto) ? texto : null },
+      WHATSAPP.pedirNome(config.nomeEscritorio),
+    )
+  }
+  return abrir(base, texto, config, null, {})
+}
+
+/** Uma mensagem (ou várias juntas) da pessoa, depois da primeira. */
+export function responderBot(estado: EstadoBot, texto: string, config: ConfigTriagem): PassoBot {
+  if (estado.etapa === 'equipe') return semPergunta(estado, [])
+
+  if (estado.etapa === 'nome' || !estado.dialogo) {
+    const nome = nomeUtilizavel(texto)
+    if (nome) {
+      return abrir({ ...estado, nome }, estado.pendente, config, WHATSAPP.agradecerNome(nome), {
+        nome,
+      })
+    }
+    if (estado.tentativasNome < 1) {
+      return {
+        ...semPergunta({ ...estado, tentativasNome: estado.tentativasNome + 1 }, []),
+        baloes: WHATSAPP.pedirNomeDeNovo,
+        entendeu: false,
+      }
+    }
+    // Segunda resposta que não parece nome: segue sem o nome (a equipe pergunta depois).
+    // Se a resposta já diz o assunto, vale como a primeira mensagem.
+    return abrir(estado, estado.pendente ?? texto, config, '', {})
+  }
+
+  const antes = estado.dialogo
+  if (antes.encerrada) {
+    // Primeira mensagem depois do desfecho: avisa e passa para a equipe.
+    return semPergunta({ ...estado, etapa: 'equipe' }, FIM_WHATSAPP.encerrada, {
+      passouParaEquipe: true,
+    })
+  }
+
+  const p = responderDialogo(antes, texto, config, FIM_WHATSAPP)
+  const eventos: EventosBot = {}
+  if (!antes.fluxo && p.estado.fluxo) eventos.fluxo = p.estado.fluxo
+  if (p.estado.encerrada) eventos.concluiu = true
+  return {
+    estado: { ...estado, dialogo: p.estado },
+    baloes: p.baloes,
+    entendeu: p.entendeu,
+    pergunta: p.pergunta,
+    leitura: p.leitura,
+    eventos,
+  }
+}
+
+/** Mídia sem texto que dê para ler (áudio sem transcrição, foto, documento). */
+export type MidiaSemTexto = 'audio_sem_transcricao' | 'audio_nao_entendido' | 'arquivo'
+
+/** O que o bot responde quando o lote só tem mídia sem texto. */
+export function baloesDeMidia(midias: readonly MidiaSemTexto[]): Baloes {
+  if (midias.includes('audio_sem_transcricao')) return WHATSAPP.audioSemTranscricao
+  if (midias.includes('audio_nao_entendido')) return WHATSAPP.audioNaoEntendido
+  return WHATSAPP.midiaRecebida
+}
+
+/** Passa a conversa para a equipe (erro do sistema ou falha ao gravar). */
+export function passarParaEquipe(estado: EstadoBot | null): EstadoBot {
+  return {
+    versao: 1,
+    nome: null,
+    tentativasNome: 0,
+    pendente: null,
+    dialogo: null,
+    ...estado,
+    etapa: 'equipe',
+  }
+}

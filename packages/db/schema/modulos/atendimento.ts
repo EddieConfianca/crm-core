@@ -155,3 +155,22 @@ export const consentimento = pgTable('consentimento', {
   revogadoEm: timestamp('revogado_em', { withTimezone: true }),
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
 })
+
+// Estado do bot do WhatsApp em cada conversa (motor de diálogo de @crmcore/juridico, em JSON),
+// entre uma mensagem e outra. Técnico: só a integração (service_role) grava; admin/dono leem.
+// Sem dado sensível: o laudo (B4) é a última pergunta e sai do estado antes de gravar.
+// `processado_ate`: criado_em da última mensagem do cliente que o bot já leu.
+export const estadoBot = pgTable('estado_bot', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  contaId: uuid('conta_id')
+    .notNull()
+    .references(() => conta.id, { onDelete: 'cascade' }),
+  conversaId: uuid('conversa_id')
+    .notNull()
+    .unique()
+    .references(() => conversa.id, { onDelete: 'cascade' }),
+  estado: jsonb('estado').$type<Record<string, unknown>>().notNull(),
+  processadoAte: timestamp('processado_ate', { withTimezone: true }),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+})

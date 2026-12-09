@@ -56,6 +56,7 @@ const TABELAS = [
   'mensagem',
   'triagem',
   'dado_sensivel',
+  'estado_bot',
   'consentimento',
   'documento_assinavel',
   'envelope',

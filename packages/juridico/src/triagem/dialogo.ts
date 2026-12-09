@@ -1,15 +1,20 @@
 /**
- * Motor de diálogo da simulação: repassa as mensagens digitadas, uma a uma, pelos
- * interpretadores de texto e pelo motor de regras real.
+ * Motor de diálogo da triagem, o mesmo na demo (apps/demo-triagem) e no bot do WhatsApp
+ * (apps/web, lib/bot): lê cada mensagem pelos interpretadores de texto e pelo motor de
+ * regras real.
  *
  * Quem decide qual campo perguntar e o desfecho é sempre `desfechoMaternidade` /
- * `desfechoBpc`. Aqui só se decide COMO perguntar (texto, subperguntas de B1 e B2a)
- * e como ler a resposta digitada.
+ * `desfechoBpc` (CLAUDE.md, regra 5). Aqui só se decide COMO perguntar (texto, subperguntas
+ * de B1 e B2a) e como ler a resposta digitada.
+ *
+ * Funções puras. O estado (`EstadoDialogo`) é JSON simples: o bot guarda no banco entre uma
+ * mensagem e outra; a demo refaz a conversa inteira a cada mensagem (`conversar`).
  */
 import {
   desfechoBpc,
   desfechoMaternidade,
   type CampoMaternidade,
+  type DataISO,
   type MembroFamilia,
   type ParcelaRenda,
   type RendaPorPartes,
@@ -18,7 +23,6 @@ import {
   type RespostasBpc,
   type RespostasMaternidade,
 } from '@crmcore/regras'
-import type { ConfigDemo } from './config'
 import {
   ehNaoSei,
   formatarMesAno,
@@ -38,9 +42,7 @@ import {
   BPC,
   DESFECHO_BPC,
   DESFECHO_MATERNIDADE,
-  ERRO,
   ESCOLHA_FLUXO,
-  ENCERRADA,
   LISTA,
   OPCOES_FLUXO,
   inicio,
@@ -51,6 +53,38 @@ import { detectarFluxo, type Fluxo } from './palavras-chave'
 import { passoBpc, passoMaternidade } from './passos'
 
 type Baloes = readonly string[]
+
+/**
+ * Parâmetros da triagem. O motor de regras nunca lê o relógio nem a configuração:
+ * tudo chega por argumento a partir daqui.
+ */
+export interface ConfigTriagem {
+  /** Nome com que o bot se apresenta. */
+  nomeEscritorio: string
+  /** Salário mínimo vigente, em centavos (2026: R$ 1.621,00). Atualizar todo janeiro. */
+  salarioMinimo: number
+  /** Data de hoje (YYYY-MM-DD) usada no M2a (estimativa do parto) e como limite das datas. */
+  hoje: DataISO
+}
+
+/** O que o bot diz quando chega mensagem depois do desfecho e quando o motor falha. */
+export interface TextosFim {
+  encerrada: Baloes
+  erro: Baloes
+}
+
+/**
+ * O tipo de resposta que a pergunta em aberto espera. Serve para a IA (bot do WhatsApp)
+ * extrair o valor de um texto livre que as palavras-chave não resolveram; o valor extraído
+ * volta como texto e passa pelos mesmos interpretadores.
+ */
+export type Esperado =
+  | { tipo: 'simNao' }
+  | { tipo: 'data' }
+  | { tipo: 'valor' }
+  | { tipo: 'inteiro'; min: number; max: number }
+  | { tipo: 'escolha'; lista: string }
+  | { tipo: 'dataOuEscolha'; lista: string }
 
 export interface MensagemDigitada {
   texto: string
@@ -104,8 +138,26 @@ interface EstadoB1 {
 type EtapaB2a =
   'trabalho' | 'trabalhoValor' | 'maisTrabalho' | 'beneficio' | 'beneficioValor' | 'maisBeneficio'
 
+/** Estado da conversa entre uma mensagem e outra. JSON simples (sem funções nem datas). */
+export interface EstadoDialogo {
+  fluxo: Fluxo | null
+  pediuEscolha: boolean
+  mat: RespostasMaternidade
+  m2Repetida: boolean
+  bpc: RespostasBpc
+  b1: EstadoB1
+  b2a: { etapa: EtapaB2a; parcelas: ParcelaRenda[] }
+  anotacoes: Anotacao[]
+  /** Quantas vezes seguidas o bot não entendeu a pergunta em aberto. */
+  falhas: number
+  /** Passo do roteiro da pergunta em aberto (ou da última respondida, no desfecho). */
+  passo: string
+  /** Há desfecho (ou erro do motor): a triagem acabou. */
+  encerrada: boolean
+}
+
 interface Sessao {
-  config: ConfigDemo
+  config: ConfigTriagem
   fluxo: Fluxo | null
   pediuEscolha: boolean
   mat: RespostasMaternidade
@@ -121,6 +173,7 @@ type Resposta = { tipo: 'avancar'; baloes?: Baloes } | { tipo: 'repetir'; baloes
 interface Pergunta {
   passo: string
   baloes: Baloes
+  esperado: Esperado
   /** `falhas`: quantas vezes seguidas o bot já não entendeu esta pergunta. */
   responder: (texto: string, falhas: number) => Resposta
 }
@@ -156,6 +209,7 @@ function simNao(
   return {
     passo,
     baloes,
+    esperado: { tipo: 'simNao' },
     responder: (t, falhas) => {
       // Depois da 1ª falha o bot oferece "1 - sim, 2 - não"; aceita o número.
       const numero = falhas > 0 ? /^\s*([12])\s*$/.exec(t) : null
@@ -203,6 +257,7 @@ function data(
   return {
     passo,
     baloes,
+    esperado: { tipo: 'data' },
     responder: (t, falhas) => {
       const r = lerData(t, hoje, limite, falhas)
       if (r === 'naoSei' && aoNaoSei) return aoNaoSei()
@@ -223,6 +278,7 @@ function valor(
   return {
     passo,
     baloes,
+    esperado: { tipo: 'valor' },
     responder: (t, falhas) => {
       const r = interpretarValor(t)
       if (r.tipo === 'naoSei') return aoNaoSei()
@@ -243,6 +299,7 @@ function inteiro(
   return {
     passo,
     baloes,
+    esperado: { tipo: 'inteiro', ...faixa },
     responder: (t, falhas) => {
       const r = interpretarInteiro(t, faixa)
       if (r.tipo === 'naoSei') return repetirVariante(NAO_ENTENDI.naoSeiNumero, falhas)
@@ -269,6 +326,7 @@ function escolha<T>(
   return {
     passo,
     baloes,
+    esperado: { tipo: 'escolha', lista: listaNumerada },
     responder: (t, falhas) => {
       const r = interpretarEscolha(t, opcoes)
       if (r.tipo !== 'ok') return naoEntendiEscolha(listaNumerada, falhas)
@@ -289,6 +347,7 @@ function perguntaInicio(s: Sessao): Pergunta {
     return {
       passo: 'B0',
       baloes: inicio(s.config.nomeEscritorio),
+      esperado: { tipo: 'escolha', lista: OPCOES_FLUXO },
       responder: (t) => {
         const f = detectarFluxo(t)
         if (!f) {
@@ -411,6 +470,7 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
       return {
         passo,
         baloes: MATERNIDADE.saidaAntesDoNascimento,
+        esperado: { tipo: 'data' },
         responder: (t, falhas) => {
           const d = lerData(t, hoje, 'ate_hoje', falhas)
           if (d === 'naoSei') return repetirVariante(MATERNIDADE.saidaAntesNaoSei, falhas)
@@ -430,6 +490,7 @@ function perguntaMaternidade(s: Sessao, campo: CampoMaternidade): Pergunta {
       return {
         passo,
         baloes: MATERNIDADE.demissao,
+        esperado: { tipo: 'dataOuEscolha', lista: LISTA.demissao },
         responder: (t, falhas) => {
           if (ehNaoSei(t)) {
             r.demissao = { tipo: 'nao_informou' }
@@ -626,24 +687,58 @@ function proxima(s: Sessao, l: Leitura | null): Pergunta | null {
     : perguntaBpc(s, l.resultado.campo)
 }
 
-function baloesFinais(l: Leitura): Baloes {
+function baloesFinais(l: Leitura, fim: TextosFim): Baloes {
   if (l.fluxo === 'maternidade') {
     const r = l.resultado
-    return r.tipo === 'desfecho' ? DESFECHO_MATERNIDADE[r.motivo] : r.tipo === 'erro' ? ERRO : []
+    return r.tipo === 'desfecho'
+      ? DESFECHO_MATERNIDADE[r.motivo]
+      : r.tipo === 'erro'
+        ? fim.erro
+        : []
   }
   const r = l.resultado
-  return r.tipo === 'desfecho' ? DESFECHO_BPC[r.motivo] : r.tipo === 'erro' ? ERRO : []
+  return r.tipo === 'desfecho' ? DESFECHO_BPC[r.motivo] : r.tipo === 'erro' ? fim.erro : []
 }
 
-/**
- * Repassa a conversa inteira a partir das mensagens digitadas. Função pura: a mesma lista
- * de mensagens sempre gera a mesma conversa.
- */
-export function conversar(
-  digitadas: readonly MensagemDigitada[],
-  config: ConfigDemo,
-  horaInicio: string,
-): Conversa {
+/** Pergunta em aberto, como a IA do bot precisa: passo, texto e o que se espera. */
+export interface PerguntaAberta {
+  passo: string
+  baloes: Baloes
+  esperado: Esperado
+}
+
+/** Resultado de um passo da conversa. */
+export interface PassoDialogo {
+  /** Estado novo (o recebido nunca é alterado). */
+  estado: EstadoDialogo
+  /** Balões que o bot manda agora, na ordem. */
+  baloes: Baloes
+  /** `false` quando o bot não entendeu a resposta e vai perguntar de novo. */
+  entendeu: boolean
+  /** Pergunta em aberto depois deste passo; `null` com a triagem encerrada. */
+  pergunta: PerguntaAberta | null
+  /** `null` enquanto o fluxo não foi escolhido. */
+  leitura: Leitura | null
+}
+
+function sessao(estado: EstadoDialogo, config: ConfigTriagem): Sessao {
+  const { falhas: _f, passo: _p, encerrada: _e, ...resto } = structuredClone(estado)
+  return { ...resto, config }
+}
+
+function fechar(
+  s: Sessao,
+  extra: Pick<EstadoDialogo, 'falhas' | 'passo' | 'encerrada'>,
+): EstadoDialogo {
+  const { config: _c, ...resto } = s
+  return { ...resto, ...extra }
+}
+
+const aberta = (p: Pergunta | null): PerguntaAberta | null =>
+  p && { passo: p.passo, baloes: p.baloes, esperado: p.esperado }
+
+/** Começa a conversa: o bot cumprimenta, avisa sobre a LGPD e pergunta o assunto (B0). */
+export function iniciarDialogo(config: ConfigTriagem): PassoDialogo {
   const s: Sessao = {
     config,
     fluxo: null,
@@ -655,40 +750,99 @@ export function conversar(
     b2a: { etapa: 'trabalho', parcelas: [] },
     anotacoes: [],
   }
+  const pergunta = proxima(s, null)!
+  return {
+    estado: fechar(s, { falhas: 0, passo: pergunta.passo, encerrada: false }),
+    baloes: pergunta.baloes,
+    entendeu: true,
+    pergunta: aberta(pergunta),
+    leitura: null,
+  }
+}
+
+/** Uma mensagem da pessoa: lê a resposta, pergunta o próximo campo ou dá o desfecho. */
+export function responderDialogo(
+  estado: EstadoDialogo,
+  texto: string,
+  config: ConfigTriagem,
+  fim: TextosFim,
+): PassoDialogo {
+  const s = sessao(estado, config)
+  const antes = ler(s)
+  if (estado.encerrada) {
+    return { estado, baloes: fim.encerrada, entendeu: true, pergunta: null, leitura: antes }
+  }
+  const pergunta = proxima(s, antes)
+  if (!pergunta) {
+    // Estado salvo antes de uma mudança de regra: já não há pergunta em aberto.
+    const passo = { falhas: 0, passo: estado.passo, encerrada: true }
+    return {
+      estado: fechar(s, passo),
+      baloes: antes ? baloesFinais(antes, fim) : fim.erro,
+      entendeu: true,
+      pergunta: null,
+      leitura: antes,
+    }
+  }
+
+  const r = pergunta.responder(texto, estado.falhas)
+  const baloes: string[] = [...(r.baloes ?? [])]
+  if (r.tipo === 'repetir') {
+    return {
+      estado: fechar(s, { falhas: estado.falhas + 1, passo: pergunta.passo, encerrada: false }),
+      baloes,
+      entendeu: false,
+      pergunta: aberta(pergunta),
+      leitura: ler(s),
+    }
+  }
+
+  const leitura = ler(s)
+  const seguinte = proxima(s, leitura)
+  if (seguinte) baloes.push(...seguinte.baloes)
+  else if (leitura) baloes.push(...baloesFinais(leitura, fim))
+  return {
+    estado: fechar(s, {
+      falhas: 0,
+      passo: seguinte?.passo ?? pergunta.passo,
+      encerrada: seguinte === null,
+    }),
+    baloes,
+    entendeu: true,
+    pergunta: aberta(seguinte),
+    leitura,
+  }
+}
+
+/**
+ * Repassa a conversa inteira a partir das mensagens digitadas (demo). Função pura: a mesma
+ * lista de mensagens sempre gera a mesma conversa.
+ */
+export function conversar(
+  digitadas: readonly MensagemDigitada[],
+  config: ConfigTriagem,
+  horaInicio: string,
+  fim: TextosFim,
+): Conversa {
   const baloes: Balao[] = []
   const falar = (autor: Balao['autor'], textos: Baloes, hora: string) => {
     for (const texto of textos) baloes.push({ id: baloes.length, autor, texto, hora })
   }
 
-  let leitura = ler(s)
-  let pergunta = proxima(s, leitura)
-  let passo = pergunta?.passo ?? ''
-  let falhas = 0
-  if (pergunta) falar('bot', pergunta.baloes, horaInicio)
-
+  let passo = iniciarDialogo(config)
+  falar('bot', passo.baloes, horaInicio)
   for (const { texto, hora } of digitadas) {
     falar('pessoa', [texto], hora)
-    if (!pergunta) {
-      falar('bot', ENCERRADA, hora)
-      continue
-    }
-    const r = pergunta.responder(texto, falhas)
-    if (r.baloes) falar('bot', r.baloes, hora)
-    if (r.tipo === 'repetir') {
-      falhas++
-      continue
-    }
-    falhas = 0
-
-    leitura = ler(s)
-    pergunta = proxima(s, leitura)
-    if (pergunta) {
-      passo = pergunta.passo
-      falar('bot', pergunta.baloes, hora)
-    } else if (leitura) {
-      falar('bot', baloesFinais(leitura), hora)
-    }
+    passo = responderDialogo(passo.estado, texto, config, fim)
+    falar('bot', passo.baloes, hora)
   }
 
-  return { baloes, passo, leitura, anotacoes: s.anotacoes, encerrada: pergunta === null }
+  const { estado, leitura } = passo
+  return {
+    baloes,
+    passo: estado.passo,
+    leitura,
+    anotacoes: estado.anotacoes,
+    encerrada: estado.encerrada,
+  }
 }

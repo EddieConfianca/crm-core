@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { configSupabase, opcoesCookie } from '@/lib/api/supabase'
+import { veioDoTunel } from '@/lib/bot/tunel'
 
 // Protege as páginas do app e renova a sessão (cookie httpOnly do Supabase).
 // Rotas da API não são redirecionadas: respondem 401 no formato da API.
@@ -11,6 +12,9 @@ const SO_SEM_SESSAO = ['/entrar', '/esqueci-senha']
 
 export async function middleware(req: NextRequest) {
   const caminho = req.nextUrl.pathname
+  // /api/interno/*: só a rede interna do Docker (webhook da Evolution). Pelo túnel, 404.
+  if (caminho.startsWith('/api/interno/') && veioDoTunel(req.headers))
+    return new NextResponse(null, { status: 404 })
   const api = caminho.startsWith('/api/')
   const publica = PUBLICAS.includes(caminho)
   let res = NextResponse.next({ request: req })

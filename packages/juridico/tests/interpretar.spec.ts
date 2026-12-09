@@ -7,7 +7,7 @@ import {
   interpretarValor,
   RE_NINGUEM_MAIS,
   RE_PESSOAS,
-} from '../src/interpretar'
+} from '../src/triagem/interpretar'
 
 const HOJE = '2026-12-02'
 

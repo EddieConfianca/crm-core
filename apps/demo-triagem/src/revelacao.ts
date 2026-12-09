@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Balao } from './conversa'
+import type { Balao } from '@crmcore/juridico'
 
 const reduzMovimento = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

@@ -1,7 +1,7 @@
 import { VERSAO_REGRAS } from '@crmcore/regras'
 import { useEffect, type ReactNode } from 'react'
-import type { Conversa } from '../conversa'
-import { formatarDataBr } from '../interpretar'
+import type { Conversa } from '@crmcore/juridico'
+import { formatarDataBr } from '@crmcore/juridico'
 import { PAINEL, TELA } from '../mensagens'
 
 function Linha({ rotulo, children }: { rotulo: string; children: ReactNode }) {

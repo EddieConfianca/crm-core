@@ -253,3 +253,74 @@ function Enviar-Alerta([string]$assunto, [string]$texto) {
         Escrever-Aviso "Não consegui mandar o alerta por e-mail: $($_.Exception.Message)"
     }
 }
+
+# ------------------------------------------------------------------ Evolution API (WhatsApp)
+# Usadas por setup.ps1 e conectar-whatsapp.ps1. A Evolution só escuta em 127.0.0.1 neste PC.
+
+function Url-Evolution([string[]]$linhas) {
+    return "http://127.0.0.1:$(Porta-Env $linhas 'PORTA_EVOLUTION')"
+}
+
+function Instancia-Bot([string[]]$linhas) {
+    $nome = Valor-Env $linhas 'EVOLUTION_INSTANCIA'
+    if ($nome) { return $nome }
+    return 'colaresjur'
+}
+
+# Chama a API da Evolution com a chave do .env. Corpo (opcional) vai como JSON em UTF-8.
+function Chamar-Evolution([string[]]$linhas, [string]$metodo, [string]$caminho, $corpo) {
+    $parametros = @{
+        Method  = $metodo
+        Uri     = "$(Url-Evolution $linhas)$caminho"
+        Headers = @{ apikey = (Valor-Env $linhas 'EVOLUTION_API_KEY') }
+        TimeoutSec = 20
+    }
+    if ($null -ne $corpo) {
+        $json = $corpo | ConvertTo-Json -Depth 6 -Compress
+        $parametros.ContentType = 'application/json; charset=utf-8'
+        $parametros.Body = [Text.Encoding]::UTF8.GetBytes($json)
+    }
+    return Invoke-RestMethod @parametros
+}
+
+# Espera a Evolution responder (até 3 minutos). Devolve $true se respondeu.
+function Esperar-Evolution([string[]]$linhas) {
+    for ($i = 0; $i -lt 60; $i++) {
+        try { Chamar-Evolution $linhas 'Get' '/instance/fetchInstances' $null | Out-Null; return $true }
+        catch { Start-Sleep -Seconds 3 }
+    }
+    return $false
+}
+
+# Situação da instância do bot: $null se não existe; senão @{ Estado = 'open'|'connecting'|'close';
+# Numero = '5596...' (só quando conectada) }.
+function Situacao-Instancia([string[]]$linhas, [string]$instancia) {
+    $resposta = Chamar-Evolution $linhas 'Get' "/instance/fetchInstances?instanceName=$instancia" $null
+    # O PowerShell 5.1 devolve a lista do JSON como um item só: abre os dois níveis.
+    $lista = foreach ($x in $resposta) { foreach ($y in $x) { $y } }
+    $item = $lista | Where-Object { $_.name -eq $instancia -or $_.instance.instanceName -eq $instancia } |
+        Select-Object -First 1
+    if (-not $item) { return $null }
+    $estado = $item.connectionStatus
+    if (-not $estado) { $estado = $item.instance.status }
+    $dono = $item.ownerJid
+    if (-not $dono) { $dono = $item.instance.owner }
+    $numero = ''
+    if ($dono) { $numero = ($dono -replace '@.*$', '') -replace '\D', '' }
+    return @{ Estado = $estado; Numero = $numero }
+}
+
+# Liga, na instância, o webhook de mensagens recebidas para o app (rede interna do Docker).
+function Ligar-WebhookBot([string[]]$linhas, [string]$instancia) {
+    $segredo = Valor-Env $linhas 'BOT_WEBHOOK_SEGREDO'
+    $corpo = @{
+        webhook = @{
+            enabled  = $true
+            url      = "http://app:3000/api/interno/whatsapp?segredo=$segredo"
+            byEvents = $false
+            base64   = $false
+            events   = @('MESSAGES_UPSERT')
+        }
+    }
+    Chamar-Evolution $linhas 'Post' "/webhook/set/$instancia" $corpo | Out-Null
+}

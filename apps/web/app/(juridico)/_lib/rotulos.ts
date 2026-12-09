@@ -44,6 +44,13 @@ export const OPCOES_ORIGEM = [
   { valor: 'manual', rotulo: 'Cadastro manual', origem: 'manual', detalhe: null },
   { valor: 'indicacao', rotulo: 'Indicação', origem: 'manual', detalhe: 'Indicação' },
   { valor: 'whatsapp', rotulo: 'Bot WhatsApp', origem: 'whatsapp', detalhe: null },
+  // Lead que chegou pelo bot (ORIGEM_DO_LEAD de @crmcore/juridico).
+  {
+    valor: 'trafego_pago',
+    rotulo: 'WhatsApp (tráfego pago)',
+    origem: 'whatsapp',
+    detalhe: 'WhatsApp (tráfego pago)',
+  },
   { valor: 'link', rotulo: 'Link de captura', origem: 'link', detalhe: null },
   { valor: 'outro', rotulo: 'Outro', origem: 'manual', detalhe: 'Outro' },
 ] as const satisfies readonly {

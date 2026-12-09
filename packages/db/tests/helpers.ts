@@ -385,6 +385,13 @@ export async function novaLinha(
         versao_regras: '2026-12-01',
         etapa_atual: 'M1',
       }
+    case 'estado_bot':
+      // Uma linha por conversa: cada linha nova ganha uma conversa nova.
+      return {
+        conta_id: contaId,
+        conversa_id: await inserir(sql, 'conversa', await novaLinha(sql, f, 'conversa', conta)),
+        estado: sql.json({ versao: 1, etapa: 'triagem' }),
+      }
     case 'dado_sensivel':
       // Valor fictício: nunca dado real em teste (CLAUDE.md, regra 6).
       return {

@@ -53,6 +53,8 @@ export const canalWhatsapp = pgTable(
     numero: text('numero').notNull(), // E.164 sem '+'
     conector: conectorWhatsappEnum('conector').notNull(),
     botAtivo: boolean('bot_ativo').notNull().default(false),
+    // Nome do escritório com que o bot se apresenta neste número (vazio = nome da conta).
+    nomeEscritorio: text('nome_escritorio'),
     ativo: boolean('ativo').notNull().default(true),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),

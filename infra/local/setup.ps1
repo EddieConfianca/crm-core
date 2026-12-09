@@ -9,8 +9,10 @@
 #  3. monta as imagens do app e das ferramentas;
 #  4. sobe o banco, cria os bancos do n8n e da Evolution, sobe o Supabase;
 #  5. aplica as migrations de supabase/migrations que ainda não rodaram;
-#  6. cria o login do dono (se ainda não existir) e roda o seed da conta mestre;
-#  7. sobe tudo (com o túnel, se houver token do Cloudflare).
+#  6. cria o login do dono (se ainda não existir), lê o número do bot na Evolution e roda o seed
+#     da conta mestre (com o canal de WhatsApp);
+#  7. sobe tudo (com o túnel, se houver token do Cloudflare);
+#  8. liga o webhook do bot na instância do WhatsApp e avisa se o bot está desligado ou sem IA.
 
 [CmdletBinding()]
 param(
@@ -63,6 +65,8 @@ $geradosHex = @{
     'N8N_DB_PASSWORD'       = 24
     'EVOLUTION_API_KEY'     = 32
     'EVOLUTION_DB_PASSWORD' = 24
+    'BOT_WEBHOOK_SEGREDO'   = 32
+    'DADOS_SENSIVEIS_CHAVE' = 32
 }
 $jwtNovo = $false
 foreach ($nome in $geradosHex.Keys) {
@@ -70,6 +74,9 @@ foreach ($nome in $geradosHex.Keys) {
         $envLinhas = Definir-Env $envLinhas $nome (Segredo-Hex $geradosHex[$nome])
         if ($nome -eq 'JWT_SECRET') { $jwtNovo = $true }
         Escrever-Ok "$nome gerado"
+        if ($nome -eq 'DADOS_SENSIVEIS_CHAVE') {
+            Escrever-Aviso 'DADOS_SENSIVEIS_CHAVE é a chave do CPF e do laudo: guarde o .env no cofre de senhas agora.'
+        }
     }
 }
 $jwt = Valor-Env $envLinhas 'JWT_SECRET'
@@ -243,6 +250,32 @@ if ($temDono -eq '0') {
     Escrever-Ok "Dono $email já existe"
 }
 
+# Número do bot: lido da instância conectada na Evolution (conectar-whatsapp.ps1), para o seed
+# cadastrar o canal de WhatsApp da conta.
+Escrever-Passo 'WhatsApp do bot (Evolution)'
+$instancia = Instancia-Bot $envLinhas
+$situacao = $null
+Compose up -d redis evolution
+if (Esperar-Evolution $envLinhas) {
+    try { $situacao = Situacao-Instancia $envLinhas $instancia }
+    catch { Escrever-Aviso "Não consegui consultar a Evolution: $($_.Exception.Message)" }
+} else {
+    Escrever-Aviso 'A Evolution não respondeu em 3 minutos. Veja: docker compose logs evolution'
+}
+if (-not $situacao) {
+    Escrever-Aviso "Instância $instancia não existe na Evolution: rode .\conectar-whatsapp.ps1 para conectar o número do bot."
+} elseif ($situacao.Estado -ne 'open') {
+    Escrever-Aviso "O WhatsApp da instância $instancia está desconectado ($($situacao.Estado)): rode .\conectar-whatsapp.ps1."
+} elseif ($situacao.Numero) {
+    if ((Valor-Env $envLinhas 'COLARESJUR_NUMERO') -ne $situacao.Numero -or
+        (Valor-Env $envLinhas 'COLARESJUR_INSTANCIA') -ne $instancia) {
+        $envLinhas = Definir-Env $envLinhas 'COLARESJUR_INSTANCIA' $instancia
+        $envLinhas = Definir-Env $envLinhas 'COLARESJUR_NUMERO' $situacao.Numero
+        Gravar-Env $envLinhas
+    }
+    Escrever-Ok "WhatsApp conectado: instância $instancia, número $($situacao.Numero)"
+}
+
 # Seed idempotente. --gerar-chave só cria a chave do n8n se a conta não tiver uma ativa,
 # e mostra o valor uma única vez: guardar no cofre de credenciais do n8n.
 Compose --profile ferramentas run --rm ferramentas pnpm db:seed:colaresjur --gerar-chave
@@ -251,6 +284,27 @@ Compose --profile ferramentas run --rm ferramentas pnpm db:seed:colaresjur --ger
 Escrever-Passo 'Subindo app, n8n, Evolution, Studio e túnel'
 Compose up -d --remove-orphans
 Compose ps
+
+# ------------------------------------------------------------------ 8. bot do WhatsApp
+Escrever-Passo 'Bot de triagem no WhatsApp'
+if ($situacao) {
+    try {
+        Ligar-WebhookBot $envLinhas $instancia
+        Escrever-Ok "Webhook ligado: mensagens da instância $instancia vão para o CRM"
+    } catch {
+        Escrever-Aviso "Não consegui ligar o webhook na instância ${instancia}: $($_.Exception.Message)"
+    }
+}
+if (-not (Valor-Env $envLinhas 'GROQ_API_KEY')) {
+    Escrever-Aviso ('Sem GROQ_API_KEY no .env: o bot entende só as palavras-chave e pede para escrever ' +
+        'quando chegar áudio (README, passo 12.1).')
+}
+if ((Valor-Env $envLinhas 'BOT_ATIVO') -ne 'true') {
+    Escrever-Aviso ('BOT_ATIVO=false: as mensagens aparecem em Conversas, mas o bot NÃO responde. ' +
+        'Para ligar: README, passo 12.2.')
+} else {
+    Escrever-Ok 'BOT_ATIVO=true: o bot responde contatos novos.'
+}
 
 Write-Host ''
 Write-Host 'Pronto. Neste PC:' -ForegroundColor Green

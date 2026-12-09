@@ -12,7 +12,7 @@ Tudo roda dentro do Docker Desktop:
 | db, auth, rest, kong, meta | Supabase (banco, login, API)                  | API em http://localhost:15421, banco em `localhost:15432` | `PORTA_API`, `PORTA_DB` |
 | studio                     | painel do banco (só no PC, nunca na internet) | http://localhost:15423                                    | `PORTA_STUDIO`          |
 | n8n                        | automações                                    | http://localhost:15678                                    | `PORTA_N8N`             |
-| evolution + redis          | WhatsApp da conta mestre                      | http://localhost:18080                                    | `PORTA_EVOLUTION`       |
+| evolution + redis          | WhatsApp da conta mestre (bot, passo 12)      | http://localhost:18080                                    | `PORTA_EVOLUTION`       |
 | cloudflared                | o túnel para a internet                       | —                                                         | —                       |
 
 Todas as portas ficam presas ao próprio PC (`127.0.0.1`): ninguém na rede do escritório nem na
@@ -341,6 +341,129 @@ São dois avisos, os dois pelo Resend (passo 10):
   (Settings > Secrets and variables > Actions): `RESEND_API_KEY` e `ALERTA_EMAIL`. O GitHub pode
   atrasar a rodada alguns minutos em horário de pico.
 
+## Passo 12 — Bot de triagem no WhatsApp
+
+O bot responde, no número do WhatsApp do escritório, **só quem ainda não é cliente**: faz as
+perguntas da triagem (salário-maternidade ou BPC/LOAS), cria o cliente e o atendimento no funil
+com o resultado e, quando precisa, uma tarefa de retorno. Quem já é cliente, ou conversa que
+alguém da equipe assumiu (botão **Assumir** em Conversas), o bot não responde: a conversa só
+aparece em **Conversas** para a equipe.
+
+As mensagens vão da Evolution direto para o CRM, por dentro do Docker. Nada disso fica na
+internet: o endereço do bot não passa pelo túnel.
+
+Antes de tudo, o número do bot precisa estar conectado na Evolution:
+
+1. Abra o **PowerShell** (menu Iniciar > digite "PowerShell" > Enter) e entre na pasta:
+
+   ```powershell
+   cd C:\crm-core\infra\local
+   ```
+
+2. Rode:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\conectar-whatsapp.ps1
+   ```
+
+   Se o número já estiver conectado, aparece em verde `WhatsApp conectado`. Se não, abre um QR
+   Code na tela: no celular do número do bot, abra o WhatsApp > **Configurações** (ou os 3
+   pontinhos) > **Dispositivos conectados** > **Conectar dispositivo** e aponte a câmera para o QR
+   Code. No fim aparece `Pronto. Agora rode: ... setup.ps1 -SemBuild`.
+
+3. Rode o setup (cadastra o canal no CRM e liga o webhook do bot):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1 -SemBuild
+   ```
+
+   No final, em **Bot de triagem no WhatsApp**, deve aparecer em verde `Webhook ligado`. Em
+   amarelo aparecem os avisos "Sem GROQ_API_KEY" (item 12.1) e "BOT_ATIVO=false" (item 12.2)
+   enquanto você não fizer esses itens.
+
+### 12.1 Chave do Groq (entender áudio e respostas soltas)
+
+Sem a chave, o bot funciona só com as palavras-chave da triagem e, quando chega áudio, pede para
+a pessoa escrever. Com a chave, ele transcreve o áudio e entende respostas escritas do jeito da
+pessoa (datas, valores, "sim" ou "não"). Quem decide o resultado é sempre a regra do escritório,
+nunca a IA.
+
+1. Abra https://console.groq.com e entre (pode usar a conta Google do escritório).
+2. No menu da esquerda, clique em **API Keys** > **Create API Key**. Nome: `crm-pc-escritorio`.
+   Clique em **Submit**.
+3. Copie a chave (começa com `gsk_`). **Ela aparece uma vez só:** guarde também no cofre de
+   senhas.
+4. No PowerShell, na pasta `C:\crm-core\infra\local`, abra o `.env` no Bloco de Notas:
+
+   ```powershell
+   notepad .env
+   ```
+
+5. Procure a linha `GROQ_API_KEY=` (Ctrl+F ajuda) e cole a chave logo depois do `=`, sem
+   espaços:
+
+   ```
+   GROQ_API_KEY=gsk_xxxxxxxxxxxx
+   ```
+
+   Salve (Ctrl+S) e feche o Bloco de Notas.
+
+6. Reinicie o CRM para ler a chave nova:
+
+   ```powershell
+   docker compose up -d app
+   ```
+
+   Deve aparecer `Container crm-app-1  Started` (ou `Running`).
+
+### 12.2 Ligar e desligar o bot
+
+Enquanto `BOT_ATIVO=false` (o padrão), as mensagens chegam e aparecem em **Conversas**, mas o bot
+**não responde ninguém**. Os textos do bot foram aprovados em 09/12
+(`packages/juridico/src/triagem/mensagens.ts`). A assistente se apresenta como "Deyzi,
+assistente virtual da Colares Assessoria Jurídica": o nome do escritório fica no banco (Studio >
+Table Editor > `canal_whatsapp` > coluna `nome_escritorio`).
+
+**Ligar:**
+
+1. No PowerShell, na pasta `C:\crm-core\infra\local`, abra o `.env`:
+
+   ```powershell
+   notepad .env
+   ```
+
+2. Troque a linha `BOT_ATIVO=false` por:
+
+   ```
+   BOT_ATIVO=true
+   ```
+
+   Salve (Ctrl+S) e feche o Bloco de Notas.
+
+3. Reinicie o CRM:
+
+   ```powershell
+   docker compose up -d app
+   ```
+
+4. Teste de outro celular (um número que **não** está cadastrado como cliente no CRM): mande "Oi"
+   para o número do bot. Em alguns segundos o bot responde, e a conversa aparece em **Conversas**.
+
+**Desligar** (ex.: algo estranho nas respostas): faça os mesmos passos com `BOT_ATIVO=false`. As
+conversas que estavam com o bot ficam paradas; a equipe pode **Assumir** em **Conversas** e
+responder pelo próprio WhatsApp.
+
+Para calar o bot numa conversa só, basta clicar em **Assumir** nela, em **Conversas**.
+
+**Se o bot não responder:** confira os registros com
+
+```powershell
+docker compose logs --tail 50 app
+```
+
+As linhas do bot começam com `[bot]` e nunca mostram o texto das mensagens (só o fim do número).
+"Segredo do webhook inválido" ou nenhuma linha `[bot]`: rode o `setup.ps1 -SemBuild` de novo.
+
 ## Restaurar um backup
 
 Num PC com o passo 1 a 3 feitos (ou no mesmo PC depois de um problema), em `infra\local`:
@@ -383,6 +506,18 @@ Rename-Item C:\crm-core\infra\local\redefinir-senha.ps1 redefinir-senha-antigo.p
 Depois disso o `git pull` funciona. As linhas `SMTP_...` antigas do `.env` não são mais usadas e
 podem ser apagadas.
 
+**Atualização do bot do WhatsApp (09/12, uma vez só):** o `conectar-whatsapp.ps1` que você criou
+à mão nesta pasta agora vem do repositório, com o mesmo nome. Antes do `git pull`, renomeie o
+antigo (senão o `git pull` para com "untracked working tree files would be overwritten by merge:
+infra/local/conectar-whatsapp.ps1"):
+
+```powershell
+Rename-Item C:\crm-core\infra\local\conectar-whatsapp.ps1 conectar-whatsapp-antigo.ps1
+```
+
+Depois rode o `git pull` e o `setup.ps1` normalmente e siga o passo 12. O número que já está
+conectado continua conectado (a instância `colaresjur` é a mesma).
+
 ## Comandos úteis (em `C:\crm-core\infra\local`)
 
 ```powershell
@@ -409,3 +544,6 @@ docker compose up -d               # sobe tudo de novo
 - E-mail de recuperação de senha depende do Resend (passo 10). Sem ele, use o plano B
   (`redefinir-senha.ps1`).
 - Ainda falta o monitor de disponibilidade que avise quando o site cair.
+- O bot usa o WhatsApp por uma conexão não oficial (Evolution/Baileys): o WhatsApp pode
+  bloquear o número. Mensagens que chegam com o CRM parado são respondidas junto com a próxima
+  mensagem da pessoa.
