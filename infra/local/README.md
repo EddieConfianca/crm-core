@@ -180,6 +180,7 @@ túnel.
    Ela abre o Docker Desktop se precisar, espera ele ficar pronto (até 10 minutos) e roda
    `docker compose up -d` com as imagens já montadas. O histórico fica em
    `C:\CRM-backups\iniciar.log`. Se não subir, manda e-mail para `ALERTA_EMAIL` (passo 11).
+
 4. Se der, ligue o PC num **nobreak**. Queda de energia = sistema fora até alguém religar e entrar.
 
 ## Passo 8 — BitLocker (disco cifrado)
