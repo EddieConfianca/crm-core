@@ -1,4 +1,4 @@
-import type { Balao as BalaoDados } from '../conversa'
+import type { Balao as BalaoDados } from '@crmcore/juridico'
 
 /** Balão de conversa: bot à esquerda (branco), pessoa à direita (verde), com hora e ✓✓. */
 export function Balao({ balao, inicioDeGrupo }: { balao: BalaoDados; inicioDeGrupo: boolean }) {

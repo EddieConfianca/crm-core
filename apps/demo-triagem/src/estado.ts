@@ -1,4 +1,4 @@
-import type { MensagemDigitada } from './conversa'
+import type { MensagemDigitada } from '@crmcore/juridico'
 
 /** Tudo o que a simulação guarda: a hora de início e as mensagens digitadas. Nada sai do navegador. */
 export interface Estado {

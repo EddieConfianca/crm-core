@@ -43,7 +43,7 @@ packages/db/              schema Drizzle, migrations, seed, testes de RLS
   schema/                 core
   schema/modulos/         atendimento.ts, assinatura.ts, plataforma.ts
 packages/regras/          motor de regras de triagem (TypeScript puro, sem I/O)
-packages/juridico/        código só do jurídico (a criar)
+packages/juridico/        código só do jurídico: motor de diálogo e textos do bot (sem I/O)
 apps/web/app/(juridico)/  telas e rotas só do jurídico (a criar)
 supabase/migrations/      funções, policies, triggers (SQL)
 docs/
@@ -74,6 +74,7 @@ pnpm db:seed
 COLARESJUR_DONO_EMAIL=... pnpm db:seed:colaresjur [--gerar-chave]   # conta mestre (idempotente)
 pnpm db:test              # testes de RLS e papéis
 pnpm --filter @crmcore/regras test
+pnpm --filter @crmcore/juridico test
 pnpm --filter web dev
 pnpm --filter @crmcore/demo-triagem dev
 powershell -ExecutionPolicy Bypass -File infra\local\setup.ps1     # servidor local (Windows)

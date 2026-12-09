@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import type { ConfigDemo } from '../src/config'
-import { conversar, type Conversa } from '../src/conversa'
-import { estadoInicial, reduzir, type Acao } from '../src/estado'
+import {
+  conversar,
+  type ConfigTriagem,
+  type Conversa,
+  type TextosFim,
+} from '../src/triagem/dialogo'
 import {
   BPC,
   DESFECHO_MATERNIDADE,
-  ENCERRADA,
   LISTA,
   MATERNIDADE,
   NAO_ENTENDI,
-} from '../src/mensagens'
+} from '../src/triagem/mensagens'
 
-const CONFIG: ConfigDemo = {
+const FIM: TextosFim = { encerrada: ['fim da conversa'], erro: ['erro do motor'] }
+const ENCERRADA = FIM.encerrada
+
+const CONFIG: ConfigTriagem = {
   nomeEscritorio: 'Escritório Teste',
   salarioMinimo: 162_100,
   hoje: '2026-12-02',
@@ -23,6 +28,7 @@ function digitar(...textos: string[]): Conversa {
     textos.map((texto) => ({ texto, hora: '10:00' })),
     CONFIG,
     '09:59',
+    FIM,
   )
 }
 
@@ -266,30 +272,10 @@ describe('BPC/LOAS criança autista', () => {
   })
 })
 
-describe('depois do desfecho, voltar e recomeçar', () => {
+describe('depois do desfecho', () => {
   it('mensagem depois do desfecho recebe aviso de conversa encerrada', () => {
     const c = digitar('maternidade', '2', 'não', 'oi?')
     expect(ultimoDoBot(c)).toBe(ENCERRADA[0])
-  })
-
-  it('voltar apaga a última mensagem e o bot volta a perguntar o mesmo', () => {
-    const acoes: Acao[] = [
-      { tipo: 'enviar', texto: 'autismo', hora: '10:00' },
-      { tipo: 'enviar', texto: 'sim', hora: '10:01' },
-      { tipo: 'enviar', texto: '   ', hora: '10:01' },
-      { tipo: 'voltar' },
-    ]
-    const e = acoes.reduce(reduzir, estadoInicial('09:59'))
-    expect(e.digitadas).toEqual([{ texto: 'autismo', hora: '10:00' }])
-    expect(ultimoDoBot(conversar(e.digitadas, CONFIG, e.horaInicio))).toBe(BPC.b1Mae[0])
-  })
-
-  it('recomeçar zera a conversa', () => {
-    const e = [
-      { tipo: 'enviar', texto: 'autismo', hora: '10:00' } as const,
-      { tipo: 'recomecar', hora: '11:00' } as const,
-    ].reduce(reduzir, estadoInicial('09:59'))
-    expect(e).toEqual(estadoInicial('11:00'))
   })
 })
 

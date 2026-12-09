@@ -18,14 +18,20 @@ Feita para o advogado responsável revisar perguntas, textos e desfechos antes d
 
 ## Onde mexer
 
-| Arquivo              | O quê                                                                        |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `src/mensagens.ts`   | **Todos os textos do bot.** Texto provisório, aguarda aprovação do advogado. |
-| `src/config.ts`      | Nome do escritório, salário mínimo (2026: R$ 1.621) e data de hoje.          |
-| `src/conversa.ts`    | Motor de diálogo: repassa as mensagens digitadas pelo motor de regras.       |
-| `src/interpretar.ts` | Leitura de sim/não, opção numerada, data, valor e número digitados.          |
-| `src/passos.ts`      | Código do passo do roteiro (M1, M5a, B2a...) para cada campo pedido.         |
-| `tests/`             | Vitest: conversas completas digitando texto e os interpretadores.            |
+O motor de diálogo e os textos do bot ficam em [`packages/juridico`](../../packages/juridico)
+(`@crmcore/juridico`), o mesmo pacote que o bot do WhatsApp usa (`apps/web/lib/bot`). A demo
+só desenha a conversa.
+
+| Arquivo                                        | O quê                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| `packages/juridico/src/triagem/mensagens.ts`   | **Todos os textos do bot** (demo e WhatsApp). Aguardam aprovação do dono. |
+| `packages/juridico/src/triagem/dialogo.ts`     | Motor de diálogo: passa cada mensagem pelos interpretadores e pelo motor. |
+| `packages/juridico/src/triagem/interpretar.ts` | Leitura de sim/não, opção numerada, data, valor e número digitados.       |
+| `packages/juridico/src/triagem/passos.ts`      | Código do passo do roteiro (M1, M5a, B2a...) para cada campo pedido.      |
+| `packages/juridico/tests/`                     | Vitest: conversas completas digitando texto e os interpretadores.         |
+| `src/mensagens.ts`                             | Textos da tela da demo (faixa, botões, painel) e o fim da simulação.      |
+| `src/config.ts`                                | Nome do escritório, salário mínimo (2026: R$ 1.621) e data de hoje.       |
+| `tests/`                                       | Vitest: voltar, recomeçar e o fim da simulação.                           |
 
 ## Comandos
 
@@ -33,6 +39,7 @@ Feita para o advogado responsável revisar perguntas, textos e desfechos antes d
 pnpm install
 pnpm --filter @crmcore/demo-triagem dev        # http://localhost:5173
 pnpm --filter @crmcore/demo-triagem test
+pnpm --filter @crmcore/juridico test          # motor de diálogo e textos
 pnpm --filter @crmcore/demo-triagem build      # gera apps/demo-triagem/dist
 ```
 

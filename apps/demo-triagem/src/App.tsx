@@ -1,10 +1,10 @@
+import { conversar } from '@crmcore/juridico'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Balao, Digitando } from './componentes/Balao'
 import { Painel } from './componentes/Painel'
 import { CONFIG } from './config'
-import { conversar } from './conversa'
 import { estadoInicial, horaAgora, reduzir } from './estado'
-import { AVISO_TOPO, STATUS_TEXTO, TELA } from './mensagens'
+import { AVISO_TOPO, FIM_DA_SIMULACAO, STATUS_TEXTO, TELA } from './mensagens'
 import { useRevelacao } from './revelacao'
 
 /** Iniciais do escritório para o avatar ("ColaresJur" → "CJ"). */
@@ -14,7 +14,10 @@ const iniciais = (CONFIG.nomeEscritorio.match(/\p{Lu}/gu)?.join('') || CONFIG.no
 
 export function App() {
   const [estado, despachar] = useReducer(reduzir, undefined, () => estadoInicial(horaAgora()))
-  const conversa = useMemo(() => conversar(estado.digitadas, CONFIG, estado.horaInicio), [estado])
+  const conversa = useMemo(
+    () => conversar(estado.digitadas, CONFIG, estado.horaInicio, FIM_DA_SIMULACAO),
+    [estado],
+  )
   const { visiveis, digitando } = useRevelacao(conversa.baloes)
   const [painelAberto, setPainelAberto] = useState(false)
   const fecharPainel = useCallback(() => setPainelAberto(false), [])

@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest'
+import {
+  camposDaTriagem,
+  conclusaoDaTriagem,
+  ETAPA_DO_RESULTADO,
+  MOTIVO_ERRO,
+  sensiveisDaTriagem,
+} from '../src/triagem/crm'
+import { formatarReais } from '../src/triagem/interpretar'
+import { conversar, type ConfigTriagem, type TextosFim } from '../src/triagem/dialogo'
+
+const CONFIG: ConfigTriagem = {
+  nomeEscritorio: 'Escritório Teste',
+  salarioMinimo: 162_100,
+  hoje: '2026-12-02',
+}
+const FIM: TextosFim = { encerrada: ['fim'], erro: ['erro'] }
+
+const digitar = (...textos: string[]) =>
+  conversar(
+    textos.map((texto) => ({ texto, hora: '10:00' })),
+    CONFIG,
+    '09:59',
+    FIM,
+  )
+
+describe('campos da triagem', () => {
+  it('maternidade: campos legíveis, datas em ISO', () => {
+    const c = digitar('grávida', '1', '20/05/2027', 'sim', '10/03/2026')
+    expect(camposDaTriagem(c.leitura)).toEqual({
+      situacao: 'grávida',
+      dataPrevistaParto: '2027-05-20',
+      jaTrabalhouCarteira: true,
+      ultimaSaidaCarteira: '2026-03-10',
+    })
+  })
+
+  it('BPC: família, renda e Bolsa Família; laudo nunca vai para os campos abertos', () => {
+    const c = digitar('autismo', 'sim', 'sim', '2', 'sim', '1200', 'não', 'sim')
+    const campos = camposDaTriagem(c.leitura, c.anotacoes)
+    expect(campos).toEqual({
+      moramComACrianca: 'mãe e pai, 2 irmãos, outras pessoas',
+      pessoasNaCasa: 5,
+      rendaFamiliar: formatarReais(120_000),
+      recebeBolsaFamilia: false,
+      maisAlguemNaCasa: 'sim',
+    })
+    expect(JSON.stringify(campos)).not.toMatch(/laudo/i)
+    expect(sensiveisDaTriagem(c.leitura)).toEqual([{ tipo: 'laudo', valor: 'autismo: sim' }])
+  })
+
+  it('sem fluxo: nada', () => {
+    expect(camposDaTriagem(null)).toEqual({})
+    expect(sensiveisDaTriagem(null)).toEqual([])
+    expect(conclusaoDaTriagem(null)).toBeNull()
+  })
+})
+
+describe('conclusão', () => {
+  it('em andamento: null', () => {
+    expect(conclusaoDaTriagem(digitar('autismo', 'sim').leitura)).toBeNull()
+  })
+
+  it('BPC sem laudo: desqualificado, retorno em 60 dias e campos do atendimento', () => {
+    const c = digitar('autismo', 'sim', 'não', 'não', '1', 'não', '800', 'sim', 'não')
+    const r = conclusaoDaTriagem(c.leitura, c.anotacoes)!
+    expect(r).toMatchObject({
+      resultado: 'desqualificado',
+      codigo: 'sem_laudo',
+      motivo: 'Criança ainda sem laudo médico (sem_laudo)',
+      retornoEmDias: 60,
+      tags: ['bpc_bolsa_familia'],
+      camposAtendimento: {
+        roteiro_triagem: 'bpc_loas',
+        resultado_triagem: 'desqualificado',
+        motivo_resultado: 'Criança ainda sem laudo médico (sem_laudo)',
+        pessoas_na_casa: 3,
+        renda_familiar_mensal: 800,
+      },
+    })
+    expect(r.resumo).toContain('Resultado: Desqualificado')
+    expect(r.resumo).toContain('Retorno em 60 dias')
+    expect(r.resumo).not.toMatch(/laudo médico de autismo|tem laudo/i)
+    expect(ETAPA_DO_RESULTADO[r.resultado]).toBe('Desqualificado')
+  })
+
+  it('maternidade com período de graça: reunião, datas nos campos do atendimento', () => {
+    const c = digitar('meu bebê nasceu', '2', 'sim', '15/03/2025', 'sim', '10/01/2025')
+    const r = conclusaoDaTriagem(c.leitura)!
+    expect(r.resultado).toBe('reuniao')
+    expect(r.camposAtendimento).toMatchObject({
+      roteiro_triagem: 'salario_maternidade',
+      data_parto: '2025-03-15',
+      data_ultima_demissao: '2025-01-10',
+    })
+    expect(r.resumo).toContain('- data nascimento: 15/03/2025')
+    expect(ETAPA_DO_RESULTADO.reuniao).toBe('Qualificado')
+  })
+
+  it('erro do motor: vai para a equipe', () => {
+    const r = conclusaoDaTriagem({
+      fluxo: 'bpc',
+      respostas: {},
+      resultado: { tipo: 'erro', mensagem: 'Parcela de renda inválida' },
+    })!
+    expect(r).toMatchObject({ resultado: 'humano', codigo: 'erro', motivo: MOTIVO_ERRO })
+    expect(ETAPA_DO_RESULTADO.humano).toBeNull()
+  })
+})

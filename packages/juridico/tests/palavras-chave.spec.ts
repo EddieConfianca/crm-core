@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectarFluxo } from '../src/palavras-chave'
+import { detectarFluxo } from '../src/triagem/palavras-chave'
 
 describe('detectarFluxo', () => {
   it.each([
