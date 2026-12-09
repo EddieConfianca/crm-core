@@ -304,7 +304,15 @@ services:
     ports:
       - 127.0.0.1:${PORTA_N8N:-15678}:5678
     healthcheck:
-      test: ['CMD-SHELL', 'wget -q -O /dev/null http://localhost:5678/healthz || exit 1']
+      # Pelo node (sempre existe na imagem) e em 127.0.0.1: "localhost" pode ir para o IPv6,
+      # onde o n8n não escuta, e o contêiner aparecia "unhealthy" mesmo funcionando.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://127.0.0.1:5678/healthz', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))",
+        ]
       interval: 30s
       timeout: 5s
       retries: 5
