@@ -193,6 +193,18 @@ describe('proteção da rota interna', () => {
   })
 })
 
+describe('middleware', () => {
+  it('/api/interno pelo túnel: 404; pela rede interna: segue para a rota', async () => {
+    const { NextRequest } = await import('next/server')
+    const { middleware } = await import('@/middleware')
+    const url = 'http://app:3000/api/interno/whatsapp?segredo=x'
+    const pelaCloudflare = new NextRequest(url, { method: 'POST', headers: { 'cf-ray': '1' } })
+    expect((await middleware(pelaCloudflare)).status).toBe(404)
+    const interno = await middleware(new NextRequest(url, { method: 'POST' }))
+    expect(interno.headers.get('x-middleware-next')).toBe('1')
+  })
+})
+
 describe('rota POST /api/interno/whatsapp', () => {
   let POST: (req: Request) => Promise<Response>
   beforeAll(async () => {
