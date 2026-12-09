@@ -349,7 +349,9 @@ function perguntaInicio(s: Sessao): Pergunta {
       baloes: inicio(s.config.nomeEscritorio),
       esperado: { tipo: 'escolha', lista: OPCOES_FLUXO },
       responder: (t) => {
-        const f = detectarFluxo(t)
+        // A 1ª mensagem já mostra as opções numeradas: "1" ou "2" valem como resposta.
+        const numero = /^\s*([12])\s*$/.exec(t)
+        const f = numero ? (numero[1] === '1' ? 'maternidade' : 'bpc') : detectarFluxo(t)
         if (!f) {
           s.pediuEscolha = true
           return avancar()

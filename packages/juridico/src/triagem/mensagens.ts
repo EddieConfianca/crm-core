@@ -28,26 +28,26 @@ type Baloes = readonly string[]
 
 /* --------------------------------- Início --------------------------------- */
 
+export const OPCOES_FLUXO =
+  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)'
+
 export const saudacao = (nomeEscritorio: string) =>
-  `Olá! Eu sou a Deyzi, assistente virtual da ${nomeEscritorio}. Que bom que você chamou.`
+  `Olá! Eu sou a Deyzi, assistente virtual da ${nomeEscritorio}.`
 
 /** Aviso de privacidade (LGPD). Mudou o texto? Troque também VERSAO_AVISO_LGPD. */
 export const AVISO_LGPD =
-  'Antes de começar: o que você contar aqui é usado só pela nossa equipe para entender o seu caso, com sigilo e seguindo a LGPD. Você não precisa mandar documentos agora. Se quiser que a gente apague seus dados, é só pedir.'
+  'Suas informações ficam só com a nossa equipe, com sigilo (LGPD). Se quiser que a gente apague seus dados, é só pedir.'
 
 /** Versão do aviso acima, gravada no consentimento de cada conversa (prova LGPD). */
-export const VERSAO_AVISO_LGPD = '2026-12-09'
+export const VERSAO_AVISO_LGPD = '2026-12-09.2'
 
-export const PERGUNTA_ASSUNTO = 'Como posso te ajudar hoje?'
+export const PERGUNTA_ASSUNTO = `Como posso te ajudar? Me responde com o número:\n${OPCOES_FLUXO}`
 
+/** 1ª mensagem: saudação e opções no mesmo balão; o aviso LGPD (curto) vem logo depois. */
 export const inicio = (nomeEscritorio: string): Baloes => [
-  saudacao(nomeEscritorio),
+  `${saudacao(nomeEscritorio)}\n\n${PERGUNTA_ASSUNTO}`,
   AVISO_LGPD,
-  PERGUNTA_ASSUNTO,
 ]
-
-export const OPCOES_FLUXO =
-  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)'
 
 export const ESCOLHA_FLUXO: Baloes = [
   'Não entendi bem o assunto. Para eu te ajudar melhor, me responde com o número:',
