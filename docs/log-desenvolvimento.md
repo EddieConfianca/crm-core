@@ -33,7 +33,11 @@ com variante de vidro e a vitrine `/dev/componentes`. **M7 fechado em 08/12:** d
 telas do PR #22, o dono entrou em `https://crm.colaresjur.com.br` com o login dele; a F0 está
 concluída. Em 09/12 (PR #23) entram a recuperação de senha por e-mail (Resend), a troca de senha
 em Configurações e o plano B `redefinir-senha.ps1`. Próximo passo pela ordem de 04/12: a F1 (E8,
-E10, E11, marcos M8 e M9), com as pendências operacionais do E7 em paralelo.
+E10, E11, marcos M8 e M9), com as pendências operacionais do E7 em paralelo. **F1 começou em
+09/12 (PR #26):** o bot de triagem no WhatsApp está pronto no código (Evolution → app direto, sem
+n8n; motor de diálogo da demo em `packages/juridico`; desfecho pelo `packages/regras`), mas sobe
+com `BOT_ATIVO=false`: registra as mensagens em Conversas e só responde depois que o dono aprovar
+os textos e ligar a chave. M8 fecha quando o bot responder no número do bot.
 
 | Data | Marco | Status | PRs |
 | --- | --- | --- | --- |
@@ -67,7 +71,8 @@ E10, E11, marcos M8 e M9), com as pendências operacionais do E7 em paralelo.
 | 08/12 | Telas do MVP, passo 7: Configurações (funis e etapas, membros, benefícios, conta) (E10) | feito | #22 |
 | 08/12 | **M7 CRM no ar no domínio (F0):** dono entrou em `https://crm.colaresjur.com.br` depois do setup com as telas do #22 | feito | #17 a #22 |
 | 09/12 | Recuperação de senha por e-mail (Resend), troca de senha em Configurações e plano B `redefinir-senha.ps1` (E7) | feito no código; falta a chave do Resend no PC | #23 |
-| — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
+| 09/12 | Bot de triagem no WhatsApp: webhook da Evolution direto no app, motor de diálogo em `packages/juridico`, CRM no desfecho, IA Groq opcional (E8) | feito no código; desligado (`BOT_ATIVO=false`) até aprovar os textos | #26 |
+| — | M8 Bot respondendo no número novo (piloto fechado) (F1) | em andamento: falta aprovar os textos e ligar no PC | #26 |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
 | — | M11 Intimações e prazos no CRM (LinkLei desligado) (F3) | pendente | — |
@@ -111,7 +116,7 @@ andamento (telas do MVP no #22).
 | Marco | Fase | Status |
 | --- | --- | --- |
 | M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | **feito em 08/12** — dono entrou em `https://crm.colaresjur.com.br` com as telas do #22 (túnel do #21) |
-| M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
+| M8 Bot respondendo no número novo (piloto fechado) | F1 | em andamento (#26) |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
 | M11 Intimações e prazos no CRM (LinkLei desligado) | F3 | pendente |
@@ -231,8 +236,10 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** bot de triagem no WhatsApp da conta mestre.
 - **Fase:** F1 (marcos M8 e M9).
-- **Status:** pendente.
-- **PRs:** —
+- **Status:** em andamento. Bot pronto no código (PR #26), desligado até o dono aprovar os textos.
+- **PRs:** #26
+- **Feito (#26):** motor de diálogo da demo extraído para `packages/juridico` (demo e bot usam o mesmo), webhook `MESSAGES_UPSERT` da Evolution direto no app (`/api/interno/whatsapp`, sem n8n), estado do bot por conversa (`estado_bot`), CRM no desfecho (cliente, atendimento na etapa certa, motivo, tarefa de retorno), CPF e laudo cifrados em `dado_sensivel`, consentimento LGPD, IA Groq opcional (extração e Whisper), `conectar-whatsapp.ps1` e passo 12 do README.
+- **Falta para M8:** dono aprovar os textos (`packages/juridico/src/triagem/mensagens.ts`), colar a `GROQ_API_KEY`, ligar `BOT_ATIVO=true` e testar de um número que não é cliente; envio de mensagens pela equipe no CRM (fora do #26).
 - **Entregas previstas:** orquestrador de conversa (estado e roteamento pelo motor de regras), IA Groq só como apoio para extrair dados (nunca decide desfecho), fluxos no n8n chamando `/api/v1/integracoes/atendimento/*`, Evolution conectada (não oficial só na conta mestre), aviso LGPD (ponto 15) e textos aprovados.
 - **Escopo pelo replanejamento de 04/12:** orquestrador de conversa no app (portar o motor de diálogo da demo), Groq só como apoio de interpretação, regra de só atender contato novo, assumir conversa, n8n + Evolution. Infra da F1: Evolution API + Redis (Baileys só na conta mestre), n8n self-hosted, chave Groq (Zero Data Retention), chip novo para o número do bot, pgcrypto para dados sensíveis.
 
@@ -651,6 +658,33 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** backup diário às 18:00; monitor no GitHub Actions (repositório público: minutos grátis) para usar o Resend que já existe; alertas só na mudança de estado; o e-mail de alerta fica em segredo do repositório, não no código.
 - **Pendências:** cadastrar os segredos `RESEND_API_KEY` e `ALERTA_EMAIL` no GitHub; no PC, `git pull`, `iniciar.ps1 -Registrar`, `backup.ps1 -Registrar` e um backup de teste; ligar "Start Docker Desktop when you sign in" no Docker Desktop; o monitor só vê se a tela de entrar abre (banco fora do ar não é detectado; rota de saúde no app fica para depois); o cron do GitHub pode atrasar alguns minutos.
 
+### 09/12 — PR #26: bot de triagem no WhatsApp (E8, M8)
+
+- **O que mudou:**
+  - **Motor de diálogo em `packages/juridico`** (novo pacote `@crmcore/juridico`, sem I/O): `passos`, `dialogo` (antes `conversa.ts` da demo), `interpretar` e `palavras-chave` saíram de `apps/demo-triagem` e agora rodam passo a passo com o estado em JSON (`iniciarDialogo`/`responderDialogo`); a demo usa o mesmo motor (`conversar`) sem duplicar lógica. `bot.ts` cuida do que é só do WhatsApp (nome pelo perfil ou perguntado, primeira mensagem que já diz o assunto, mídia, mensagem depois do desfecho, passar para a equipe); `crm.ts` traduz a leitura do motor para o CRM (roteiro, benefício, etapa do resultado, motivo legível, campos, resumo, retorno em dias); `ia.ts` monta o pedido de extração da IA e converte a resposta no texto que o motor entende, e mascara CPF. Desfecho sempre pelo `packages/regras` (regra 5). Testes: 222 no pacote (inclui os da demo movidos e o passo a passo igual à conversa inteira).
+  - **Todos os textos do bot** em `packages/juridico/src/triagem/mensagens.ts`, com cabeçalho dizendo que aguardam aprovação do dono. Novos para o WhatsApp (`WHATSAPP`): pedir o nome, pedir de novo, "Prazer, {nome}!", áudio sem chave do Groq, áudio não entendido, foto/documento recebido, mensagem depois do desfecho e erro interno. Na demo ficaram só os textos da simulação.
+  - **Banco:** tabela `estado_bot` (estado do motor por conversa e até onde já leu; RLS, leitura só admin/dono) e funções `bot_atendimento_*` (só `service_role`): contexto pela instância do canal, receber mensagem (contato novo cria contato e telefone; número que já é cliente ou bot desligado abre a conversa com a equipe; conversa encerrada volta para a equipe; idempotente pelo id da mensagem), iniciar triagem (atendimento na 1ª etapa do funil padrão, benefício), salvar estado, dar nome ao contato criado pelo bot, passar para a equipe, guardar dado sensível (pgcrypto, auditoria sem o valor) e concluir (resultado e motivo, etapa Qualificado/Desqualificado com motivo de perda, tarefa de retorno às 9h no fuso da conta, laudo cifrado). Autor sempre o usuário de sistema Bot (regra 8).
+  - **App (`apps/web/lib/bot`, rota `/api/interno/whatsapp`):** lê o webhook (ignora grupos, status, canais, mensagens próprias, reações e edições; resolve endereço LID), confere o segredo em tempo constante, responde 404 se o pedido vier pelo túnel da Cloudflare (rota e middleware), descarta a mesma mensagem repetida, limita 20 mensagens por minuto e 300 por dia por número, espera `BOT_ESPERA_SEGUNDOS` (padrão 4) para juntar mensagens seguidas, responde uma conversa por vez, mostra "digitando..." pela Evolution e confere antes de cada balão se ninguém assumiu. CPF digitado vira `[CPF]` na conversa e vai cifrado para `dado_sensivel`; laudo só cifrado, nunca no estado nem nos campos. Com `GROQ_API_KEY`, transcreve áudio (Whisper) e, quando as palavras-chave não entendem, pede à IA só o valor (data, valor, sim/não, número, opção), que o motor lê de novo. Erro em qualquer passo: avisa a pessoa, passa a conversa para a equipe e o bot não fala mais nela. Logs só com ids e os 4 últimos dígitos do número.
+  - **Infra:** `docker-compose.yml` com o webhook global da Evolution (`MESSAGES_UPSERT` para `http://app:3000/api/interno/whatsapp?segredo=...`) e as variáveis do bot no app; `.env.example` com `BOT_ATIVO=false`, `BOT_WEBHOOK_SEGREDO` e `DADOS_SENSIVEIS_CHAVE` (gerados), `BOT_ESPERA_SEGUNDOS`, `GROQ_API_KEY`, `GROQ_MODELO` e `EVOLUTION_INSTANCIA=colaresjur`; `setup.ps1` gera os segredos, lê o número conectado na Evolution para o seed cadastrar o canal, liga o webhook na instância e avisa em amarelo sem Groq ou com o bot desligado; **`conectar-whatsapp.ps1` versionado** (cria a instância, mostra o QR Code, grava número e instância no `.env`, liga o webhook); README com o passo 12 (chave do Groq, ligar e desligar o bot).
+  - Testes do banco (`packages/db/tests/bot.spec.ts`) e do app (`apps/web/tests/bot-whatsapp.test.ts`, com Evolution e Groq falsos: conversa inteira do BPC sem laudo até a tarefa de retorno, nome, mensagens seguidas, idempotência, cliente antigo, bot desligado, Assumir no meio das respostas, limite, CPF, áudio com e sem Groq, IA, erro da Evolution, rota e middleware). Imagem do Dockerfile montada e testada (rota pelo túnel 404, sem segredo 401).
+- **Decisões:**
+  - Mensagem vai direto da Evolution para o app, sem n8n, por rota interna protegida por segredo do `.env` e fora do túnel.
+  - Sem lista de teste: atende quem mandar mensagem, mas só com `BOT_ATIVO=true` (padrão `false`). Desligado, registra e mostra em Conversas (status `humano`) sem responder.
+  - Bot só atende contato novo; cliente da conta e conversa assumida ou passada para a equipe: bot calado.
+  - Mesmo roteiro da demo, motor único em `packages/juridico`; IA Groq só extrai valor de texto livre e transcreve áudio; sem chave, só palavras-chave e pedido para escrever.
+  - Desfecho no CRM: reunião → etapa Qualificado; desqualificado (e orientar empresa) → Desqualificado com motivo de perda; humano e erro → fica na etapa e vai para a equipe. Tarefa de retorno às 9h do fuso da conta (ex.: sem laudo, 60 dias).
+  - Depois do desfecho, a primeira mensagem recebe o aviso "uma pessoa da equipe vai responder" e a conversa passa para a equipe.
+  - Consentimento LGPD registrado quando a pessoa responde depois de ver o aviso (versão `2026-12-09`).
+  - Webhook global (compose) e da instância (setup) ligados juntos; a repetida é descartada pelo id.
+  - Espera, fila e limite em memória: o piloto roda um processo só do app. Mensagem que chegar com o app parado é respondida junto com a próxima da pessoa.
+  - Conta e Bot vêm do canal da instância configurada no servidor (`EVOLUTION_INSTANCIA`), nunca do corpo da mensagem (regra 4).
+- **Pendências:**
+  - **No PC, antes do `git pull`: renomear o `conectar-whatsapp.ps1` criado à mão** (`Rename-Item C:\crm-core\infra\local\conectar-whatsapp.ps1 conectar-whatsapp-antigo.ps1`); agora ele vem do repositório com o mesmo nome e o `git pull` para se o antigo estiver lá. Depois: `git pull`, `setup.ps1` (monta a imagem nova) e conferir em verde "Webhook ligado".
+  - Dono aprovar os textos do bot; depois colar a `GROQ_API_KEY` e ligar `BOT_ATIVO=true` (README, passo 12) e testar de um número que não é cliente. Aí fecha o M8.
+  - Guardar no cofre o `.env` com a `DADOS_SENSIVEIS_CHAVE` nova (perder = não abrir CPF e laudo).
+  - Os scripts PowerShell novos (`conectar-whatsapp.ps1`, trechos do `setup.ps1` e do `comum.ps1`) não rodaram num Windows nesta sessão: conferir na primeira execução no PC.
+  - Fora deste PR: a equipe responder pelo CRM (por enquanto responde pelo próprio WhatsApp depois de Assumir); tela para ver CPF e laudo cifrados.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -709,3 +743,13 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Domínio e remetente só pelo `.env` (`DOMINIO_CRM`, `EMAIL_REMETENTE`, `EMAIL_NOME`, `EMAIL_RESPONDER_PARA`), pensando na F5: domínio próprio do produto como padrão e domínio do cliente opcional via Cloudflare for SaaS | Dono | `infra/local/.env.example`, `infra/local/docker-compose.yml`, `apps/web/public/emails/recuperar-senha.html` |
 | 09/12 | Recuperação e troca de senha pelo servidor (`/api/v1/auth/esqueci-senha`, `/redefinir-senha`, `/trocar-senha`): resposta neutra, limites por IP, e-mail e usuário, auditoria sem a senha | PO (plano aprovado pelo dono em 08/12) | `apps/web/lib/api/recursos/senha.ts`, `apps/web/lib/api/limite.ts` |
 | 08/12 | Backup diário às 18:00; CRM sobe sozinho após o login (`iniciar.ps1`); alertas por e-mail pelo Resend; monitor de disponibilidade no GitHub Actions avisando só quando o estado muda | Dono | `infra/local/iniciar.ps1`, `infra/local/backup.ps1`, `.github/workflows/monitor.yml` |
+| 09/12 | Bot do WhatsApp: Evolution manda `MESSAGES_UPSERT` direto para o app (`/api/interno/whatsapp`, segredo no `.env`, fora do túnel), sem n8n | Dono (plano de 09/12) | `apps/web/app/api/interno/whatsapp/route.ts`, `infra/local/docker-compose.yml` |
+| 09/12 | Sem lista de teste: atende quem mandar mensagem, só com `BOT_ATIVO=true` (padrão `false`: registra e mostra em Conversas sem responder) | Dono | `apps/web/lib/bot/config.ts`, `infra/local/.env.example` |
+| 09/12 | Bot só atende contato novo; cliente da conta, conversa assumida ou passada para a equipe: bot calado | Dono | `supabase/migrations/20261209180000_bot_whatsapp.sql` (`bot_atendimento_receber`), `apps/web/lib/bot/bot.ts` |
+| 09/12 | Mesmo roteiro da demo: motor de diálogo único em `packages/juridico`, usado pela demo e pelo bot; desfecho pelo `packages/regras` | Dono | `packages/juridico/src/triagem/` |
+| 09/12 | IA Groq só para extrair valor de texto livre e transcrever áudio (Whisper); sem chave, só palavras-chave e pedido para escrever | Dono | `apps/web/lib/bot/groq.ts`, `packages/juridico/src/triagem/ia.ts` |
+| 09/12 | Todos os textos do bot num arquivo só, aguardando aprovação do dono | Dono | `packages/juridico/src/triagem/mensagens.ts` |
+| 09/12 | Espera para juntar mensagens, "digitando..." pela Evolution; ignora grupos, status e mensagens próprias; limite por número; idempotência pelo id da mensagem | Dono | `apps/web/lib/bot/` |
+| 09/12 | Desfecho do bot no CRM: reunião → Qualificado; desqualificado/orientar empresa → Desqualificado com motivo de perda; humano/erro → equipe; tarefa de retorno às 9h do fuso da conta | PO (plano aprovado pelo dono em 09/12) | `packages/juridico/src/triagem/crm.ts`, `bot_atendimento_concluir` |
+| 09/12 | CPF digitado vira `[CPF]` na conversa e vai cifrado para `dado_sensivel`; laudo só cifrado, fora do estado e dos campos; chave em `DADOS_SENSIVEIS_CHAVE` | PO (regra 6) | `packages/juridico/src/triagem/ia.ts` (`separarCpf`), `bot_atendimento_guardar_sensivel` |
+| 09/12 | `conectar-whatsapp.ps1` passa a ser versionado com o mesmo nome; o dono renomeia o local antes do `git pull` | Dono | `infra/local/conectar-whatsapp.ps1`, `infra/local/README.md` |
