@@ -108,7 +108,7 @@ Para ver as faixas reservadas: `netsh interface ipv4 show excludedportrange prot
 
 ## Passo 5 — Conferir no PC
 
-- http://localhost:13000 — o CRM responde (a tela de login ainda está em construção).
+- http://localhost:13000 — o CRM abre na tela de entrar (e-mail e senha do dono).
 - http://localhost:15423 — Studio: veja as tabelas em **Table Editor**.
 - http://localhost:15678 — n8n: crie o usuário administrador na primeira visita.
 
@@ -210,6 +210,107 @@ ele tem dados pessoais e as senhas do sistema.
 
 Uma vez por mês, faça o teste de restauração (abaixo) num PC de teste.
 
+## Passo 10 — E-mail de "Esqueci minha senha" (Resend)
+
+O CRM manda o e-mail de recuperação de senha pelo **Resend** (plano grátis: até 100 e-mails por
+dia). Sem este passo o sistema funciona normalmente, só o "Esqueci minha senha" não manda nada
+(para esse caso existe o plano B, logo abaixo).
+
+**Antes:** o domínio `colaresjur.com.br` já precisa estar na Cloudflare (passo 6).
+
+### 10.1 Criar a conta
+
+1. Abra https://resend.com/signup no navegador e crie a conta com o e-mail do escritório.
+2. Abra o e-mail de confirmação que o Resend mandou e clique no link.
+
+### 10.2 Cadastrar e verificar o domínio
+
+1. No painel do Resend, clique em **Domains** (menu da esquerda) > **Add Domain**.
+2. Em **Name**, digite `colaresjur.com.br` (o domínio do remetente, `EMAIL_REMETENTE` no `.env`).
+   Em **Region**, escolha **São Paulo (sa-east-1)**. Clique em **Add**.
+3. O Resend mostra uma lista de registros DNS (tipo **MX** e **TXT**). Se aparecer o botão para
+   configurar automaticamente na **Cloudflare**, clique nele, entre na sua conta da Cloudflare e
+   autorize. Pronto, pule para o item 5.
+4. Sem o botão, cadastre cada registro à mão, um por um:
+   - Em outra aba, entre em https://dash.cloudflare.com > clique em `colaresjur.com.br` >
+     **DNS** > **Records** > **Add record**.
+   - **Type:** o mesmo do Resend (MX ou TXT). **Name:** copie o campo "Name" do Resend (ex.:
+     `send` ou `resend._domainkey`). **Content:** copie o campo "Value"/"Content" do Resend
+     inteiro. Para o MX, copie também a **Priority** (geralmente 10).
+   - Clique em **Save**. Repita para cada linha da lista do Resend.
+5. Volte ao Resend e clique em **Verify DNS Records**. O status muda para **Verified** em alguns
+   minutos (pode levar algumas horas). Enquanto estiver "Pending", os e-mails não saem.
+
+### 10.3 Criar a chave e colar no `.env`
+
+1. No Resend, clique em **API Keys** > **Create API Key**. Nome: `crm-pc-escritorio`.
+   **Permission:** "Sending access". **Domain:** `colaresjur.com.br`. Clique em **Add**.
+2. Copie a chave (começa com `re_`). **Ela aparece uma vez só:** guarde também no cofre de senhas.
+3. Abra o **PowerShell** (menu Iniciar > digite "PowerShell" > Enter) e entre na pasta:
+
+   ```powershell
+   cd C:\crm-core\infra\local
+   ```
+
+4. Abra o `.env` no Bloco de Notas:
+
+   ```powershell
+   notepad .env
+   ```
+
+5. Procure a linha `RESEND_API_KEY=` (Ctrl+F ajuda) e cole a chave logo depois do `=`, sem
+   espaços:
+
+   ```
+   RESEND_API_KEY=re_xxxxxxxxxxxx
+   ```
+
+   Logo abaixo ficam `EMAIL_REMETENTE` (padrão `naoresponda@colaresjur.com.br`), `EMAIL_NOME`
+   (padrão `ColaresJur`, o nome que aparece para quem recebe) e `EMAIL_RESPONDER_PARA` (opcional:
+   para onde vão as respostas, ex.: o e-mail do escritório). O remetente precisa ser do domínio
+   verificado no item 10.2. Salve (Ctrl+S) e feche o Bloco de Notas.
+
+6. Rode o setup de novo:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1 -SemBuild
+   ```
+
+   Deve aparecer, em verde: `E-mail ligado: remetente naoresponda@colaresjur.com.br pelo Resend`.
+   Se aparecer em amarelo "Sem RESEND_API_KEY no .env", a chave não foi salva: repita o item 5.
+
+7. Teste: abra https://crm.colaresjur.com.br/esqueci-senha, digite o e-mail do dono e clique em
+   **Enviar link**. O e-mail "Criar uma senha nova" chega em até alguns minutos (confira o spam).
+   No Resend, em **Emails**, aparece o envio. O link vale **1 hora** e só pode ser usado uma vez.
+
+### Esqueci a senha do dono e o e-mail não chega (plano B)
+
+Use quando o e-mail de recuperação não resolve: Resend ainda não configurado, e-mail que não
+chega, domínio pendente. Precisa ser feito **no PC do servidor**, com o sistema no ar.
+
+1. Abra o **PowerShell** (menu Iniciar > digite "PowerShell" > Enter) e entre na pasta:
+
+   ```powershell
+   cd C:\crm-core\infra\local
+   ```
+
+2. Rode:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\redefinir-senha.ps1
+   ```
+
+3. O script procura o login do e-mail em `COLARESJUR_DONO_EMAIL` (no `.env`), cria uma senha nova
+   (12 caracteres, com caractere especial) e mostra **uma vez só**, em amarelo. Anote no cofre de
+   senhas, entre no CRM e troque por uma sua em **Configurações > Segurança**.
+
+Para outro usuário, informe o e-mail: `.\redefinir-senha.ps1 -Email pessoa@colaresjur.com.br`
+(dentro do mesmo comando do item 2, no lugar de `.\redefinir-senha.ps1`).
+
+Quem está logado e lembra a senha troca sozinho em **Configurações > Segurança** (senha atual e
+a nova duas vezes). Regra da senha: mínimo de 6 caracteres e pelo menos 1 caractere especial
+(ex.: `! @ # $ %`).
+
 ## Restaurar um backup
 
 Num PC com o passo 1 a 3 feitos (ou no mesmo PC depois de um problema), em `infra\local`:
@@ -237,6 +338,21 @@ cd infra\local
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
+O setup acrescenta sozinho ao `.env` as variáveis novas do `.env.example` (com o valor padrão) e
+nunca troca as que já existem.
+
+**Atualização de 09/12 (uma vez só):** antes do `git pull`, apague ou renomeie o
+`redefinir-senha.ps1` antigo que foi criado à mão nesta pasta (agora ele vem do repositório). Se
+não fizer, o `git pull` para com a mensagem "untracked working tree files would be overwritten
+by merge: infra/local/redefinir-senha.ps1". Para renomear:
+
+```powershell
+Rename-Item C:\crm-core\infra\local\redefinir-senha.ps1 redefinir-senha-antigo.ps1
+```
+
+Depois disso o `git pull` funciona. As linhas `SMTP_...` antigas do `.env` não são mais usadas e
+podem ser apagadas.
+
 ## Comandos úteis (em `C:\crm-core\infra\local`)
 
 ```powershell
@@ -260,5 +376,6 @@ docker compose up -d               # sobe tudo de novo
   Desktop nem "Encerrar" o Windows no fim do dia.
 - Backup só protege se a cópia externa for feita toda semana.
 - Sem BitLocker, roubo do PC = vazamento de dados pessoais e de saúde (LGPD).
-- Ainda faltam: tela de login no domínio, e-mail (SMTP) para login e troca de senha, e monitor de
-  disponibilidade que avise quando o site cair.
+- E-mail de recuperação de senha depende do Resend (passo 10). Sem ele, use o plano B
+  (`redefinir-senha.ps1`).
+- Ainda falta o monitor de disponibilidade que avise quando o site cair.

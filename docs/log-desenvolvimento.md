@@ -29,8 +29,11 @@ automações e telas. **Infra revista em 07/12:** a Oracle travou o upgrade e fi
 passa a ser o **PC Windows 11 do dono** com Docker Desktop (WSL2), publicado pelo **Cloudflare
 Tunnel** em `crm.colaresjur.com.br`. O pacote `infra/local/` (PR #17) sobe tudo com um script;
 Hostinger mensal fica como plano B. As telas começaram pela UI base (PR #14): componentes shadcn/ui, tema sálvia
-com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o próximo passo é a F0
-(E7, marco M7) e em seguida a F1 (E8, E10, E11, marcos M8 e M9).
+com variante de vidro e a vitrine `/dev/componentes`. **M7 fechado em 08/12:** depois do setup com as
+telas do PR #22, o dono entrou em `https://crm.colaresjur.com.br` com o login dele; a F0 está
+concluída. Em 09/12 (PR #23) entram a recuperação de senha por e-mail (Resend), a troca de senha
+em Configurações e o plano B `redefinir-senha.ps1`. Próximo passo pela ordem de 04/12: a F1 (E8,
+E10, E11, marcos M8 e M9), com as pendências operacionais do E7 em paralelo.
 
 | Data | Marco | Status | PRs |
 | --- | --- | --- | --- |
@@ -62,7 +65,8 @@ com variante de vidro e a vitrine `/dev/componentes`. Pela ordem de 04/12, o pr�
 | 08/12 | Telas do MVP, passo 5: Tarefas (E10) | feito | #22 |
 | 08/12 | Telas do MVP, passo 6: Conversas com Assumir e triagem na ficha (E10) | feito | #22 |
 | 08/12 | Telas do MVP, passo 7: Configurações (funis e etapas, membros, benefícios, conta) (E10) | feito | #22 |
-| — | M7 CRM no ar no domínio (F0) — domínio no ar pelo túnel (#21) e login pronto no código (#22); falta atualizar o PC com as telas, backup agendado, SMTP e monitor | em andamento | #17 a #22 |
+| 08/12 | **M7 CRM no ar no domínio (F0):** dono entrou em `https://crm.colaresjur.com.br` depois do setup com as telas do #22 | feito | #17 a #22 |
+| 09/12 | Recuperação de senha por e-mail (Resend), troca de senha em Configurações e plano B `redefinir-senha.ps1` (E7) | feito no código; falta a chave do Resend no PC | #23 |
 | — | M8 Bot respondendo no número novo (piloto fechado) (F1) | pendente | — |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
@@ -97,11 +101,16 @@ Fase 5, quando o Core for vendido. Assim não há dois repositórios para manter
 | F4 Financeiro e cliente | Cobrança e transparência | Financeiro (Pix Cora, honorários, destaque de RPV), página do cliente, relatórios | Honorário recebido pelo CRM | E15, E16 | M12 |
 | F5 Previdenciário e Core | Diferencial e SaaS | Leitura de CNIS, acompanhamento no INSS, extração do Core genérico, multi-cliente com API oficial do WhatsApp | Primeiro cliente externo | E17, E18 | M13 |
 
+**Status das fases (09/12):** F0 concluída em 08/12 com o M7 (critério cumprido: login da
+ColaresJur funcionando no domínio); as pendências operacionais do E7 (chave do Resend, backup
+agendado e testado, monitor de disponibilidade, BitLocker) seguem sem bloquear a F1. F1 em
+andamento (telas do MVP no #22).
+
 ### Marcos por fase
 
 | Marco | Fase | Status |
 | --- | --- | --- |
-| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | em andamento — domínio no ar pelo túnel (#21) e login no código (#22); vale quando o PC for atualizado |
+| M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | **feito em 08/12** — dono entrou em `https://crm.colaresjur.com.br` com as telas do #22 (túnel do #21) |
 | M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
@@ -205,16 +214,18 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
-- **Status:** em andamento — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18), **no ar no PC do escritório desde 08/12** (#19) e **publicado em `https://crm.colaresjur.com.br` pelo túnel desde 08/12, 17:20** (#21); tela de login feita no código (#22, E10); falta atualizar o PC com as telas, backup agendado, SMTP e monitor.
-- **PRs:** #17, #18, #19, #20, #21.
+- **Status:** **M7 feito em 08/12** — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18), no ar no PC do escritório desde 08/12 (#19), publicado em `https://crm.colaresjur.com.br` pelo túnel desde 08/12, 17:20 (#21) e, depois do setup com as telas do #22, **o dono entrou no domínio com o login dele**. Recuperação e troca de senha com e-mail pelo Resend no código (#23). Pendências operacionais (não bloqueiam a F1): chave do Resend e domínio verificado no PC, backup agendado e testado, monitor de disponibilidade, BitLocker e PC sem suspender.
+- **PRs:** #17, #18, #19, #20, #21, #23.
 - **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; nameservers `cheryl`/`jaziel` trocados no Registro.br em 08/12, aguardando a zona ficar Active). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
   - #17: `infra/local/` com `docker-compose.yml` (Supabase mínimo: db, auth, rest, kong, meta, studio; app standalone; n8n; Evolution + Redis; cloudflared por perfil), portas só em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória; `.env.example`; `setup.ps1` idempotente (segredos, JWT anon/service, bancos do n8n e da Evolution, migrations, login do dono, seed da conta mestre); `backup.ps1` (pg_dump diário com rotação e tarefa no Agendador) e `db/restaurar.sh`; README para leigo; `apps/web/Dockerfile`.
   - #18: portas publicadas viram `PORTA_DB`, `PORTA_API`, `PORTA_STUDIO`, `PORTA_APP`, `PORTA_N8N` e `PORTA_EVOLUTION` no `.env` (padrões 15432, 15421, 15423, 13000, 15678, 18080); `setup.ps1` migra o `.env` antigo e confere cada porta (faixas reservadas do `netsh` e `Get-NetTCPConnection`) antes de subir, com sugestão de porta livre.
   - #19 (registro): primeira instalação real no PC do escritório em 08/12 — todos os contêineres no ar, `setup.ps1` validado no Windows 11.
   - #21 (registro): túnel `crm-pc-escritorio` Healthy, rota `crm.colaresjur.com.br` → `http://app:3000`, zona Active e certificado universal ativo; página inicial abrindo pela internet.
-- **Entregas previstas:** `n8n.` atrás do Cloudflare Access (opcional); tela de login no domínio; SMTP; monitor de disponibilidade; janela mensal de atualização.
-- **Critério para avançar:** login da ColaresJur funcionando no domínio.
+  - M7 (08/12, sem PR): setup rodado no PC com as telas do #22; dono entrou em `https://crm.colaresjur.com.br`.
+  - #23: SMTP do Auth pelo Resend (`smtp.resend.com:465`, usuário `resend`, senha = `RESEND_API_KEY`), remetente, nome e Reply-To pelo `.env` (`EMAIL_REMETENTE`, `EMAIL_NOME`, `EMAIL_RESPONDER_PARA`), `SITE_URL` e lista de redirecionamento de `DOMINIO_CRM`, link de 1 hora, mínimo 6 no Auth; modelo do e-mail em português servido pelo app; telas `/esqueci-senha`, `/redefinir-senha` e Configurações > Segurança; rotas `/api/v1/auth/esqueci-senha`, `/redefinir-senha` e `/trocar-senha`; `setup.ps1` completa o `.env` com as variáveis novas do modelo e avisa sem a chave; `redefinir-senha.ps1` (plano B) versionado; README com o passo 10 (Resend).
+- **Entregas previstas:** `n8n.` atrás do Cloudflare Access (opcional); monitor de disponibilidade; janela mensal de atualização; e-mails de convite e troca de e-mail quando houver convite de membros (E10).
+- **Critério para avançar:** login da ColaresJur funcionando no domínio — **cumprido em 08/12**.
 
 ### E8 — Bot no ar
 
@@ -239,7 +250,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
 - **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22; automações pendentes.
-- **PRs:** #14, #22.
+- **PRs:** #14, #22, #23 (Segurança).
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
@@ -249,6 +260,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - #22 passo 5 (Tarefas): abas Hoje, Atrasadas, Próximas e Concluídas com contagem, filtro por tipo, Nova tarefa (tipo, o que fazer, vencimento, cliente com busca, atendimento do cliente), marcar/desmarcar na hora; contador de tarefas de hoje na barra lateral.
   - #22 passo 6 (Conversas): caixa de conversas (lista com abas Todas/Bot/Humano/Encerradas, mensagens por dia, triagem com campos, benefício e aviso LGPD), Assumir conversa, contador de conversas aguardando humano na barra lateral e seção "Triagem do bot" na ficha do cliente. Rotas novas `GET /api/v1/atendimento/conversas`, `/:id`, `/:id/mensagens` e `POST /:id/assumir`, sob RLS; view `conversa_resumo` (security_invoker).
   - #22 passo 7 (Configurações): seções Funis e etapas (criar, renomear, padrão, arquivar; etapas com nome, tipo, ordem por arrastar ou setas, nova e excluir com trava), Membros (só leitura), Benefícios (novo, nome, cor, ativo, ordem) e Conta (nome e fuso, só o dono). Campos do escritório, Nomes no sistema, Integrações e chaves e Segurança aparecem como "em breve". Rotas novas `GET`/`PATCH /api/v1/conta`; auditoria da conta por trigger.
+  - #23 (E7): Configurações > Segurança com Trocar senha; `/esqueci-senha` e `/redefinir-senha`; link "Esqueci minha senha" em `/entrar`.
 - **Entregas previstas:** telas de contatos, pipeline, atividades, conversas, campos personalizados e chaves de API; motor de automações (a seed da conta mestre já deixou de fora por isso); assumir conversa (`POST /atendimento/conversas/:id/assumir`). Pela F1: Negócios com kanban, seletor de funis e lápis; Contatos e ficha com triagem; Conversas com assumir; Configurações mínimas; automações por seed. Telas só do jurídico em `apps/web/app/(juridico)`.
 
 ### E11 — Operação do piloto
@@ -591,6 +603,36 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Validação:** lint, formatação, tipos, `db:test` (637), `test:api` (192; testes novos em `tests/conta.test.ts`: leitura por qualquer papel, dono altera com auditoria, membro 403, fuso inválido/corpo vazio/campo extra 400, outra conta intocada), build; no navegador: renomear e reordenar etapa, criar e excluir etapa, criar e desativar benefício, membros, trocar fuso (auditado). Imagem de `apps/web/Dockerfile` construída e testada (página `/entrar`, redirecionamento sem sessão e login respondendo); no sandbox o build precisou do contorno de proxy/CA, sem mudar o Dockerfile.
 - **Pendências:** convites e papéis de membros; campos do escritório, nomes no sistema (lápis), chaves de API e segurança (fora do escopo do MVP); ver e restaurar funis arquivados; nomes de benefício repetidos não são barrados (a tabela não tem índice único).
 
+### 08/12 — M7 fechado: dono entra pelo domínio (E7, sem PR)
+
+- **O que mudou:** no PC do escritório, `git pull` com as telas do #22 e `setup.ps1`; o dono abriu `https://crm.colaresjur.com.br`, caiu em `/entrar` e entrou com o login dele. Critério da F0 cumprido.
+- **Decisões:** M7 fechado com as pendências operacionais do E7 (backup agendado e testado, SMTP, monitor, BitLocker) seguindo em paralelo à F1.
+- **Pendências:** recuperação de senha por e-mail (feita no #23); backup agendado e testado; monitor; BitLocker e PC sem suspender.
+
+### 09/12 — PR #23: recuperação e troca de senha com e-mail pelo Resend (E7)
+
+- **O que mudou:**
+  - **Auth (`infra/local/docker-compose.yml`):** SMTP do GoTrue pelo Resend (`smtp.resend.com`, porta 465, usuário `resend`, senha `RESEND_API_KEY`); remetente `EMAIL_REMETENTE` e nome `EMAIL_NOME` do `.env`; `EMAIL_RESPONDER_PARA` opcional vira o cabeçalho Reply-To (`GOTRUE_SMTP_HEADERS`, montado no entrypoint só quando há valor); `GOTRUE_SITE_URL` e `GOTRUE_URI_ALLOW_LIST` a partir de `DOMINIO_CRM` (obrigatório, sem domínio fixo no compose); `GOTRUE_MAILER_OTP_EXP=3600` (link de 1 hora, uso único); `GOTRUE_PASSWORD_MIN_LENGTH=6`; assunto "Criar uma senha nova" e modelo em português em `apps/web/public/emails/recuperar-senha.html`, que o Auth busca em `http://app:3000/emails/recuperar-senha.html` (o `Dockerfile` passa a copiar `public/`; o middleware deixa `/emails/` passar). O mesmo modelo vale no Supabase local (`supabase/config.jsonc`). As variáveis `SMTP_*` antigas saem do `.env.example`.
+  - **`.env.example` e `setup.ps1`:** `RESEND_API_KEY`, `EMAIL_REMETENTE` (padrão `naoresponda@colaresjur.com.br`), `EMAIL_NOME` (padrão `ColaresJur`) e `EMAIL_RESPONDER_PARA`. O setup acrescenta ao `.env` as variáveis do modelo que faltarem (função `Completar-Env`, sem mexer nas que existem), falha se `DOMINIO_CRM` estiver vazio, avisa em amarelo sem falhar quando `RESEND_API_KEY` está vazia (recuperação por e-mail desligada) e a senha provisória do dono passa a cumprir a regra nova (`Nova-Senha`: 12 caracteres, 2 especiais).
+  - **Plano B:** `infra/local/redefinir-senha.ps1` versionado — procura o id de `COLARESJUR_DONO_EMAIL` em `auth.users` pelo `db/psql.sh`, grava uma senha gerada pela regra nova pela API admin do Auth (service key do `.env`), registra a troca em `registro_auditoria` (sem a senha) e mostra a senha uma vez. `-Email` para outro usuário.
+  - **API (pelo servidor, padrão do login do #22, cookie httpOnly, navegador sem chave anon):** `POST /api/v1/auth/esqueci-senha` `{ email }` responde sempre igual (200, mesma mensagem, exista ou não o e-mail) e pede o envio ao Auth sem esperar (o tempo de resposta também não denuncia); limite de 10 por IP a cada 15 min e 3 por e-mail por hora (429). `POST /api/v1/auth/redefinir-senha` `{ token, senha, confirmacao }` confere o `token_hash` do link, troca a senha, já deixa a pessoa logada e encerra as outras sessões; link vencido ou usado = 400 no campo `token`; limite de 10 por IP a cada 15 min. `POST /api/v1/auth/trocar-senha` `{ senhaAtual, senha, confirmacao }` (logado) confere a senha atual numa sessão à parte, troca com a sessão do usuário (a atual continua, as outras caem); senha atual errada = 400 no campo `senhaAtual` (não 401, para a tela não mandar para o login); limite de 5 por usuário a cada 15 min. Troca (pelo link ou logado) grava `registro_auditoria` (`entidade = usuario`, `campo = senha`, sem valores). Limites em memória (`lib/api/limite.ts`; IP de `cf-connecting-ip`).
+  - **Telas:** link "Esqueci minha senha" em `/entrar`; `/esqueci-senha` (e-mail; mensagem neutra depois de enviar); `/redefinir-senha?token=…` (senha nova duas vezes, regra na tela; link vencido mostra "Pedir link novo"); Configurações > **Segurança** com Trocar senha (senha atual + nova duas vezes). Regra de senha num schema só (`apps/web/lib/senha.ts`) usado pelos formulários e pelas rotas.
+  - **README do `infra/local`:** passo 10 para leigo, em PowerShell (conta no Resend, domínio com os registros DNS na Cloudflare, chave no `.env`, teste); plano B "Esqueci a senha do dono e o e-mail não chega"; aviso da atualização de 09/12.
+- **Decisões:**
+  - Resend como SMTP do Auth (plano grátis, domínio verificado pelos registros DNS na Cloudflare).
+  - Senha: mínimo 6 caracteres e pelo menos 1 caractere especial (qualquer caractere que não seja letra, número ou espaço), por decisão do dono; o Auth só garante o mínimo de 6, a regra completa é do app (mesmo schema Zod na tela e no servidor). Máximo de 72 bytes (limite do bcrypt do Auth).
+  - Domínio e remetente só pelo `.env`, nada fixo no código, pensando na F5: o produto terá domínio próprio como padrão, e o domínio do cliente fica opcional via Cloudflare for SaaS.
+  - Link do e-mail leva o `token_hash` para uma página do app (e não para o Auth): a troca acontece pelo servidor e o link só é gasto quando a pessoa salva a senha nova (antivírus que "abre" links não queima o token).
+  - Depois de redefinir pelo link, a pessoa já entra logada; as outras sessões caem. Na troca logada, só a sessão atual continua.
+- **Validação:** `pnpm lint`, `format:check`, `typecheck`, `db:test` (637), `test:api` (209; 17 novos em `tests/senha.test.ts`: regra e confirmação, resposta neutra para e-mail existente e inexistente, campo a mais, limite por e-mail e por IP, token inválido e de uso único, troca pelo link com auditoria sem a senha e queda das outras sessões, mesma senha, senha atual errada, sessão atual mantida, limite por usuário) e `pnpm --filter web build`. Imagem do `apps/web/Dockerfile` construída (no sandbox com o contorno de proxy/CA, sem mudar o Dockerfile) e a pilha do `docker-compose.yml` (db, auth, rest, kong, app) testada de ponta a ponta com um Mailpit no lugar do Resend (só neste teste): e-mail em português com remetente, nome e Reply-To do `.env`, link com o `DOMINIO_CRM`, e-mail inexistente sem envio, redefinição pelo link, troca logada e os comandos SQL/API do `redefinir-senha.ps1`. Telas conferidas no navegador. Os scripts PowerShell (`setup.ps1`, `comum.ps1`, `redefinir-senha.ps1`) não rodaram no sandbox: conferir no PC.
+- **Pendências:**
+  - **Antes do `git pull` no PC:** apagar ou renomear o `infra\local\redefinir-senha.ps1` não versionado que o dono criou à mão (senão o `git pull` para com "untracked working tree files would be overwritten"); o comando está no README, seção "Atualizar o sistema".
+  - Criar a conta no Resend, verificar `colaresjur.com.br` (DNS na Cloudflare), colar `RESEND_API_KEY` no `.env` e rodar `setup.ps1` (README, passo 10); testar o "Esqueci minha senha" pelo domínio.
+  - Rodar `setup.ps1` e `redefinir-senha.ps1` no Windows (não testados no sandbox).
+  - Limites de tentativas em memória: valem para um processo só (o piloto); com mais de uma instância, levar para o banco ou Redis.
+  - O Auth também limita logins por IP, e todas as chamadas chegam do app (mesmo IP): com muitos usuários, rever (`GOTRUE_RATE_LIMIT_*` ou repassar o IP).
+  - E-mails de convite e troca de e-mail (quando houver convite de membros).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -643,3 +685,8 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 08/12 | Abas de Tarefas pelo dia do vencimento no fuso da conta (Hoje inclui as de hoje já passadas; Atrasadas = antes de hoje; sem data em Próximas); tarefa sem responsável no MVP (a tabela não tem a coluna) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/tarefas/` |
 | 08/12 | Caixa de conversas pelas rotas do módulo (`/atendimento/conversas`), lista pela view `conversa_resumo` com `security_invoker`; Assumir = 409 se outra pessoa já assumiu ou se encerrada; responder pelo CRM fica para o E8 | PO (plano do E10) | `apps/web/lib/api/recursos/conversas.ts`, `supabase/migrations/20261208120000_conversa_resumo.sql` |
 | 08/12 | Configurações do MVP com as rotas existentes (membros só leitura); conta: só o dono altera nome e fuso, auditada por trigger próprio (`auditar_conta`) | PO (plano do E10) | `apps/web/app/(juridico)/(app)/configuracoes/`, `apps/web/lib/api/recursos/conta.ts`, `supabase/migrations/20261208130000_auditoria_conta.sql` |
+| 08/12 | M7 fechado: dono entrou em `https://crm.colaresjur.com.br`; F0 concluída, pendências operacionais do E7 em paralelo à F1 | Dono | `docs/log-desenvolvimento.md` (seção 1, E7) |
+| 09/12 | Resend como SMTP do Supabase Auth (`smtp.resend.com:465`, chave em `RESEND_API_KEY`); sem chave, recuperação por e-mail desligada e plano B `redefinir-senha.ps1` | Dono (plano de 08/12) | `infra/local/docker-compose.yml`, `infra/local/setup.ps1`, `infra/local/redefinir-senha.ps1` |
+| 09/12 | Senha com mínimo de 6 caracteres e pelo menos 1 caractere especial, mesmo schema Zod na tela e no servidor; Auth com mínimo 6 | Dono | `apps/web/lib/senha.ts` |
+| 09/12 | Domínio e remetente só pelo `.env` (`DOMINIO_CRM`, `EMAIL_REMETENTE`, `EMAIL_NOME`, `EMAIL_RESPONDER_PARA`), pensando na F5: domínio próprio do produto como padrão e domínio do cliente opcional via Cloudflare for SaaS | Dono | `infra/local/.env.example`, `infra/local/docker-compose.yml`, `apps/web/public/emails/recuperar-senha.html` |
+| 09/12 | Recuperação e troca de senha pelo servidor (`/api/v1/auth/esqueci-senha`, `/redefinir-senha`, `/trocar-senha`): resposta neutra, limites por IP, e-mail e usuário, auditoria sem a senha | PO (plano aprovado pelo dono em 08/12) | `apps/web/lib/api/recursos/senha.ts`, `apps/web/lib/api/limite.ts` |
