@@ -1,7 +1,7 @@
 ﻿# Backup diário do CRM (banco do CRM, n8n e Evolution) com rotação.
 #
 #   powershell -ExecutionPolicy Bypass -File .\backup.ps1              # faz um backup agora
-#   powershell -ExecutionPolicy Bypass -File .\backup.ps1 -Registrar   # agenda todo dia às 03:00
+#   powershell -ExecutionPolicy Bypass -File .\backup.ps1 -Registrar   # agenda todo dia às 18:00
 #
 # Cada backup vira uma pasta AAAA-MM-DD_HHMM dentro de BACKUP_DIR (padrão C:\CRM-backups) com:
 #   postgres.dump, n8n.dump, evolution.dump  (pg_dump, formato custom)
@@ -17,7 +17,7 @@ param(
     # Registra a tarefa diária no Agendador de Tarefas do Windows.
     [switch]$Registrar,
     # Horário da tarefa diária (HH:mm).
-    [string]$Hora = '03:00'
+    [string]$Hora = '18:00'
 )
 
 . (Join-Path $PSScriptRoot 'comum.ps1')
@@ -77,6 +77,7 @@ try {
     Registrar-Log "ok ($tamanho)"
 } catch {
     Registrar-Log "FALHOU: $($_.Exception.Message)"
+    Enviar-Alerta 'CRM: o backup diário FALHOU' "O backup do CRM falhou: $($_.Exception.Message)`nVeja $log no PC do escritório."
     exit 1
 }
 
