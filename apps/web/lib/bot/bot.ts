@@ -79,6 +79,8 @@ export class Bot {
   private contexto: { valor: ContextoConta; ate: number } | null = null
   private nomes = new Map<string, string | null>()
   private recebidas = new Map<string, number[]>()
+  /** Ids já vistos: o webhook global e o da instância mandam a mesma mensagem duas vezes. */
+  private vistas = new Set<string>()
   private readonly agora: () => Date
   private readonly log: Pick<Console, 'info' | 'warn' | 'error'>
 
@@ -131,6 +133,9 @@ export class Bot {
       )
       return null
     }
+    if (this.vistas.has(msg.id)) return null
+    this.vistas.add(msg.id)
+    if (this.vistas.size > 2000) this.vistas.delete(this.vistas.values().next().value!)
     if (this.passouDoLimite(msg.numero)) {
       this.log.warn(`[bot] limite de mensagens do número ${numeroMascarado(msg.numero)}`)
       return null

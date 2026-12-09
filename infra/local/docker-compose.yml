@@ -246,6 +246,18 @@ services:
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
       TZ: America/Sao_Paulo
+      # Bot de triagem no WhatsApp (README, passo 12). A Evolution chama o app pela rede
+      # interna (http://app:3000/api/interno/whatsapp); essa rota não responde pelo túnel.
+      BOT_ATIVO: ${BOT_ATIVO:-false}
+      BOT_WEBHOOK_SEGREDO: ${BOT_WEBHOOK_SEGREDO:-}
+      BOT_ESPERA_SEGUNDOS: ${BOT_ESPERA_SEGUNDOS:-4}
+      EVOLUTION_URL: http://evolution:8080
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
+      EVOLUTION_INSTANCIA: ${EVOLUTION_INSTANCIA:-colaresjur}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODELO: ${GROQ_MODELO:-}
+      # Chave do pgcrypto para CPF e laudo (dado_sensivel). Perder = não abrir mais esses dados.
+      DADOS_SENSIVEIS_CHAVE: ${DADOS_SENSIVEIS_CHAVE:-}
     ports:
       - 127.0.0.1:${PORTA_APP:-13000}:3000
     deploy:
@@ -360,6 +372,12 @@ services:
       TELEMETRY_ENABLED: 'false'
       LANGUAGE: pt-BR
       TZ: America/Sao_Paulo
+      # Mensagens recebidas vão direto para o app (bot de triagem), pela rede interna.
+      # O setup.ps1 também liga o mesmo webhook na instância; o app descarta a repetida.
+      WEBHOOK_GLOBAL_ENABLED: 'true'
+      WEBHOOK_GLOBAL_URL: http://app:3000/api/interno/whatsapp?segredo=${BOT_WEBHOOK_SEGREDO:-}
+      WEBHOOK_GLOBAL_WEBHOOK_BY_EVENTS: 'false'
+      WEBHOOK_EVENTS_MESSAGES_UPSERT: 'true'
     volumes:
       - evolution_instancias:/evolution/instances
     ports:

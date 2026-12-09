@@ -388,6 +388,8 @@ describe('bot de triagem', () => {
     const id = `MSG-${randomUUID()}`
     const r = await bot.receber(texto(numero, 'Oi', { id }))
     expect(await bot.receber(texto(numero, 'Oi', { id }))).toBeNull()
+    // Outro processo (app reiniciado): quem barra é o banco.
+    expect(await novoBot().bot.receber(texto(numero, 'Oi', { id }))).toBeNull()
     await bot.processar(r!.conversaId)
     const msgs = await mensagensDe(r!.conversaId)
     expect(msgs.filter((m) => m.autor === 'cliente')).toHaveLength(1)
