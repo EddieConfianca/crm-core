@@ -37,7 +37,7 @@ E10, E11, marcos M8 e M9), com as pendências operacionais do E7 em paralelo. **
 09/12 (PR #26):** o bot de triagem no WhatsApp está pronto no código (Evolution → app direto, sem
 n8n; motor de diálogo da demo em `packages/juridico`; desfecho pelo `packages/regras`), mas sobe
 com `BOT_ATIVO=false`: registra as mensagens em Conversas e só responde depois que o dono aprovar
-os textos e ligar a chave. M8 fecha quando o bot responder no número do bot.
+os textos e ligar a chave. **M8 fechado em 09/12, ~16:30:** o dono ligou `BOT_ATIVO=true` e a Deyzi respondeu no número do bot. Sem piloto fechado: por decisão do dono, atende em produção quem mandar mensagem (tráfego pago).
 
 | Data | Marco | Status | PRs |
 | --- | --- | --- | --- |
@@ -70,9 +70,9 @@ os textos e ligar a chave. M8 fecha quando o bot responder no número do bot.
 | 08/12 | Telas do MVP, passo 6: Conversas com Assumir e triagem na ficha (E10) | feito | #22 |
 | 08/12 | Telas do MVP, passo 7: Configurações (funis e etapas, membros, benefícios, conta) (E10) | feito | #22 |
 | 08/12 | **M7 CRM no ar no domínio (F0):** dono entrou em `https://crm.colaresjur.com.br` depois do setup com as telas do #22 | feito | #17 a #22 |
-| 09/12 | Recuperação de senha por e-mail (Resend), troca de senha em Configurações e plano B `redefinir-senha.ps1` (E7) | feito no código; falta a chave do Resend no PC | #23 |
-| 09/12 | Bot de triagem no WhatsApp: webhook da Evolution direto no app, motor de diálogo em `packages/juridico`, CRM no desfecho, IA Groq opcional (E8) | feito no código; textos aprovados em 09/12; desligado (`BOT_ATIVO=false`) até o dono ligar | #26 |
-| — | M8 Bot respondendo no número novo (piloto fechado) (F1) | em andamento: falta ligar no PC e testar | #26 |
+| 09/12 | Recuperação de senha por e-mail (Resend), troca de senha em Configurações e plano B `redefinir-senha.ps1` (E7) | feito; chave do Resend no PC e e-mail testado pelo dono | #23 |
+| 09/12 | Bot de triagem no WhatsApp: webhook da Evolution direto no app, motor de diálogo em `packages/juridico`, CRM no desfecho, IA Groq opcional (E8) | feito; textos aprovados e bot ligado em 09/12 | #26 |
+| 09/12 | **M8 Bot respondendo no número novo (F1):** Deyzi no ar em produção, sem piloto fechado (decisão do dono) | feito | #26 a #28 |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
 | — | M11 Intimações e prazos no CRM (LinkLei desligado) (F3) | pendente | — |
@@ -116,7 +116,7 @@ andamento (telas do MVP no #22).
 | Marco | Fase | Status |
 | --- | --- | --- |
 | M7 CRM no ar no domínio (PC local + Cloudflare Tunnel) | F0 | **feito em 08/12** — dono entrou em `https://crm.colaresjur.com.br` com as telas do #22 (túnel do #21) |
-| M8 Bot respondendo no número novo (piloto fechado) | F1 | em andamento (#26) |
+| M8 Bot respondendo no número novo | F1 | feito em 09/12 (#26 a #28) |
 | M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
 | M11 Intimações e prazos no CRM (LinkLei desligado) | F3 | pendente |
@@ -236,10 +236,10 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** bot de triagem no WhatsApp da conta mestre.
 - **Fase:** F1 (marcos M8 e M9).
-- **Status:** em andamento. Bot pronto no código (PR #26), textos aprovados em 09/12; desligado até o dono ligar no PC.
-- **PRs:** #26
+- **Status:** em andamento. **No ar desde 09/12** (M8): Deyzi atende em produção no número do bot; ajustes de abertura em #27/#28.
+- **PRs:** #26, #27, #28
 - **Feito (#26):** motor de diálogo da demo extraído para `packages/juridico` (demo e bot usam o mesmo), webhook `MESSAGES_UPSERT` da Evolution direto no app (`/api/interno/whatsapp`, sem n8n), estado do bot por conversa (`estado_bot`), CRM no desfecho (cliente, atendimento na etapa certa, motivo, tarefa de retorno), CPF e laudo cifrados em `dado_sensivel`, consentimento LGPD, IA Groq opcional (extração e Whisper), `conectar-whatsapp.ps1` e passo 12 do README.
-- **Falta para M8:** colar a `GROQ_API_KEY`, ligar `BOT_ATIVO=true` e testar de um número que não é cliente; envio de mensagens pela equipe no CRM (fora do #26).
+- **Próximos (sprint seguinte):** funis separados por benefício (Salário-maternidade e BPC/LOAS); mensagem final da triagem chamativa ("Você pode ter direito ao salário-maternidade!") seguida das opções de agenda; envio de mensagens pela equipe no CRM.
 - **Entregas previstas:** orquestrador de conversa (estado e roteamento pelo motor de regras), IA Groq só como apoio para extrair dados (nunca decide desfecho), fluxos no n8n chamando `/api/v1/integracoes/atendimento/*`, Evolution conectada (não oficial só na conta mestre), aviso LGPD (ponto 15) e textos aprovados.
 - **Escopo pelo replanejamento de 04/12:** orquestrador de conversa no app (portar o motor de diálogo da demo), Groq só como apoio de interpretação, regra de só atender contato novo, assumir conversa, n8n + Evolution. Infra da F1: Evolution API + Redis (Baileys só na conta mestre), n8n self-hosted, chave Groq (Zero Data Retention), chip novo para o número do bot, pgcrypto para dados sensíveis.
 
@@ -700,6 +700,20 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - Erro 524 em `crm.colaresjur.com.br` (lentidão e tempo esgotado) com o app rápido no PC: depois do `setup.ps1` com build, o app é recriado e o cloudflared continua com conexões abertas para o contêiner antigo. O `setup.ps1` agora reinicia o `cloudflared` depois de subir tudo (quando o túnel está ligado).
 - **Decisões:** textos da abertura e do aviso LGPD (dono, 09/12).
 - **Pendências:** próxima sprint: mensagem final da triagem mais chamativa (ex.: "Você pode ter direito ao salário-maternidade!") já seguida das opções de agenda; funis separados por benefício (Salário-maternidade e BPC/LOAS) pedidos pelo dono, hoje o bot usa o Comercial com o benefício marcado.
+
+### 09/12 — PR #28: correção da abertura do bot e registro do dia (E8, E7)
+
+- **O que mudou:** o #27 foi mesclado com um teste falhando (erro de quem fez o merge: o CI ainda não tinha terminado). O `bot.ts` montava a abertura cortando o `inicio()` por posição; com a saudação e as opções juntas no 1º balão, o caminho "assunto já na 1ª mensagem" e o caminho "depois do nome" perdiam o aviso LGPD. Agora a abertura é montada por partes (saudação ou "Prazer, {nome}!", aviso LGPD, pergunta ou 1ª pergunta do fluxo). Teste do diálogo ajustado para 2 balões. **Entre o merge do #27 e o deste PR o código do main ficou com esse erro; o PC do dono só pega a correção no próximo `git pull` + `setup.ps1`.**
+- **Registro do que foi feito fora de PR (08/12 noite e 09/12):**
+  - PC: `git pull`, `iniciar.ps1 -Registrar` e `backup.ps1 -Registrar` (18:00) feitos pelo dono; backup de teste ok em `C:\CRM-backups\2026-12-08_2359` (1,5 MB). `crm-n8n-1` confirmado `healthy` depois do #24.
+  - Projeto antigo `crmcore`: parado pelo dono com `docker update --restart=no` + `docker stop` nos contêineres `*_crmcore` (o "parar" do Docker Desktop travava por causa do `supabase_vector_crmcore` reiniciando). Nada apagado.
+  - Segredos `RESEND_API_KEY` e `ALERTA_EMAIL` cadastrados pelo dono no GitHub; 1ª rodada manual do monitor ok (CRM no ar, nenhum e-mail).
+  - WhatsApp: número exclusivo do bot (tráfego pago), no WhatsApp Business do celular do dono, conectado na Evolution em 09/12 00:05 (instância `colaresjur`, script local `conectar-whatsapp.ps1`, depois versionado no #26).
+  - Groq: conta criada pelo dono; `GROQ_API_KEY` no `.env` do PC (conferida sem exibir).
+  - Bot: #26 mesclado, `BOT_ATIVO=true`, 1º teste do dono ok (M8). Erro 524 no domínio resolvido com `docker restart crm-cloudflared-1` (causa e correção no #27).
+  - Sessões do Claude Code interrompidas a pedido do dono para economizar o limite semanal de uso (renova sex., 11/12, 10:00).
+- **Decisões:** —
+- **Pendências:** dono: `git pull` + `setup.ps1` para pegar #27/#28; confirmar "Start Docker Desktop when you sign in" e `powercfg` (PC sem dormir); trocar o token do túnel e a chave do Resend (passaram pelo chat); `.env.senha-dono.txt` no PC guarda a senha gerada em 08/12, conferir se ainda vale; BitLocker; atualizar a imagem do cloudflared (2025.11.1 "Unsupported"); funis separados por benefício; mensagem final chamativa com agenda; rota de saúde no app para o monitor ver o banco.
 
 ## 5. Índice de decisões
 
