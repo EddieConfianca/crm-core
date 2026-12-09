@@ -19,7 +19,7 @@ import {
   type PerguntaAberta,
   type TextosFim,
 } from './dialogo'
-import { WHATSAPP } from './mensagens'
+import { AVISO_LGPD, PERGUNTA_ASSUNTO, saudacao, WHATSAPP } from './mensagens'
 import { detectarFluxo, normalizar, type Fluxo } from './palavras-chave'
 
 type Baloes = readonly string[]
@@ -144,26 +144,29 @@ function abrir(
   eventos: EventosBot,
 ): PassoBot {
   const inicio = iniciarDialogo(config)
-  // primeiroBalao: null = início inteiro; texto = no lugar da saudação ("Prazer, Maria!");
+  // primeiroBalao: null = início normal; texto = no lugar da saudação ("Prazer, Maria!");
   // '' = sem a saudação (o bot já cumprimentou ao pedir o nome).
-  const abertura =
+  const cumprimento =
     primeiroBalao === null
-      ? inicio.baloes
+      ? [saudacao(config.nomeEscritorio)]
       : primeiroBalao
-        ? [primeiroBalao, ...inicio.baloes.slice(1)]
-        : inicio.baloes.slice(1)
+        ? [primeiroBalao]
+        : []
   if (texto && detectarFluxo(texto)) {
     const p = responderDialogo(inicio.estado, texto, config, FIM_WHATSAPP)
     return {
       estado: { ...base, etapa: 'triagem', pendente: null, dialogo: p.estado },
-      // Sem o "Como posso te ajudar hoje?": a pessoa já disse.
-      baloes: [...abertura.slice(0, -1), ...p.baloes],
+      // Sem a pergunta do assunto: a pessoa já disse.
+      baloes: [...cumprimento, AVISO_LGPD, ...p.baloes],
       entendeu: true,
       pergunta: p.pergunta,
       leitura: p.leitura,
       eventos: { ...eventos, fluxo: p.estado.fluxo ?? undefined },
     }
   }
+  // Início normal: saudação e opções no 1º balão, aviso LGPD no 2º (inicio.baloes).
+  const abertura =
+    primeiroBalao === null ? inicio.baloes : [...cumprimento, AVISO_LGPD, PERGUNTA_ASSUNTO]
   return {
     estado: { ...base, etapa: 'triagem', pendente: null, dialogo: inicio.estado },
     baloes: abertura,

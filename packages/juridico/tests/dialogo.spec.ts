@@ -48,7 +48,7 @@ function respostas(c: Conversa) {
 describe('início', () => {
   it('cumprimenta, avisa sobre privacidade e pergunta como ajudar', () => {
     const c = digitar()
-    expect(doBot(c)).toHaveLength(3)
+    expect(doBot(c)).toHaveLength(2)
     expect(doBot(c)[0]).toContain('Escritório Teste')
     expect(doBot(c)[1]).toContain('LGPD')
     expect(c.leitura).toBeNull()
