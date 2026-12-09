@@ -4,7 +4,8 @@
 #
 # O que faz:
 #  1. confere Docker Desktop (WSL2) e Docker Compose;
-#  2. cria o .env a partir do .env.example e gera os segredos que faltarem (nunca troca os que já existem);
+#  2. cria o .env a partir do .env.example, acrescenta as variáveis novas do modelo e gera os segredos
+#     que faltarem (nunca troca os que já existem); confere o e-mail (Resend);
 #  3. monta as imagens do app e das ferramentas;
 #  4. sobe o banco, cria os bancos do n8n e da Evolution, sobe o Supabase;
 #  5. aplica as migrations de supabase/migrations que ainda não rodaram;
@@ -50,6 +51,10 @@ if (-not (Test-Path $ArquivoEnv)) {
     Escrever-Ok '.env criado a partir do .env.example'
 }
 $envLinhas = Ler-Env
+# Variáveis novas do .env.example (ex.: as de e-mail, 09/12) entram com o valor do modelo.
+$completo = Completar-Env $envLinhas
+$envLinhas = $completo.Linhas
+foreach ($nome in $completo.Novos) { Escrever-Ok "$nome acrescentado ao .env (valor do .env.example)" }
 
 $geradosHex = @{
     'POSTGRES_PASSWORD'     = 24
@@ -110,6 +115,21 @@ if (Valor-Env $envLinhas 'CLOUDFLARE_TUNNEL_TOKEN') {
     Escrever-Aviso 'Sem CLOUDFLARE_TUNNEL_TOKEN no .env: o sistema sobe só neste PC (README, passo 6).'
 }
 $envLinhas = Definir-Env $envLinhas 'COMPOSE_PROFILES' ($perfis -join ',')
+
+# Endereço do CRM: base dos links dos e-mails (o Auth não sobe sem ele).
+if (-not (Valor-Env $envLinhas 'DOMINIO_CRM')) {
+    Falhar "DOMINIO_CRM está vazio no .env. Preencha com o endereço do CRM (ex.: crm.seudominio.com.br) e rode de novo."
+}
+# E-mail de recuperação de senha (Resend). Sem a chave o sistema funciona, só não manda e-mail.
+if (Valor-Env $envLinhas 'RESEND_API_KEY') {
+    if (-not (Valor-Env $envLinhas 'EMAIL_REMETENTE')) {
+        Falhar 'RESEND_API_KEY está preenchida, mas EMAIL_REMETENTE está vazio no .env. Preencha o remetente e rode de novo.'
+    }
+    Escrever-Ok "E-mail ligado: remetente $(Valor-Env $envLinhas 'EMAIL_REMETENTE') pelo Resend"
+} else {
+    Escrever-Aviso ('Sem RESEND_API_KEY no .env: a recuperação de senha por e-mail fica desligada ' +
+        '(README, passo 10). Até lá, para trocar a senha do dono use redefinir-senha.ps1.')
+}
 Gravar-Env $envLinhas
 Escrever-Ok ".env salvo em $ArquivoEnv (guarde uma cópia no cofre de senhas)"
 
@@ -202,7 +222,7 @@ $consulta = "select count(*) from public.usuario where lower(email) = lower(:'em
 $temDono = Compose-Saida -Entrada $consulta `
     -Argumentos @('exec', '-T', 'db', 'bash', '/crm/db/psql.sh', '-tA', '-v', "email=$email")
 if ($temDono -eq '0') {
-    $senha = Segredo-Hex 12
+    $senha = Nova-Senha
     $metadados = @{ nome_empresa = 'ColaresJur' }
     if ($nomeDono) { $metadados.nome = $nomeDono }
     $corpo = @{ email = $email; password = $senha; email_confirm = $true; user_metadata = $metadados } |
@@ -218,6 +238,7 @@ if ($temDono -eq '0') {
     Write-Host '    Login do dono criado. ANOTE AGORA no cofre de senhas (não aparece de novo):' -ForegroundColor Yellow
     Write-Host "      e-mail: $email" -ForegroundColor Yellow
     Write-Host "      senha provisória: $senha" -ForegroundColor Yellow
+    Write-Host '    Depois de entrar, troque em Configurações > Segurança.' -ForegroundColor Yellow
 } else {
     Escrever-Ok "Dono $email já existe"
 }

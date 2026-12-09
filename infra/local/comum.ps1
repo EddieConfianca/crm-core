@@ -1,4 +1,4 @@
-﻿# Funções usadas por setup.ps1 e backup.ps1. Não rodar sozinho.
+﻿# Funções usadas por setup.ps1, backup.ps1 e redefinir-senha.ps1. Não rodar sozinho.
 # Compatível com o Windows PowerShell 5.1 que já vem no Windows 11.
 
 $ErrorActionPreference = 'Stop'
@@ -80,6 +80,22 @@ function Definir-Env([string[]]$linhas, [string]$nome, [string]$valor) {
     return ,@($novas)
 }
 
+# Acrescenta ao .env as variáveis que existem no .env.example e ainda faltam nele (com o valor
+# do modelo). Valores já preenchidos nunca mudam. Devolve @{ Linhas; Novos }.
+function Completar-Env([string[]]$linhas) {
+    $novos = @()
+    foreach ($l in [IO.File]::ReadAllLines((Join-Path $Pasta '.env.example'))) {
+        if (-not ($l -match '^\s*([A-Za-z0-9_]+)=')) { continue }
+        $nome = $Matches[1]
+        $padrao = "^\s*$([regex]::Escape($nome))="
+        if (-not ($linhas | Where-Object { $_ -match $padrao })) {
+            $linhas = @($linhas) + $l.Trim()
+            $novos += $nome
+        }
+    }
+    return @{ Linhas = @($linhas); Novos = $novos }
+}
+
 # Grava em UTF-8 sem BOM e com LF (o Docker Compose lê melhor assim).
 function Gravar-Env([string[]]$linhas) {
     $texto = ($linhas -join "`n") + "`n"
@@ -98,6 +114,28 @@ function Bytes-Aleatorios([int]$n) {
 # Só letras e números (hexadecimal): seguro dentro de URLs de conexão.
 function Segredo-Hex([int]$bytes = 32) {
     return ((Bytes-Aleatorios $bytes) | ForEach-Object { $_.ToString('x2') }) -join ''
+}
+
+# Número aleatório entre 0 e n-1, sem viés.
+function Indice-Aleatorio([int]$n) {
+    $limite = 256 - (256 % $n)
+    while ($true) {
+        $b = (Bytes-Aleatorios 1)[0]
+        if ($b -lt $limite) { return $b % $n }
+    }
+}
+
+# Senha que cumpre a regra do CRM (mínimo 6 caracteres e pelo menos 1 caractere especial):
+# 12 caracteres, 2 deles especiais, sem letras e números que se confundem (0/O, 1/l/I).
+function Nova-Senha {
+    $letras = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    $especiais = '@#%&*!?-'
+    $c = New-Object 'System.Collections.Generic.List[char]'
+    for ($i = 0; $i -lt 10; $i++) { $c.Add($letras[(Indice-Aleatorio $letras.Length)]) }
+    for ($i = 0; $i -lt 2; $i++) {
+        $c.Insert((Indice-Aleatorio ($c.Count + 1)), $especiais[(Indice-Aleatorio $especiais.Length)])
+    }
+    return (-join $c)
 }
 
 function Base64Url([byte[]]$b) {

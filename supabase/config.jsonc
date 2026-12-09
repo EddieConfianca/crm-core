@@ -282,6 +282,14 @@
       //   "sender_name": "Admin"
       // },
 
+      // E-mail de recuperação de senha: mesmo modelo do servidor local (infra/local, servido pelo app).
+      "template": {
+        "recovery": {
+          "subject": "Criar uma senha nova",
+          "content_path": "./apps/web/public/emails/recuperar-senha.html"
+        }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {

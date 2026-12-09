@@ -19,15 +19,19 @@ export function tokenBearer(req: Request): string | null {
   return m?.[1]?.trim() || null
 }
 
+/** Cliente anon que fala com o banco como o dono do token (sob RLS). */
+export function clienteComToken(token: string): Supabase {
+  const { url, anonKey } = config()
+  return createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+}
+
 export function clienteDaRequisicao(req: Request): Supabase {
   const { url, anonKey } = config()
   const token = tokenBearer(req)
-  if (token) {
-    return createClient(url, anonKey, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    })
-  }
+  if (token) return clienteComToken(token)
   // Sessão por cookie httpOnly (app web). A renovação do cookie fica com o middleware.
   return createServerClient(url, anonKey, {
     cookies: {
@@ -37,6 +41,22 @@ export function clienteDaRequisicao(req: Request): Supabase {
           value: c.value ?? '',
         })),
       setAll: () => {},
+    },
+  })
+}
+
+/**
+ * Cliente anon sem sessão guardada nem cookie: pedir e-mail de recuperação e conferir a senha
+ * atual sem mexer na sessão de quem está logado.
+ */
+export function clienteAnon(): Supabase {
+  const { url, anonKey } = config()
+  return createClient(url, anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      flowType: 'implicit',
     },
   })
 }

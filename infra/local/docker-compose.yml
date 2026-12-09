@@ -65,14 +65,25 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Responder para (opcional): o cabeçalho Reply-To só vai quando EMAIL_RESPONDER_PARA tiver valor.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -n "$$EMAIL_RESPONDER_PARA" ]; then
+          export GOTRUE_SMTP_HEADERS="{\"Reply-To\":[\"$$EMAIL_RESPONDER_PARA\"]}"
+        fi
+        exec auth
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
       API_EXTERNAL_URL: ${API_EXTERNAL_URL:-http://127.0.0.1:${PORTA_API:-15421}}
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
-      GOTRUE_SITE_URL: https://${DOMINIO_CRM:-crm.colaresjur.com.br}
-      GOTRUE_URI_ALLOW_LIST: https://${DOMINIO_CRM:-crm.colaresjur.com.br}/**
+      # Endereço do CRM: base dos links dos e-mails e única origem aceita para redirecionar.
+      # Sem domínio fixo aqui: vem do .env (o produto da F5 troca o domínio).
+      GOTRUE_SITE_URL: https://${DOMINIO_CRM:?defina DOMINIO_CRM no .env}
+      GOTRUE_URI_ALLOW_LIST: https://${DOMINIO_CRM}/**
       # Piloto fechado: ninguém se cadastra sozinho. Usuários são criados pelo setup/admin.
       GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-true}
       GOTRUE_JWT_ADMIN_ROLES: service_role
@@ -85,13 +96,23 @@ services:
       GOTRUE_MAILER_AUTOCONFIRM: 'false'
       GOTRUE_EXTERNAL_PHONE_ENABLED: 'false'
       GOTRUE_SMS_AUTOCONFIRM: 'false'
-      # E-mail (link de login, troca de senha). Vazio = e-mails desligados até configurar.
-      GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
-      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
-      GOTRUE_SMTP_USER: ${SMTP_USER:-}
-      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
-      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-}
-      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME:-CRM ColaresJur}
+      # Senha: o Auth barra menos de 6. A regra completa (1 caractere especial) fica no app.
+      GOTRUE_PASSWORD_MIN_LENGTH: 6
+      # E-mail (recuperação de senha) pelo SMTP do Resend. RESEND_API_KEY vazia = nada é enviado
+      # (o setup avisa). Remetente e nome vêm do .env, nunca fixos aqui.
+      GOTRUE_SMTP_HOST: smtp.resend.com
+      GOTRUE_SMTP_PORT: 465
+      GOTRUE_SMTP_USER: resend
+      GOTRUE_SMTP_PASS: ${RESEND_API_KEY:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${EMAIL_REMETENTE:-}
+      GOTRUE_SMTP_SENDER_NAME: ${EMAIL_NOME:-}
+      GOTRUE_SMTP_MAX_FREQUENCY: 60s
+      EMAIL_RESPONDER_PARA: ${EMAIL_RESPONDER_PARA:-}
+      # Link de recuperação vale 1 hora e só uma vez.
+      GOTRUE_MAILER_OTP_EXP: 3600
+      # Modelo em português, servido pelo próprio app pela rede interna (apps/web/public/emails/).
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Criar uma senha nova
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://app:3000/emails/recuperar-senha.html
     healthcheck:
       test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:9999/health']
       interval: 5s

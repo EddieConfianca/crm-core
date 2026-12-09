@@ -4,7 +4,10 @@ import { configSupabase, opcoesCookie } from '@/lib/api/supabase'
 
 // Protege as páginas do app e renova a sessão (cookie httpOnly do Supabase).
 // Rotas da API não são redirecionadas: respondem 401 no formato da API.
-const PUBLICAS = ['/entrar']
+const PUBLICAS = ['/entrar', '/esqueci-senha', '/redefinir-senha']
+// Quem já está logado sai destas para /inicio. /redefinir-senha fica aberta mesmo logado
+// (o link do e-mail pode ser aberto num navegador com outra sessão).
+const SO_SEM_SESSAO = ['/entrar', '/esqueci-senha']
 
 export async function middleware(req: NextRequest) {
   const caminho = req.nextUrl.pathname
@@ -45,7 +48,8 @@ export async function middleware(req: NextRequest) {
     const destino = caminho === '/' ? '' : `?para=${encodeURIComponent(caminho)}`
     return redirecionar(req, `/entrar${destino}`, res)
   }
-  if (user && (publica || caminho === '/')) return redirecionar(req, '/inicio', res)
+  if (user && (SO_SEM_SESSAO.includes(caminho) || caminho === '/'))
+    return redirecionar(req, '/inicio', res)
   return res
 }
 
@@ -68,6 +72,7 @@ function redirecionar(req: NextRequest, destino: string, base: NextResponse) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    // emails/: modelos de e-mail que o Auth busca (públicos, sem dado nenhum).
+    '/((?!_next/static|_next/image|favicon.ico|emails/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }
