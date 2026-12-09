@@ -419,8 +419,10 @@ nunca a IA.
 ### 12.2 Ligar e desligar o bot
 
 Enquanto `BOT_ATIVO=false` (o padrão), as mensagens chegam e aparecem em **Conversas**, mas o bot
-**não responde ninguém**. Ligue só depois de aprovar os textos do bot
-(`packages/juridico/src/triagem/mensagens.ts`).
+**não responde ninguém**. Os textos do bot foram aprovados em 09/12
+(`packages/juridico/src/triagem/mensagens.ts`). A assistente se apresenta como "Deyzi,
+assistente virtual da Colares Assessoria Jurídica": o nome do escritório fica no banco (Studio >
+Table Editor > `canal_whatsapp` > coluna `nome_escritorio`).
 
 **Ligar:**
 

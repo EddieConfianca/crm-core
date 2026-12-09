@@ -301,7 +301,7 @@ if (-not (Valor-Env $envLinhas 'GROQ_API_KEY')) {
 }
 if ((Valor-Env $envLinhas 'BOT_ATIVO') -ne 'true') {
     Escrever-Aviso ('BOT_ATIVO=false: as mensagens aparecem em Conversas, mas o bot NÃO responde. ' +
-        'Ligue só depois de aprovar os textos (README, passo 12.2).')
+        'Para ligar: README, passo 12.2.')
 } else {
     Escrever-Ok 'BOT_ATIVO=true: o bot responde contatos novos.'
 }
