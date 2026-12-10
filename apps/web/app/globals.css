@@ -46,15 +46,17 @@
 }
 
 :root {
-  /* Tema CRM Jurídico: cobalto #0047ab sobre cinza claro (protótipos de 06/12). */
-  --radius: 0.75rem;
-  --background: #f3f4f7;
+  /* Tema CRM Jurídico: cobalto #0047ab em soft UI claro (proposta visual aprovada em 09/12). */
+  --radius: 1rem;
+  --background: #e9eef6;
   --foreground: #0f172a;
-  --card: #ffffff;
+  --card: #f4f7fb;
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
   --primary: #0047ab;
+  /* Fim claro do gradiente da marca */
+  --primary-2: #2f7bf0;
   --primary-hover: #003a8c;
   --primary-foreground: #ffffff;
   --secondary: #eceef2;
@@ -66,10 +68,10 @@
   --destructive: #b42318;
   --border: rgba(15, 23, 42, 0.08);
   /* Borda de campo mais forte que a geral para o contorno do campo ficar visível. */
-  --input: rgba(15, 23, 42, 0.16);
+  --input: rgba(15, 23, 42, 0.1);
   --ring: #0047ab;
   /* Fundo de campos, cartões internos e balões: quase opaco para leitura sobre vidro. */
-  --field: rgba(255, 255, 255, 0.94);
+  --field: #e8edf5;
   --chart-1: #0047ab;
   --chart-2: #7ea6e0;
   --chart-3: #c2851e;
@@ -84,15 +86,21 @@
   --sidebar-border: rgba(255, 255, 255, 0.85);
   --sidebar-ring: #0047ab;
   /* Manchas de fundo atrás do vidro */
-  --mancha-1: #c9d9f5;
-  --mancha-2: #e4e9f2;
-  /* Vidro */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --mancha-1: #dfe7f3;
+  --mancha-2: #e9eef6;
+  /* Superfície "saltada" do soft UI (o nome glass ficou dos protótipos de 06/12) */
+  --glass-bg: #eef2f8;
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-shadow: 8px 8px 18px #a3b1c680, -8px -8px 18px #ffffffe6;
+  /* Campo "afundado" (entrada de texto) e sombra colorida do gradiente da marca */
+  --afundado-shadow: inset 3px 3px 7px #a3b1c680, inset -3px -3px 7px #ffffffd9;
+  --marca-shadow: 0 8px 18px -6px #0047ab8c;
 }
 
 .dark {
+  --primary-2: #a3c0ea;
+  --afundado-shadow: inset 2px 2px 6px #00000059;
+  --marca-shadow: 0 8px 18px -6px #0000008c;
   --background: #0c1220;
   --foreground: #f1f5f9;
   --card: #141c2e;
@@ -146,6 +154,12 @@
   border-style: solid;
   border-color: var(--glass-border);
   box-shadow: var(--glass-shadow);
+}
+
+/* Gradiente da marca: cobalto para azul claro (sombra: shadow-[var(--marca-shadow)]). */
+@utility gradiente-marca {
+  background-image: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+  color: var(--primary-foreground);
 }
 
 @layer base {

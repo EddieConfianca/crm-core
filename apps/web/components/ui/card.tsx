@@ -12,7 +12,7 @@ function Card({
       data-variant={variant}
       className={cn(
         'flex flex-col gap-6 rounded-xl border py-6 text-card-foreground',
-        variant === 'glass' ? 'glass' : 'bg-card shadow-sm',
+        variant === 'glass' ? 'glass' : 'bg-card shadow-[var(--glass-shadow)]',
         className,
       )}
       {...props}
