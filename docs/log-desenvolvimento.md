@@ -725,6 +725,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** origem por anúncio detectada na mensagem; "Jornada" no lugar de "Atendimentos"; selos do resultado da triagem: Qualificado, Desqualificado, Com a equipe (dono, 09/12).
 - **Pendências:** nova aba do CRM abrindo como janela (dono confirmou que o CRM abre com barra de endereço; falta reproduzir); frases de abertura por campanha para saber de qual anúncio veio cada lead e, depois, pixel; guardar o id/título do anúncio no lead; Magic UI e melhorias visuais (pedido do dono; precisa de instalação de pacotes: fazer numa sessão do Claude Code depois que o limite semanal renovar, sex., 11/12); funis separados por benefício; mensagem final chamativa com agenda.
 
+### 09/12 — PR #30: novo visual soft UI, 1ª etapa (E10)
+
+- **O que mudou:** proposta visual aprovada pelo dono em 09/12 (board "Proposta visual · Início (soft UI)" no canvas de protótipos, a partir de 3 referências dele), aplicada pelo tema, sem pacote novo: fundo `#e9eef6`, cantos maiores (`--radius` 1rem), superfícies "saltadas" com sombra dupla (a utilidade `glass` e o `Card` padrão passam a usar `--glass-shadow`), campos "afundados" (`Input`/`Textarea` com `--afundado-shadow`), gradiente da marca cobalto → `#2f7bf0` (`gradiente-marca`, `--primary-2`, `--marca-shadow`) no botão principal, no item ativo da barra lateral, no logo e no 1º número do Início. Modo escuro com sombras próprias.
+- **Decisões:** visual soft UI claro com o cobalto da marca; gradiente só no cobalto; cores de status só nos selos (dono, 09/12).
+- **Pendências (2ª etapa, sessão do Claude Code depois do limite semanal):** gráficos do Início (leads da semana por origem, anel de qualificados, barras da Jornada), que precisam de rotas de dados; ícones em pastilha na barra lateral; revisar tela por tela; Magic UI para micro-animações.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -799,3 +805,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Atendimento no funil Comercial com o benefício assim que o assunto aparece; etapas: "Triagem pelo bot" (em triagem e abandono), "Qualificado" (reunião, para o advogado), "Com a equipe" (humano, etapa nova no seed), "Desqualificado" (perdido, motivo do desfecho como motivo da perda) | Dono | `packages/db/seed/colaresjur/config.ts`, `packages/juridico/src/triagem/crm.ts` (`ETAPA_DO_RESULTADO`) |
 | 09/12 | Abertura da Deyzi com as opções no 1º balão e aviso LGPD curto no 2º | Dono | `packages/juridico/src/triagem/mensagens.ts` (PR #27) |
 | 09/12 | Origem do lead pelo anúncio (Meta Ads × WhatsApp orgânico); "Jornada" no lugar de "Atendimentos"; resultado da triagem como Qualificado, Desqualificado ou Com a equipe | Dono | PR #29 |
+| 09/12 | Visual soft UI claro com gradiente só no cobalto da marca | Dono | canvas de protótipos; PR #30 |

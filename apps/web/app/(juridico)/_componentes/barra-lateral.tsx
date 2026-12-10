@@ -53,7 +53,7 @@ function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
       className={cn(
         base,
         ativo
-          ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+          ? 'gradiente-marca shadow-[var(--marca-shadow)]'
           : 'text-slate-700 hover:bg-white/70 hover:text-foreground dark:text-slate-300',
       )}
     >
@@ -119,7 +119,7 @@ export function BarraLateralJuridico({
       className="glass flex h-full flex-col gap-0.5 rounded-2xl px-2.5 py-3.5 text-sidebar-foreground"
     >
       <div className="flex items-center gap-2.5 px-2 pb-3.5">
-        <div className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-primary-foreground">
+        <div className="gradiente-marca flex size-8 items-center justify-center rounded-[10px] text-sm font-bold">
           C
         </div>
         <div className="flex min-w-0 flex-col">

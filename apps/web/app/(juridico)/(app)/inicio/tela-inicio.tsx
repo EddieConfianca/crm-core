@@ -27,7 +27,9 @@ function Numero({
   rotulo,
   icone: Icone,
   valor,
+  destaque = false,
 }: {
+  destaque?: boolean
   href: string
   rotulo: string
   icone: React.ComponentType<{ className?: string }>
@@ -36,9 +38,17 @@ function Numero({
   return (
     <Link
       href={href}
-      className="glass flex flex-col gap-1.5 rounded-2xl px-5 py-[18px] outline-none hover:bg-white/80 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className={cn(
+        'flex flex-col gap-1.5 rounded-2xl px-5 py-[18px] outline-none hover:brightness-105 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        destaque ? 'gradiente-marca shadow-[var(--marca-shadow)]' : 'glass',
+      )}
     >
-      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+      <span
+        className={cn(
+          'flex items-center gap-2 text-sm',
+          destaque ? 'text-white/85' : 'text-muted-foreground',
+        )}
+      >
         <Icone className="size-4" />
         {rotulo}
       </span>
@@ -93,6 +103,7 @@ export function TelaInicio() {
         className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5"
       >
         <Numero
+          destaque
           href="/clientes"
           rotulo="Clientes"
           icone={Users}
