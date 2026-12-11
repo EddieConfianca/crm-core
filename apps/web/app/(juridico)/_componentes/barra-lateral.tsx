@@ -22,7 +22,7 @@ import { toast } from 'sonner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { api, mensagemDeErro } from '../_lib/api'
-import { useEu } from '../_lib/consultas'
+import { useConta, useEu } from '../_lib/consultas'
 import { iniciais, primeiroNome } from '../_lib/formato'
 import { PAPEIS } from '../_lib/rotulos'
 
@@ -112,6 +112,7 @@ export function BarraLateralJuridico({
 
   const usuario = eu.data?.usuario
   const conta = eu.data?.conta
+  const logo = useConta().data?.logo
 
   return (
     <nav
@@ -119,9 +120,18 @@ export function BarraLateralJuridico({
       className="glass flex h-full flex-col gap-0.5 rounded-2xl px-2.5 py-3.5 text-sidebar-foreground"
     >
       <div className="flex items-center gap-2.5 px-2 pb-3.5">
-        <div className="gradiente-marca flex size-8 items-center justify-center rounded-[10px] text-sm font-bold">
-          C
-        </div>
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- data URL do banco, sem otimização
+          <img
+            src={logo}
+            alt=""
+            className="size-9 shrink-0 rounded-[10px] bg-white object-contain p-0.5 shadow-[var(--glass-shadow)]"
+          />
+        ) : (
+          <div className="gradiente-marca flex size-8 items-center justify-center rounded-[10px] text-sm font-bold">
+            {(conta?.nome ?? 'C').charAt(0).toUpperCase()}
+          </div>
+        )}
         <div className="flex min-w-0 flex-col">
           <span className="text-[15px] font-semibold">CRM Jurídico</span>
           <span className="truncate text-xs text-muted-foreground">{conta?.nome ?? ' '}</span>

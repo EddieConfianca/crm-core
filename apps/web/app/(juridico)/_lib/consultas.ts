@@ -17,6 +17,26 @@ export const chaves = {
   beneficios: ['beneficios'] as const,
   funis: ['funis'] as const,
   conversas: ['conversas'] as const,
+  conta: ['conta'] as const,
+}
+
+export interface Conta {
+  id: string
+  nome: string
+  slug: string
+  plano: string
+  fusoHorario: string
+  /** Data URL da logo (PNG/JPEG/WebP, até 256 px) ou null. */
+  logo: string | null
+}
+
+/** Dados da conta (Configurações e logo da barra lateral). */
+export function useConta() {
+  return useQuery({
+    queryKey: chaves.conta,
+    queryFn: () => api<Conta>('/conta'),
+    staleTime: 300_000,
+  })
 }
 
 export function useEu() {
