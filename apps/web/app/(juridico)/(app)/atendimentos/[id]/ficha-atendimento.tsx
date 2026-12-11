@@ -329,7 +329,7 @@ export function FichaAtendimento({ id }: { id: string }) {
               <>
                 <Link
                   href={`/clientes/${a.contato.id}`}
-                  className={cn(linha, 'text-foreground hover:bg-white')}
+                  className={cn(linha, 'text-foreground hover:bg-white/60')}
                 >
                   <Avatar nome={a.contato.nome} />
                   <span className="flex min-w-0 flex-col">

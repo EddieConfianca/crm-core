@@ -53,7 +53,7 @@ function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
       className={cn(
         base,
         ativo
-          ? 'gradiente-marca shadow-[var(--marca-shadow)]'
+          ? 'vidro-marca'
           : 'text-slate-700 hover:bg-white/70 hover:text-foreground dark:text-slate-300',
       )}
     >

@@ -10,6 +10,7 @@ import { chaves } from '../_lib/consultas'
 import { primeiroNome, quando } from '../_lib/formato'
 import { TIPOS_TAREFA } from '../_lib/rotulos'
 import type { Nota, Tarefa } from '../_lib/tipos'
+import { AbasVidro } from './abas-vidro'
 import { estiloCampo } from './campos'
 import { Carregando, Painel, Vazio } from './ui'
 
@@ -119,26 +120,13 @@ export function Historico({
       titulo="Histórico"
       acoes={
         abas && (
-          <div
-            role="tablist"
-            aria-label="Filtrar histórico"
-            className="flex gap-0.5 rounded-lg bg-slate-900/[0.04] p-0.5"
-          >
-            {ABAS.map((a, i) => (
-              <button
-                key={a.nome}
-                role="tab"
-                aria-selected={i === aba}
-                onClick={() => setAba(i)}
-                className={cn(
-                  'h-7 rounded-md px-2.5 text-[13px] font-medium',
-                  i === aba ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground',
-                )}
-              >
-                {a.nome}
-              </button>
-            ))}
-          </div>
+          <AbasVidro
+            rotulo="Filtrar histórico"
+            compacta
+            ativa={aba}
+            aoEscolher={setAba}
+            abas={ABAS.map((a, i) => ({ id: i, conteudo: a.nome }))}
+          />
         )
       }
     >
