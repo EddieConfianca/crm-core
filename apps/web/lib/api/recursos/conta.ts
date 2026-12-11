@@ -6,9 +6,13 @@ import { exigirAlgumCampo, lerCorpo, textoObrigatorio, z } from '../validacao'
 
 // GET/PATCH /conta: dados do escritório na tela de Configurações (E10, passo 7). Sob RLS:
 // todos da conta leem; só o dono altera (policy update_conta). Auditoria pelo trigger
-// trg_conta_auditoria. Slug e plano não mudam por aqui.
+// trg_conta_auditoria. Slug e plano não mudam por aqui. Logo: data URL (null remove).
 
-const COLUNAS = 'id, nome, slug, plano, fuso_horario, criado_em'
+const COLUNAS = 'id, nome, slug, plano, fuso_horario, logo, criado_em'
+
+// Mesma regra da constraint conta_logo_formato: data URL de PNG, JPEG ou WebP.
+const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/
+const LOGO_MAX = 300_000
 
 function fusoValido(fuso: string): boolean {
   try {
@@ -31,6 +35,12 @@ const atualizarSchema = z.strictObject({
     .trim()
     .refine(fusoValido, 'Fuso horário inválido (use o formato America/Manaus).')
     .optional(),
+  logo: z
+    .string()
+    .max(LOGO_MAX, 'Logo grande demais: use uma imagem menor.')
+    .regex(LOGO, 'Logo inválida: use PNG, JPG ou WebP.')
+    .nullable()
+    .optional(),
 })
 
 export const atualizar = rota(async ({ req, ctx }) => {
@@ -38,9 +48,10 @@ export const atualizar = rota(async ({ req, ctx }) => {
   exigirAlgumCampo(b)
   if (ctx.usuario.papel !== 'dono')
     throw new ApiError('SEM_PERMISSAO', 'Só o dono altera os dados da conta.')
-  const mudar: Record<string, string> = {}
+  const mudar: Record<string, string | null> = {}
   if (b.nome !== undefined) mudar.nome = b.nome
   if (b.fusoHorario !== undefined) mudar.fuso_horario = b.fusoHorario
+  if (b.logo !== undefined) mudar.logo = b.logo
   const linha = checar(
     await ctx.supabase
       .from('conta')

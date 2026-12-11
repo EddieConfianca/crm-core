@@ -36,6 +36,13 @@
       "when": 1796839139716,
       "tag": "20261209175859_canal_nome_escritorio",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "20261211120000_conta_logo",
+      "breakpoints": true
     }
   ]
 }

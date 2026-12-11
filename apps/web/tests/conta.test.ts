@@ -20,7 +20,7 @@ describe('GET /conta', () => {
     expect(r.status).toBe(200)
     expect(r.body).toMatchObject({ id: dono.contaId, plano: expect.any(String) })
     expect(Object.keys(r.body).sort()).toEqual(
-      ['criadoEm', 'fusoHorario', 'id', 'nome', 'plano', 'slug'].sort(),
+      ['criadoEm', 'fusoHorario', 'id', 'logo', 'nome', 'plano', 'slug'].sort(),
     )
     const o = await chamar(obter, { token: outra.token })
     expect(o.body.id).toBe(outra.contaId)
@@ -74,5 +74,53 @@ describe('PATCH /conta', () => {
     await chamar(atualizar, { token: dono.token, method: 'PATCH', body: { nome: 'Só a minha' } })
     const [c] = await sql<{ nome: string }[]>`select nome from conta where id = ${outra.contaId}`
     expect(c!.nome).not.toBe('Só a minha')
+  })
+})
+
+describe('logo da conta', () => {
+  // PNG 1x1 transparente.
+  const PNG =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+
+  it('dono grava e remove a logo; auditoria guarda só o resumo', async () => {
+    const r = await chamar(atualizar, { token: dono.token, method: 'PATCH', body: { logo: PNG } })
+    expect(r.status).toBe(200)
+    expect(r.body.logo).toBe(PNG)
+    const lida = await chamar(obter, { token: membro.token })
+    expect(lida.body.logo).toBe(PNG)
+    const [a] = await sql<{ valor_novo: string }[]>`
+      select valor_novo from registro_auditoria
+      where entidade_id = ${dono.contaId} and campo = 'logo' order by criado_em desc limit 1`
+    expect(a!.valor_novo).toMatch(/^md5:[0-9a-f]{32} \(\d+ caracteres\)$/)
+
+    const sem = await chamar(atualizar, {
+      token: dono.token,
+      method: 'PATCH',
+      body: { logo: null },
+    })
+    expect(sem.status).toBe(200)
+    expect(sem.body.logo).toBeNull()
+  })
+
+  it('membro não troca a logo', async () => {
+    const r = await chamar(atualizar, { token: membro.token, method: 'PATCH', body: { logo: PNG } })
+    expect(r.status).toBe(403)
+  })
+
+  it('SVG, texto qualquer ou imagem grande demais: 400', async () => {
+    for (const logo of [
+      'data:image/svg+xml;base64,PHN2Zy8+',
+      'https://exemplo.com/logo.png',
+      'data:image/png;base64,' + 'A'.repeat(300_001),
+    ]) {
+      const r = await chamar(atualizar, { token: dono.token, method: 'PATCH', body: { logo } })
+      expect(r.status, logo.slice(0, 30)).toBe(400)
+    }
+  })
+
+  it('o banco também recusa formato inválido', async () => {
+    await expect(
+      sql`update conta set logo = 'data:image/svg+xml;base64,PHN2Zy8+' where id = ${dono.contaId}`,
+    ).rejects.toThrow(/conta_logo_formato/)
   })
 })

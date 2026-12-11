@@ -737,6 +737,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** vidro líquido em CSS agora; a biblioteca WebGL (`@ui-sdk/react`, beta) entra depois só nas abas, com o CSS como plano B (opção híbrida, dono, 11/12).
 - **Pendências:** instalar a biblioteca WebGL e trocar as abas (precisa de rede para o npm: PC do escritório ou sessão do Claude Code); interruptor de vidro quando houver um na tela (ex.: ligar/desligar a Deyzi); logo do cliente em Configurações (próximo PR); chip de status da triagem na lista do Início (precisa de dado na rota de clientes).
 
+### 11/12 — PR #32: logo do escritório em Configurações (E10)
+
+- **O que mudou:** pedido do dono em 11/12. Coluna nova `conta.logo` (migration `20261211120000_conta_logo`, com snapshot do Drizzle) e regras em SQL (`20261211120100_conta_logo_regras`): constraint `conta_logo_formato` (só data URL de PNG, JPEG ou WebP, até 300 mil caracteres) e `auditar_conta()` refeita para gravar na auditoria só o resumo da logo (md5 e tamanho), não a imagem. `GET`/`PATCH /api/v1/conta` com `logo` (null remove; só o dono troca). Configurações > Conta ganha "Logo do escritório" com prévia, Enviar/Trocar e Remover: o navegador reduz a imagem para até 256 px em WebP antes de enviar (SVG vira imagem comum). A barra lateral mostra a logo no topo, no lugar do quadrado com a inicial. Testes da API e da constraint em `apps/web/tests/conta.test.ts`.
+- **Decisões:** logo guardada no banco, na linha da conta, porque o servidor local não tem o Storage do Supabase; SVG não é aceito como arquivo guardado (dono, 11/12).
+- **Pendências:** rodar `setup.ps1` no PC para aplicar as migrations novas.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -813,3 +819,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Origem do lead pelo anúncio (Meta Ads × WhatsApp orgânico); "Jornada" no lugar de "Atendimentos"; resultado da triagem como Qualificado, Desqualificado ou Com a equipe | Dono | PR #29 |
 | 09/12 | Visual soft UI claro com gradiente só no cobalto da marca | Dono | canvas de protótipos; PR #30 |
 | 11/12 | Vidro líquido simulado em CSS nas peças de destaque; biblioteca WebGL depois, só nas abas, com CSS de plano B | Dono | `apps/web/app/globals.css` (`vidro`), `abas-vidro.tsx`; PR #31 |
+| 11/12 | Logo do escritório no banco (`conta.logo`, data URL reduzida a 256 px), sem Storage; só PNG/JPEG/WebP guardados | Dono | `supabase/migrations/20261211120100_conta_logo_regras.sql`, `logo-conta.tsx`; PR #32 |

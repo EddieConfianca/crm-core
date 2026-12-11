@@ -7,6 +7,8 @@ export const conta = pgTable('conta', {
   slug: text('slug').notNull().unique(),
   plano: planoEnum('plano').notNull().default('free'),
   fusoHorario: text('fuso_horario').notNull().default('America/Sao_Paulo'),
+  // Logo em data URL (PNG/JPEG/WebP, até 256 px); formato checado no SQL (conta_logo_formato).
+  logo: text('logo'),
   ativo: boolean('ativo').notNull().default(true),
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),

@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -10,16 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Campo, Selecao, Texto } from '../../_componentes/campos'
 import { Carregando } from '../../_componentes/ui'
 import { api, mensagemDeErro } from '../../_lib/api'
-import { chaves, useEu } from '../../_lib/consultas'
+import { chaves, useConta, useEu, type Conta } from '../../_lib/consultas'
+import { LogoConta } from './logo-conta'
 import { TituloSecao } from './titulo-secao'
-
-interface Conta {
-  id: string
-  nome: string
-  slug: string
-  plano: string
-  fusoHorario: string
-}
 
 // Fusos do Brasil (IANA). O fuso da conta decide o "hoje" das tarefas e as horas da tela.
 const FUSOS = [
@@ -49,7 +42,7 @@ export function SecaoConta() {
   const qc = useQueryClient()
   const eu = useEu()
   const dono = eu.data?.usuario.papel === 'dono'
-  const conta = useQuery({ queryKey: ['conta'], queryFn: () => api<Conta>('/conta') })
+  const conta = useConta()
   const form = useForm<Valores>({
     resolver: zodResolver(schema),
     defaultValues: { nome: '', fusoHorario: 'America/Manaus' },
@@ -61,7 +54,7 @@ export function SecaoConta() {
   const salvar = useMutation({
     mutationFn: (v: Valores) => api<Conta>('/conta', { method: 'PATCH', body: v }),
     onSuccess: (c) => {
-      qc.setQueryData(['conta'], c)
+      qc.setQueryData(chaves.conta, c)
       qc.invalidateQueries({ queryKey: chaves.eu })
       toast.success('Dados da conta salvos.')
     },
@@ -81,6 +74,7 @@ export function SecaoConta() {
       noValidate
     >
       <TituloSecao titulo="Conta" sub="Dados do escritório." />
+      <LogoConta logo={conta.data?.logo ?? null} dono={dono} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo rotulo="Nome" htmlFor="conta-nome" erro={form.formState.errors.nome?.message}>
           <Texto
