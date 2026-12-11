@@ -172,7 +172,7 @@ export function TelaInicio() {
               <Link
                 key={c.id}
                 href={`/clientes/${c.id}`}
-                className={cn(linha, 'text-foreground hover:bg-white')}
+                className={cn(linha, 'text-foreground hover:bg-white/60')}
               >
                 <Avatar nome={c.nome} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">

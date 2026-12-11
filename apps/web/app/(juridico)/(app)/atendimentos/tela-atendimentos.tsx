@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { AbasVidro } from '../../_componentes/abas-vidro'
 import { Selecao } from '../../_componentes/campos'
 import { NovoAtendimento } from '../../_componentes/novo-atendimento'
 import { Carregando, Selo, SeloBeneficio, Vazio } from '../../_componentes/ui'
@@ -259,27 +260,16 @@ export function TelaAtendimentos() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <div
-          role="tablist"
-          aria-label="Visualização"
-          className="flex gap-0.5 rounded-lg bg-slate-900/[0.04] p-0.5"
-        >
-          {(['kanban', 'lista'] as const).map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={vista === v}
-              onClick={() => setVista(v)}
-              className={cn(
-                'h-8 rounded-md px-3 text-[13px] font-medium',
-                vista === v ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground',
-              )}
-            >
-              {v === 'kanban' ? 'Kanban' : 'Lista'}
-            </button>
-          ))}
-        </div>
-        <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-slate-900/10 bg-field px-3 focus-within:ring-[3px] focus-within:ring-ring/50">
+        <AbasVidro
+          rotulo="Visualização"
+          ativa={vista}
+          aoEscolher={setVista}
+          abas={[
+            { id: 'kanban' as const, conteudo: 'Kanban' },
+            { id: 'lista' as const, conteudo: 'Lista' },
+          ]}
+        />
+        <label className="vidro flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full px-3.5 focus-within:ring-[3px] focus-within:ring-ring/50">
           <Search className="size-4 text-muted-foreground" />
           <input
             aria-label="Buscar cliente"

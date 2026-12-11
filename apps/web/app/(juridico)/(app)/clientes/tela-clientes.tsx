@@ -87,7 +87,7 @@ export function TelaClientes() {
           <h1 className="text-[22px] font-semibold">Clientes</h1>
           {meta && <Selo>{meta.total}</Selo>}
         </div>
-        <label className="flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-slate-900/10 bg-field px-3 focus-within:ring-[3px] focus-within:ring-ring/50">
+        <label className="vidro flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded-full px-3.5 focus-within:ring-[3px] focus-within:ring-ring/50">
           <Search className="size-4 text-muted-foreground" />
           <input
             aria-label="Buscar clientes"

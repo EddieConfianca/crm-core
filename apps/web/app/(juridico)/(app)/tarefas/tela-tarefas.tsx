@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { AbasVidro } from '../../_componentes/abas-vidro'
 import { Selecao } from '../../_componentes/campos'
 import { LinhaTarefa } from '../../_componentes/linha-tarefa'
 import { NovaTarefa } from '../../_componentes/nova-tarefa'
@@ -85,36 +86,29 @@ export function TelaTarefas() {
     <>
       <header className="glass flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
         <h1 className="text-[22px] font-semibold">Tarefas</h1>
-        <div
-          role="tablist"
-          aria-label="Filtrar tarefas"
-          className="flex gap-0.5 rounded-lg bg-slate-900/[0.04] p-0.5"
-        >
-          {ABAS.map((a) => (
-            <button
-              key={a.id}
-              role="tab"
-              aria-selected={a.id === aba}
-              onClick={() => irPara({ aba: a.id === 'hoje' ? null : a.id })}
-              className={cn(
-                'h-[30px] rounded-md px-3 text-[13px] font-medium',
-                a.id === aba ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground',
-              )}
-            >
-              {a.nome}{' '}
-              <span
-                className={cn(
-                  'text-xs',
-                  a.id === 'atrasadas' && contagem.atrasadas
-                    ? 'text-red-700'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {contagem[a.id] ?? ''}
-              </span>
-            </button>
-          ))}
-        </div>
+        <AbasVidro
+          rotulo="Filtrar tarefas"
+          ativa={aba}
+          aoEscolher={(id) => irPara({ aba: id === 'hoje' ? null : id })}
+          abas={ABAS.map((a) => ({
+            id: a.id,
+            conteudo: (
+              <>
+                {a.nome}{' '}
+                <span
+                  className={cn(
+                    'text-xs',
+                    a.id === 'atrasadas' && contagem.atrasadas
+                      ? 'text-red-700'
+                      : 'text-muted-foreground',
+                  )}
+                >
+                  {contagem[a.id] ?? ''}
+                </span>
+              </>
+            ),
+          }))}
+        />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Selecao
             aria-label="Tipo"
