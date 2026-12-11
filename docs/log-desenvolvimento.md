@@ -743,6 +743,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** logo guardada no banco, na linha da conta, porque o servidor local não tem o Storage do Supabase; SVG não é aceito como arquivo guardado (dono, 11/12).
 - **Pendências:** rodar `setup.ps1` no PC para aplicar as migrations novas.
 
+### 11/12 — PR #33: visual igual ao canvas, nota da triagem legível e abas de Conversas (E10, E8)
+
+- **O que mudou:** o dono viu o PR #31 no ar e achou diferente da prancha aprovada. Valores copiados 1:1 do canvas "Proposta Liquid Glass": vidro claro com 14% de branco e desfoque de 3 px (era 32% e 6 px), vidro azul com gradiente 78% → 62% (era 90% → 78%) e o mesmo brilho e sombra do vidro claro, distorção 18 (era 14), cards em soft UI do canvas (fundo `#eef2f8`, sombra dupla 9/20 px, cantos de 22 px, sem borda) e campos afundados com sombra 4/9 px. Abas de Conversas (Todas, Bot…) passam para o `AbasVidro` (opção `cheia`), com o mesmo formato por fora e por dentro. Nota que a Deyzi grava ao fim da triagem: rótulos em português (`ROTULOS_CAMPOS_TRIAGEM` e `rotuloCampoTriagem`, agora em `packages/juridico` e usados também pela tela), cabeçalho "Triagem da Deyzi: <benefício>", motivo sem o código interno e versão das regras numa linha própria no fim.
+- **Decisões:** o app segue a prancha do canvas como fonte da verdade do visual (dono, 11/12). Um vidro "tela toda" com fundo colorido fica para outra prancha, se o dono quiser.
+- **Pendências:** notas antigas continuam com o texto anterior (só triagens novas saem corrigidas); rodar `git pull` e `setup.ps1` no PC.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -820,3 +826,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Visual soft UI claro com gradiente só no cobalto da marca | Dono | canvas de protótipos; PR #30 |
 | 11/12 | Vidro líquido simulado em CSS nas peças de destaque; biblioteca WebGL depois, só nas abas, com CSS de plano B | Dono | `apps/web/app/globals.css` (`vidro`), `abas-vidro.tsx`; PR #31 |
 | 11/12 | Logo do escritório no banco (`conta.logo`, data URL reduzida a 256 px), sem Storage; só PNG/JPEG/WebP guardados | Dono | `supabase/migrations/20261211120100_conta_logo_regras.sql`, `logo-conta.tsx`; PR #32 |
+| 11/12 | Visual do app segue a prancha "Proposta Liquid Glass" do canvas, valores copiados 1:1 | Dono | `apps/web/app/globals.css`; PR #33 |

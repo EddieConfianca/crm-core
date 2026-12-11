@@ -18,12 +18,15 @@ export function AbasVidro<T extends string | number>({
   ativa,
   aoEscolher,
   compacta,
+  cheia,
 }: {
   rotulo: string
   abas: Aba<T>[]
   ativa: T
   aoEscolher: (id: T) => void
   compacta?: boolean
+  /** Ocupa a largura toda, abas do mesmo tamanho (ex.: lista de Conversas). */
+  cheia?: boolean
 }) {
   const refs = useRef(new Map<T, HTMLButtonElement>())
   const [lente, setLente] = useState<{ x: number; w: number } | null>(null)
@@ -47,7 +50,10 @@ export function AbasVidro<T extends string | number>({
     <div
       role="tablist"
       aria-label={rotulo}
-      className="relative flex gap-0.5 rounded-full bg-slate-900/[0.05] p-[3px] shadow-[var(--afundado-shadow)]"
+      className={cn(
+        'relative flex gap-0.5 rounded-full bg-slate-900/[0.05] p-[3px] shadow-[var(--afundado-shadow)]',
+        cheia && 'w-full',
+      )}
     >
       {lente && (
         <span
@@ -76,6 +82,7 @@ export function AbasVidro<T extends string | number>({
           }}
           className={cn(
             'relative z-10 rounded-full font-medium transition-colors duration-300',
+            cheia && 'flex-1 px-1.5',
             compacta ? 'h-7 px-2.5 text-[13px]' : 'h-[30px] px-3.5 text-[13px]',
             a.id === ativa
               ? 'text-primary-foreground [&_*]:!text-primary-foreground/85'

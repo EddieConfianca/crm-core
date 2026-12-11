@@ -4,6 +4,7 @@ import {
   conclusaoDaTriagem,
   ETAPA_DO_RESULTADO,
   MOTIVO_ERRO,
+  rotuloCampoTriagem,
   sensiveisDaTriagem,
 } from '../src/triagem/crm'
 import { formatarReais } from '../src/triagem/interpretar'
@@ -106,6 +107,7 @@ describe('conclusão', () => {
     expect(r.resumo).toContain('Resultado: Desqualificado')
     expect(r.resumo).toContain('Retorno em 60 dias')
     expect(r.resumo).not.toMatch(/laudo médico de autismo|tem laudo/i)
+    expect(r.resumo).toContain('Motivo: Criança ainda sem laudo médico\n')
     expect(ETAPA_DO_RESULTADO[r.resultado]).toBe('Desqualificado')
   })
 
@@ -118,7 +120,12 @@ describe('conclusão', () => {
       data_parto: '2025-03-15',
       data_ultima_demissao: '2025-01-10',
     })
-    expect(r.resumo).toContain('- data nascimento: 15/03/2025')
+    expect(r.resumo).toContain('- Data de nascimento do bebê: 15/03/2025')
+    expect(r.resumo).toContain('- Situação: bebê já nasceu')
+    expect(r.resumo).toContain('- Já trabalhou de carteira assinada: sim')
+    expect(r.resumo).toContain('Triagem da Deyzi: Salário-maternidade')
+    // Nota legível: sem código interno do motivo nem chave técnica
+    expect(r.resumo).not.toMatch(/\([a-z_]+\)$|data nascimento|ja trabalhou/m)
     expect(ETAPA_DO_RESULTADO.reuniao).toBe('Qualificado')
   })
 
@@ -130,5 +137,14 @@ describe('conclusão', () => {
     })!
     expect(r).toMatchObject({ resultado: 'humano', codigo: 'erro', motivo: MOTIVO_ERRO })
     expect(ETAPA_DO_RESULTADO.humano).toBe('Com a equipe')
+  })
+})
+
+describe('rótulos dos campos da triagem', () => {
+  it('campo conhecido tem nome em português; desconhecido vira frase', () => {
+    expect(rotuloCampoTriagem('filhoAte5Anos')).toBe('Filho com até 5 anos')
+    expect(rotuloCampoTriagem('recebeBolsaFamilia')).toBe('Recebe Bolsa Família')
+    expect(rotuloCampoTriagem('algumCampoNovo')).toBe('Algum campo novo')
+    expect(rotuloCampoTriagem('outro_campo')).toBe('Outro campo')
   })
 })

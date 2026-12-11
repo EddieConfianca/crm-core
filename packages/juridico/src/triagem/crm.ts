@@ -255,7 +255,40 @@ function textoDoValor(v: Valor): string {
 }
 
 /** Chave camelCase → rótulo ("dataPrevistaParto" → "data prevista parto"). */
-const rotulo = (chave: string) => chave.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()
+/** Nome em português de cada campo de `camposDaTriagem` (nota do bot e tela do CRM). */
+export const ROTULOS_CAMPOS_TRIAGEM: Record<string, string> = {
+  situacao: 'Situação',
+  dataPrevistaParto: 'Data prevista do parto',
+  mesesGestacao: 'Meses de gravidez',
+  jaTrabalhouCarteira: 'Já trabalhou de carteira assinada',
+  ultimaSaidaCarteira: 'Última saída de emprego com carteira',
+  trabalhavaNoNascimento: 'Trabalhava de carteira no nascimento',
+  licencaPagaPelaEmpresa: 'Licença-maternidade paga pela empresa',
+  filhoAte5Anos: 'Filho com até 5 anos',
+  dataNascimento: 'Data de nascimento do bebê',
+  atividadeSemCarteira: 'Trabalho por conta própria na gravidez',
+  recebeuSeguroDesemprego: 'Recebeu seguro-desemprego',
+  anosCarteira: 'Anos de carteira assinada',
+  saidaAntesDoNascimento: 'Saiu do emprego antes do nascimento',
+  moramComACrianca: 'Quem mora com a criança',
+  maisAlguemNaCasa: 'Mais alguém na casa',
+  pessoasNaCasa: 'Pessoas na casa',
+  rendaFamiliar: 'Renda da casa por mês',
+  rendaPorPartes: 'Renda por partes',
+  recebeBolsaFamilia: 'Recebe Bolsa Família',
+}
+
+/** "filhoAte5Anos" → "Filho com até 5 anos"; campo sem rótulo vira frase ("outro_campo" → "Outro campo"). */
+export function rotuloCampoTriagem(chave: string): string {
+  const conhecido = ROTULOS_CAMPOS_TRIAGEM[chave]
+  if (conhecido) return conhecido
+  const t = chave
+    .replace(/_/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .trim()
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
 
 /**
  * Desfecho da triagem para o CRM: resultado, motivo, campos do atendimento e resumo.
@@ -306,18 +339,19 @@ export function conclusaoDaTriagem(
   }
 
   const linhas = [
-    `Triagem do bot (${roteiro}, regras ${VERSAO_REGRAS})`,
+    `Triagem da Deyzi: ${BENEFICIO_DO_FLUXO[leitura.fluxo]}`,
     `Resultado: ${NOME_RESULTADO[resultado]}`,
-    `Motivo: ${motivo}`,
+    `Motivo: ${erro ? MOTIVO_ERRO : MOTIVOS[r.motivo]}`,
   ]
   if (retornoEmDias) linhas.push(`Retorno em ${retornoEmDias} dias`)
   if (tags.length) linhas.push(`Tags: ${tags.join(', ')}`)
   const respostas = Object.entries(campos)
   if (respostas.length) {
     linhas.push('', 'Respostas:')
-    for (const [k, v] of respostas) linhas.push(`- ${rotulo(k)}: ${textoDoValor(v)}`)
+    for (const [k, v] of respostas) linhas.push(`- ${rotuloCampoTriagem(k)}: ${textoDoValor(v)}`)
   }
   if (erro) linhas.push('', `Erro: ${r.mensagem}`)
+  linhas.push('', `Regras ${VERSAO_REGRAS} · roteiro ${roteiro}`)
 
   return {
     resultado,

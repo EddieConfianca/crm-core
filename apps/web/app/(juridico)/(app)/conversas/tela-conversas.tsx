@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { AbasVidro } from '../../_componentes/abas-vidro'
 import { Avatar, Carregando, LinkTexto, SeloBeneficio, Vazio } from '../../_componentes/ui'
 import { CamposTriagem, SeloDesfecho } from '../../_componentes/triagem'
 import { api, ErroApi, mensagemDeErro, type Pagina } from '../../_lib/api'
@@ -127,27 +128,14 @@ export function TelaConversas() {
         )}
       >
         <h1 className="px-1 pt-0.5 text-lg font-semibold">Conversas</h1>
-        <div
-          role="tablist"
-          aria-label="Filtro"
-          className="flex gap-1 rounded-[10px] bg-slate-900/5 p-[3px]"
-        >
-          {ABAS.map((a) => (
-            <button
-              key={a.valor}
-              type="button"
-              role="tab"
-              aria-selected={aba === a.valor}
-              onClick={() => ir({ status: a.valor === 'todas' ? null : a.valor })}
-              className={cn(
-                'flex-1 rounded-lg py-1.5 text-xs font-medium text-slate-600',
-                aba === a.valor && 'bg-white font-semibold text-foreground shadow-sm',
-              )}
-            >
-              {a.rotulo}
-            </button>
-          ))}
-        </div>
+        <AbasVidro
+          rotulo="Filtro"
+          compacta
+          cheia
+          ativa={aba}
+          aoEscolher={(v) => ir({ status: v === 'todas' ? null : v })}
+          abas={ABAS.map((a) => ({ id: a.valor, conteudo: a.rotulo }))}
+        />
         <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
           {lista.isPending ? (
             <Carregando linhas={4} />
