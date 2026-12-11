@@ -117,7 +117,7 @@ export function BarraLateralJuridico({
   return (
     <nav
       aria-label="Menu principal"
-      className="glass flex h-full flex-col gap-0.5 rounded-2xl px-2.5 py-3.5 text-sidebar-foreground"
+      className="glass flex h-full flex-col gap-0.5 rounded-[22px] px-2.5 py-3.5 text-sidebar-foreground"
     >
       <div className="flex items-center gap-2.5 px-2 pb-3.5">
         {logo ? (

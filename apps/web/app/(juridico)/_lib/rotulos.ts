@@ -1,3 +1,4 @@
+import { ROTULOS_CAMPOS_TRIAGEM } from '@crmcore/juridico'
 import type { Origem, Papel, StatusAtendimento, TipoTarefa } from './tipos'
 
 // Rótulos da interface do jurídico (decisão de 06/12): tabelas e API mantêm os nomes do core.
@@ -114,36 +115,14 @@ const ACENTOS: Record<string, string> = {
   crianca: 'criança',
 }
 
-/** "maeMoraJunto" ou "mae_mora_junto" → "Mãe mora junto". */
-/** Rótulos dos campos que o bot grava na triagem (camposDaTriagem de @crmcore/juridico). */
-const ROTULOS_TRIAGEM: Record<string, string> = {
-  situacao: 'Situação',
-  dataPrevistaParto: 'Data prevista do parto',
-  mesesGestacao: 'Meses de gravidez',
-  jaTrabalhouCarteira: 'Já trabalhou de carteira assinada',
-  ultimaSaidaCarteira: 'Última saída de emprego com carteira',
-  trabalhavaNoNascimento: 'Trabalhava de carteira no nascimento',
-  licencaPagaPelaEmpresa: 'Licença-maternidade paga pela empresa',
-  filhoAte5Anos: 'Filho com até 5 anos',
-  dataNascimento: 'Data de nascimento do bebê',
-  atividadeSemCarteira: 'Trabalho por conta própria na gravidez',
-  recebeuSeguroDesemprego: 'Recebeu seguro-desemprego',
-  anosCarteira: 'Anos de carteira assinada',
-  saidaAntesDoNascimento: 'Saiu do emprego antes do nascimento',
-  moramComACrianca: 'Quem mora com a criança',
-  maisAlguemNaCasa: 'Mais alguém na casa',
-  pessoasNaCasa: 'Pessoas na casa',
-  rendaFamiliar: 'Renda da casa por mês',
-  rendaPorPartes: 'Renda por partes',
-}
-
 /** Motivo do desfecho sem o código interno do motor de regras no fim ("... (sem_laudo)"). */
 export function motivoLegivel(motivo: string): string {
   return motivo.replace(/\s*\([a-z0-9_]+\)\s*$/, '')
 }
 
+/** "maeMoraJunto" ou "mae_mora_junto" → "Mãe mora junto". */
 export function humanizar(chave: string): string {
-  const conhecido = ROTULOS_TRIAGEM[chave]
+  const conhecido = ROTULOS_CAMPOS_TRIAGEM[chave]
   if (conhecido) return conhecido
   const t = chave
     .replace(/_/g, ' ')

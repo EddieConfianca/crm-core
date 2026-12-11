@@ -26,7 +26,7 @@ export function FiltroVidro() {
         <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves={2} seed={4} />
         <feDisplacementMap
           in="SourceGraphic"
-          scale={14}
+          scale={18}
           xChannelSelector="R"
           yChannelSelector="G"
         />
