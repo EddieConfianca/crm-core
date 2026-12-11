@@ -69,7 +69,7 @@ export function Painel({
 
 /** Linha interna sobre o vidro (fundo quase opaco para leitura). */
 export const linha =
-  'flex items-center gap-3 rounded-[10px] border border-slate-900/[0.06] bg-field px-3 py-2.5'
+  'flex items-center gap-3 rounded-[10px] border-b border-slate-900/[0.07] px-3 py-2.5 transition-colors last-of-type:border-b-0'
 
 export function Selo({
   children,

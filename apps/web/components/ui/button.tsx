@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'gradiente-marca shadow-[var(--marca-shadow)] hover:brightness-110',
+        default: 'vidro-marca mola hover:brightness-110 active:scale-[0.96]',
         destructive:
           'bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40',
         outline:

@@ -208,7 +208,7 @@ export function FichaCliente({ id }: { id: string }) {
                 <Link
                   key={a.id}
                   href={`/atendimentos/${a.id}`}
-                  className={cn(linha, 'flex-wrap text-sm text-foreground hover:bg-white')}
+                  className={cn(linha, 'flex-wrap text-sm text-foreground hover:bg-white/60')}
                 >
                   {a.servico ? (
                     <SeloBeneficio nome={a.servico.nome} cor={a.servico.cor} />

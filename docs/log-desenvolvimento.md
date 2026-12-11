@@ -257,7 +257,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
 - **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22; automações pendentes.
-- **PRs:** #14, #22, #23 (Segurança).
+- **PRs:** #14, #22, #23 (Segurança), #30 (soft UI), #31 (vidro líquido em CSS).
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
@@ -731,6 +731,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** visual soft UI claro com o cobalto da marca; gradiente só no cobalto; cores de status só nos selos (dono, 09/12).
 - **Pendências (2ª etapa, sessão do Claude Code depois do limite semanal):** gráficos do Início (leads da semana por origem, anel de qualificados, barras da Jornada), que precisam de rotas de dados; ícones em pastilha na barra lateral; revisar tela por tela; Magic UI para micro-animações.
 
+### 11/12 — PR #31: vidro líquido em CSS e listas limpas (E10)
+
+- **O que mudou:** pedido do dono em 11/12, a partir do protótipo "Proposta Liquid Glass" do canvas (aprovado em 10/12). Vidro líquido simulado em CSS, sem pacote novo: utilitários `vidro` (vidro claro com brilho que segue o ponteiro e refração pelo filtro SVG `#vidro-refracao`, que só Chrome/Edge aplicam; nos outros fica o desfoque), `vidro-marca` (vidro com o gradiente cobalto), `vidro-forte` (janelas com texto, contraste AA) e `mola` (curva com leve passagem do ponto). Aplicado no botão principal (afunda com mola ao apertar), no item ativo da barra lateral, nas buscas de Clientes e Jornada, nas janelas (`Dialog`, entrada com mola) e nas abas de Tarefas, Histórico e Kanban/Lista, com o componente novo `AbasVidro` (lente que desliza até a aba escolhida e estica no trajeto). `FiltroVidro` no layout do jurídico guarda o filtro SVG e o ouvinte do ponteiro. Respeita "reduzir movimento" do sistema. Listas (Últimos clientes, tarefas, fichas): a linha deixa de ter fundo e borda de campo, que pareciam botões apertados, e vira lista com divisória fina e destaque leve ao passar o mouse.
+- **Decisões:** vidro líquido em CSS agora; a biblioteca WebGL (`@ui-sdk/react`, beta) entra depois só nas abas, com o CSS como plano B (opção híbrida, dono, 11/12).
+- **Pendências:** instalar a biblioteca WebGL e trocar as abas (precisa de rede para o npm: PC do escritório ou sessão do Claude Code); interruptor de vidro quando houver um na tela (ex.: ligar/desligar a Deyzi); logo do cliente em Configurações (próximo PR); chip de status da triagem na lista do Início (precisa de dado na rota de clientes).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -806,3 +812,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 09/12 | Abertura da Deyzi com as opções no 1º balão e aviso LGPD curto no 2º | Dono | `packages/juridico/src/triagem/mensagens.ts` (PR #27) |
 | 09/12 | Origem do lead pelo anúncio (Meta Ads × WhatsApp orgânico); "Jornada" no lugar de "Atendimentos"; resultado da triagem como Qualificado, Desqualificado ou Com a equipe | Dono | PR #29 |
 | 09/12 | Visual soft UI claro com gradiente só no cobalto da marca | Dono | canvas de protótipos; PR #30 |
+| 11/12 | Vidro líquido simulado em CSS nas peças de destaque; biblioteca WebGL depois, só nas abas, com CSS de plano B | Dono | `apps/web/app/globals.css` (`vidro`), `abas-vidro.tsx`; PR #31 |
