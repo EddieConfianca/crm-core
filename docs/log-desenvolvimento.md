@@ -749,6 +749,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** o app segue a prancha do canvas como fonte da verdade do visual (dono, 11/12). Um vidro "tela toda" com fundo colorido fica para outra prancha, se o dono quiser.
 - **Pendências:** notas antigas continuam com o texto anterior (só triagens novas saem corrigidas); rodar `git pull` e `setup.ps1` no PC.
 
+### 11/12 — PR #34: menu lateral igual ao canvas (E10)
+
+- **O que mudou:** comparação do site no ar com a prancha "Proposta Liquid Glass" (print das duas). Itens do menu com 44 px de altura, cantos de 14 px e o ícone numa caixinha saltada de 28 px (no item ativo, caixinha translúcida sobre o vidro azul); contador de Conversas em pílula laranja. Sai o brilho que seguia o mouse (mancha branca no item ativo, que não existe na prancha); `FiltroVidro` fica só com o filtro SVG de refração. Variável nova `--saltado-pequeno`.
+- **Decisões:** nenhuma nova (segue a decisão de 11/12: prancha do canvas é a referência).
+- **Pendências:** conferir no ar, depois do `setup.ps1`, item ativo e card azul do Início.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |

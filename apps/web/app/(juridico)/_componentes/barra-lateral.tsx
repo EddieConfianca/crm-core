@@ -44,6 +44,8 @@ const EM_BREVE: { rotulo: string; icone: Item['icone']; fase: string }[] = [
 const base =
   'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0'
 
+// Item do menu como na prancha "Proposta Liquid Glass": ícone numa caixinha saltada (soft UI);
+// no item ativo, a caixinha fica translúcida sobre o vidro azul.
 function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
   const Icone = item.icone
   return (
@@ -51,13 +53,22 @@ function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
       href={item.href}
       aria-current={ativo ? 'page' : undefined}
       className={cn(
-        base,
+        'flex h-11 items-center gap-3 rounded-[14px] px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
         ativo
-          ? 'vidro-marca'
-          : 'text-slate-700 hover:bg-white/70 hover:text-foreground dark:text-slate-300',
+          ? 'vidro-marca rounded-[16px]'
+          : 'text-slate-600 hover:text-foreground dark:text-slate-300',
       )}
     >
-      <Icone />
+      <span
+        className={cn(
+          'grid size-7 shrink-0 place-items-center rounded-[9px] [&_svg]:size-[15px]',
+          ativo
+            ? 'bg-white/[0.22]'
+            : 'bg-[var(--glass-bg)] text-slate-700 shadow-[var(--saltado-pequeno)]',
+        )}
+      >
+        <Icone />
+      </span>
       <span className="truncate">{item.rotulo}</span>
       {item.contador}
     </Link>
@@ -81,7 +92,7 @@ export function BarraLateralJuridico({
       rotulo: 'Conversas',
       icone: MessageCircle,
       contador: contadores?.conversas ? (
-        <span className="ml-auto rounded-md bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+        <span className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-[11px] leading-none font-semibold text-white">
           {contadores.conversas}
         </span>
       ) : null,

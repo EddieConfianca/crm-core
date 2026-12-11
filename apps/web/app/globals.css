@@ -92,6 +92,8 @@
   --glass-bg: #eef2f8;
   --glass-border: rgba(255, 255, 255, 0.6);
   --glass-shadow: 9px 9px 20px #a3b1c68c, -9px -9px 20px #fffffff2;
+  /* Caixinha saltada pequena (ícones do menu) */
+  --saltado-pequeno: 4px 4px 9px #a3b1c680, -4px -4px 9px #ffffffe6;
   /* Campo "afundado" (entrada de texto) e sombra colorida do gradiente da marca */
   --afundado-shadow: inset 4px 4px 9px #a3b1c68c, inset -4px -4px 9px #ffffffe6;
   --marca-shadow: 0 8px 18px -6px #0047ab8c;
@@ -173,7 +175,6 @@
  * (item ativo do menu, busca, botões principais, abas, janela de confirmação). Refração pelo
  * filtro SVG #vidro-refracao (Chrome/Edge); nos outros navegadores fica só o desfoque, porque
  * a segunda declaração de backdrop-filter, inválida lá, é ignorada.
- * Brilho: --vidro-x/--vidro-y seguem o ponteiro (componente FiltroVidro).
  */
 @utility vidro {
   position: relative;
@@ -191,19 +192,13 @@
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
-    background:
-      radial-gradient(
-        120px circle at var(--vidro-x, 30%) var(--vidro-y, 0%),
-        rgba(255, 255, 255, 0.35),
-        transparent 70%
-      ),
-      linear-gradient(
-        160deg,
-        rgba(255, 255, 255, 0.65) 0%,
-        transparent 38%,
-        transparent 70%,
-        rgba(255, 255, 255, 0.25) 100%
-      );
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.65) 0%,
+      transparent 38%,
+      transparent 70%,
+      rgba(255, 255, 255, 0.25) 100%
+    );
   }
 }
 
@@ -225,19 +220,13 @@
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
-    background:
-      radial-gradient(
-        90px circle at var(--vidro-x, 30%) var(--vidro-y, 0%),
-        rgba(255, 255, 255, 0.3),
-        transparent 70%
-      ),
-      linear-gradient(
-        160deg,
-        rgba(255, 255, 255, 0.65) 0%,
-        transparent 38%,
-        transparent 70%,
-        rgba(255, 255, 255, 0.25) 100%
-      );
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.65) 0%,
+      transparent 38%,
+      transparent 70%,
+      rgba(255, 255, 255, 0.25) 100%
+    );
   }
 }
 
