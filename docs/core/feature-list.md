@@ -2,6 +2,19 @@
 
 # **Feature List — CRM Core (v0.7)**
 
+> **Estado em 13/12/2026 (CRM Jurídico, PRs até #34).** Feito: login, recuperação e troca de
+> senha (seção 1); contatos com telefones normalizados e origem do lead (2); serviços (4); negócios
+> no funil, chamado "Jornada" na tela, com mover, ganhar e perder (5); atividades/tarefas (6);
+> notas (7); auditoria gravada por trigger (13); Configurações com conta, logo do escritório,
+> equipe, serviços e funis (15); Início (17). WhatsApp (14) foi além do MVP 1: bot de triagem
+> Deyzi pela Evolution API, tela de Conversas e assumir conversa. Pendente: empresas (3), anexos
+> (7), campos personalizados (8), personalização de rótulos (9), importação (10), exportação
+> (11), automações (12), link de captura (16), Google Agenda (18), ERP e e-mail (19). Novos
+> itens fora desta lista: processos, intimações (DJEN/DataJud) e requerimentos INSS na F3;
+> WhatsApp oficial via Tech Provider com guardrails (ver `tese-de-produto.md`, "Modelo de
+> entrega").
+
+
 ## **1. Auth & Conta (multi-tenant)**
 
 **Cadastro**

@@ -35,9 +35,9 @@ Fork: por ora o jurídico segue neste repositório; código só do jurídico vai
 
 | Marco | Fase | Status |
 | --- | --- | --- |
-| M7 CRM no ar no domínio | F0 | pendente |
-| M8 Bot respondendo no número novo (piloto fechado) | F1 | pendente |
-| M9 MVP lançado: bot + CRM com leads reais | F1 | pendente |
+| M7 CRM no ar no domínio | F0 | feito em 08/12 (PC do escritório + Cloudflare Tunnel) |
+| M8 Bot respondendo no número novo (piloto fechado) | F1 | feito em 09/12 (Deyzi, produção direta) |
+| M9 MVP lançado: bot + CRM com leads reais | F1 | em andamento (leads reais desde 09/12; medir 30 dias) |
 | M10 Primeiro contrato assinado pelo CRM | F2 | pendente |
 | M11 Intimações e prazos no CRM (LinkLei desligado) | F3 | pendente |
 | M12 Primeiro honorário recebido pelo CRM | F4 | pendente |
@@ -53,3 +53,43 @@ Fork: por ora o jurídico segue neste repositório; código só do jurídico vai
 - F5: extração de texto de PDF (e OCR se o CNIS vier escaneado), API oficial do WhatsApp (Cloud API) para clientes externos, cobrança do SaaS.
 
 Custo previsto até F4: perto de zero (domínio e chip). A F5 introduz custos por cliente (IA paga, API oficial do WhatsApp).
+
+### Revisão 13/12: o que mudou desde 04/12
+
+- **F0:** a Oracle foi abandonada (07/12). O servidor é o PC Windows do escritório com Docker
+  Desktop e Cloudflare Tunnel (`infra/local/`); plano B Hostinger. Backup diário às 18:00,
+  inicialização automática no logon e monitor de disponibilidade a cada 10 min (GitHub Actions +
+  Resend).
+- **F1:** bot Deyzi no ar desde 09/12 pela Evolution API; IA (Groq) só extrai dados, o motor de
+  regras decide. Telas do MVP, recuperação de senha, origem do lead por anúncio, visual soft UI
+  com vidro líquido e logo do escritório entregues (PRs #21 a #34). Próximo no bot: funis por
+  benefício, mensagem final com agenda e "agente com trilhos" (base de conhecimento aprovada).
+- **Modelo de negócio:** o CRM é a porta de entrada de uma consultoria de automação, com uma
+  instância por cliente e independência total do cliente (ver `docs/core/tese-de-produto.md`,
+  "Modelo de entrega"). Isso troca o "SaaS multi-cliente" da F5 por "kit + implantação por
+  cliente".
+- **Épico novo E19 WhatsApp oficial (antes do primeiro cliente externo):** consultoria vira Tech
+  Provider da Meta; dois produtos de WhatsApp escolhidos na implantação (oficial pela Meta ou não
+  oficial pela Evolution); Conector de implantação (Embedded Signup) que nunca fica no caminho das
+  mensagens; webhook direto para a instância do cliente; guardrails de uso no código (receptivo
+  por padrão, consentimento, limites por dia e por minuto, sem disparo em massa, marketing
+  desligado, pausa automática por qualidade, auditoria). Piloto: migrar a ColaresJur da
+  Evolution para a API oficial. Pré-requisito: CNPJ, site e política de privacidade da
+  consultoria.
+- **F3 detalhada:**
+  - Fontes plugáveis com o mesmo formato de saída: DJEN (intimações por OAB, grátis), DataJud
+    (movimentações, grátis, com atraso), Infosimples por tribunal (pago, só quando precisar de
+    detalhe ou tempo real) e lançamento manual de primeira classe.
+  - O n8n só agenda (2× por dia, com nova tentativa e alerta); a lógica fica em TypeScript no app
+    e o cálculo de prazo em `packages/juridico`, com teste para cada caso. Sem Python.
+  - Lacunas que DataJud e DJEN não cobrem: intimação pessoal ou só no sistema do tribunal,
+    segredo de justiça, audiência e perícia só nos autos, tribunais fora do PJe. Cobertura: painel
+    de conferência por processo mostrando a fonte e a última checagem.
+  - **Meu INSS não tem API pública** (pesquisa de 12/12). Requerimento INSS entra na F3 como peça
+    própria (protocolo, serviço, DER, status, última conferência), com fila "conferir hoje",
+    exigência virando tarefa com prazo de 30 dias, a Deyzi perguntando à cliente se chegou
+    mensagem do INSS e sinais automáticos onde existem (BPC no Portal da Transparência; fase
+    judicial pelo DJEN/DataJud). Sem robô no gov.br do cliente. A leitura do CNIS segue na F5.
+  - Primeiro passo da F3: levantar com a ColaresJur o que o LinkLei entrega hoje e o que a equipe
+    ainda confere na mão.
+

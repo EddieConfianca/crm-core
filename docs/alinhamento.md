@@ -2,6 +2,12 @@
 
 Nov 30, 2026 · @Jonas
 
+> **Estado em 13/12/2026.** Hospedagem: PC do escritório (ver a nota em "Hospedagem").
+> WhatsApp: a ColaresJur usa a Evolution API desde 09/12; o plano para clientes externos é a API
+> oficial com a consultoria como Tech Provider, ou a Evolution como opção mais barata, escolhida
+> na implantação (ver `docs/core/tese-de-produto.md`, "Modelo de entrega", e o plano em
+> `docs/planejamento/`).
+
 ## Veredito
 
 A documentação do CRM Core serve como base sem reescrita: contato com telefone normalizado como chave, negócio = contato + serviço + etapa, auditoria, RLS e automações com webhook já cobrem a maior parte do que a automação precisa. Antes de codar, seis ajustes:

@@ -2,6 +2,17 @@
 
 # Endpoints da API — CRM Core
 
+> **Estado em 13/12/2026.** Implementado em `/api/v1` (43 rotas): auth (`login`, `logout`, `me`,
+> `esqueci-senha`, `redefinir-senha`, `trocar-senha`), conta (com `logo`), membros, contatos e
+> telefones, serviços, pipelines e etapas, negócios (`mover`, `ganhar`, `perder`), atividades
+> (`concluir`, `reabrir`), notas, `atendimento/conversas` (mensagens, `assumir`) e
+> `integracoes/atendimento` (chave de API). Fora de `/api/v1`: `POST /api/interno/whatsapp`,
+> webhook da Evolution só na rede interna do Docker. Ainda não implementados: empresas, anexos,
+> campos personalizados, labels, importação, exportação, automações, auditoria (leitura), link de
+> captura, dashboard e integrações Google. O formato de erro e as convenções abaixo valem para
+> tudo. Detalhe atualizado em `apps/web/app/api/v1/README.md`.
+
+
 ## Convenções gerais
 
 **Base URL:** `https://api.crmcore.com/v1`

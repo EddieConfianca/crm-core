@@ -1,5 +1,14 @@
 # CRM Core - Migrations e Seed
 
+> **Estado em 13/12/2026.** São 17 migrations em `supabase/migrations/` (schema gerado pelo
+> Drizzle + SQL de funções, policies e triggers), a última `20261211120100_conta_logo_regras.sql`.
+> Seeds: `pnpm db:seed` (desenvolvimento), `pnpm db:seed:test` e `pnpm db:seed:colaresjur` (conta
+> mestre, idempotente, `--gerar-chave`). Produção não usa `supabase db push`: o servidor do
+> escritório (PC Windows + Docker, `infra/local/`) aplica as migrations pelo serviço
+> `ferramentas` ao rodar `setup.ps1`. Backup diário às 18:00 por `backup.ps1`. O CI sobe um
+> Supabase descartável, aplica tudo e roda os testes de RLS e da API a cada PR.
+
+
 Sumário:
 
 1. Configuração do Drizzle Kit
