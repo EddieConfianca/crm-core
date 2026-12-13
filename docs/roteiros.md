@@ -112,6 +112,15 @@ O salário mínimo é parâmetro da configuração, atualizado todo janeiro.
 
 **A1. Coletar documentos:** RG, CPF, comprovante de residência e CNIS. Com os arquivos recebidos, o caso vai para análise do advogado.
 
+## Estado em 13/12/2026
+
+Os roteiros 1 e 2 estão no ar pela Deyzi desde 09/12 (motor em `packages/regras`, diálogo e textos
+em `packages/juridico/src/triagem`). Textos aprovados pelo dono: abertura com saudação da Deyzi e as
+opções 1 (salário-maternidade) e 2 (BPC/LOAS), aviso LGPD curto em balão separado (lacuna 15:
+resolvida, versão `2026-12-09.2`), retorno em 60 dias "com laudo" (lacuna 14). Pendentes: funis
+separados por benefício, mensagem final mais chamativa com opções de agenda e base de
+conhecimento para dúvidas fora do roteiro.
+
 ## Pontos para validar antes de pôr no ar
 
 Lacunas levantadas na primeira versão dos roteiros e as decisões do advogado responsável em 01/12 (com as revisões de 02/12 no ponto 4 e na lacuna B). Os fluxos acima já incorporam as decisões.
@@ -132,7 +141,7 @@ Lacunas levantadas na primeira versão dos roteiros e as decisões do advogado r
 | 12 | B1 | “Quantas pessoas moram na casa” pode incluir quem não entra na conta. A família do BPC é requerente, cônjuge, pais (ou padrasto/madrasta), irmãos e filhos solteiros e menores tutelados sob o mesmo teto ([Decreto 6.214, art. 4º](https://www.legjur.com/legislacao/art/dec_00062142007-4)) | Pergunta guiada: “Quem mora com a criança?”, com opções | Pergunta guiada. Padrasto/madrasta só na falta de um dos pais: no máximo 2 nessa posição (Lei 8.742, art. 20, § 1º) |
 | 13 | B2 | R$ 405 vale para 2026 (1/4 de R$ 1.621 = R$ 405,25) | Guardar o limite como parâmetro e atualizar todo janeiro | 1/4 exato do salário mínimo, que vem por parâmetro |
 | 14 | B4 | Sem laudo, o lead é descartado, mas pode virar cliente depois | Encerrar orientando a buscar a avaliação e agendar retorno em 60 dias | Desqualificado com retorno em 60 dias |
-| 15 | A1 | Pedir RG e CPF pelo WhatsApp exige aviso de privacidade (LGPD) | Mensagem de consentimento antes de pedir documentos. Nunca pedir a senha do gov.br; enviar um passo a passo para a própria cliente baixar o CNIS | Em aberto (fora do motor de regras) |
+| 15 | A1 | Pedir RG e CPF pelo WhatsApp exige aviso de privacidade (LGPD) | Mensagem de consentimento antes de pedir documentos. Nunca pedir a senha do gov.br; enviar um passo a passo para a própria cliente baixar o CNIS | Resolvido em 09/12: aviso LGPD antes de qualquer dado, versão registrada em `consentimento` |
 | A | M5–M7 | A PG compara com a data do nascimento, mas nenhum passo a perguntava | Nova pergunta da data de nascimento | M5a, após M5 = sim |
 | B | PG | Demissão no dia do fato gerador ou depois: estava empregada no parto | — | Encaminhar a humano, tag `demissao_apos_fato_gerador`. **Revisto em 02/12:** no ramo filho já nascido, deixa de ir para humano. M7a "Estava de carteira no nascimento?": sim → M7b "Tirou a licença e a empresa pagou?" (sim → desqualificado `licenca_ja_recebida`; não → reunião, tag `licenca_nao_paga`); não → M7c "Data de saída do último emprego de carteira antes do nascimento" → PG com essa data (se for no nascimento ou depois, pergunta de novo). Tag `demissao_apos_fato_gerador` removida |
 | — | B2 | Quem não sabe a renda da casa não tinha caminho | — | B2a: perguntar por partes; sem estimativa → humano, tag `renda_desconhecida` |

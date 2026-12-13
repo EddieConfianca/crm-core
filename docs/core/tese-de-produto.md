@@ -1,5 +1,13 @@
 # Tese de Produto — CRM Core
 
+> **Estado em 13/12/2026 — leia antes do resto.** Esta tese (30/11) descreve o CRM Core genérico.
+> Desde então: o produto atual é o **CRM Jurídico** da ColaresJur (replanejamento de 04/12,
+> `docs/planejamento/`), no ar em `crm.colaresjur.com.br` com a Deyzi (bot de triagem no
+> WhatsApp) desde 09/12. O modelo de negócio também mudou: o CRM passa a ser a **porta de entrada
+> de uma consultoria de automação** (seção "Modelo de entrega" no fim deste arquivo). O que segue
+> abaixo continua valendo como visão do Core genérico, que será extraído na F5.
+
+
 ## **One-liner**
 
 **O CRM Core é o CRM simples para pequenos negócios: organize contatos e funis, automatize o repetitivo e exporte seus dados quando quiser.**
@@ -562,3 +570,60 @@ Custo: R$ 0/mês.
 - Não construir builder visual de automação.
 - Não obrigar automação.
 - Não dar título a negócio.
+
+## **Modelo de entrega (13/12/2026)**
+
+Decisões do dono entre 10/12 e 13/12. Detalhe, números e fontes no doc "Consultoria de automação:
+tese, custos de WhatsApp e agentes de IA" e no `docs/log-desenvolvimento.md`.
+
+### **Consultoria, não SaaS de assinatura**
+
+- A consultoria (PO + sócio dev) mapeia processos e regras de negócio e entrega um sistema
+  interno sob medida, montado a partir de kits reutilizáveis (núcleo + jurídico + médico).
+- Cliente-alvo: escritórios jurídicos (qualquer área) e clínicas, de 5 a 20 pessoas, com
+  faturamento alto por funcionário. Primeiro case: ColaresJur.
+- Preço: implantação única de R$ 10–15 mil, com hospedagem e domínio inclusos; depois, pacotes de
+  horas (5 h ou 10 h) ou hora avulsa. Sem mensalidade por usuário. Descoberta gratuita.
+- **Independência e transparência:** o sistema, os dados, o domínio e o número de WhatsApp são do
+  cliente; tudo documentado (log, regras, modelo de dados, instruções para IA) para qualquer dev
+  assumir. O ideal é o cliente sair da consultoria logo após a implantação e o sistema seguir
+  operando sozinho.
+
+### **Uma instância por cliente**
+
+- Cada cliente tem a própria instância em nuvem (não é multi-tenant entre clientes da
+  consultoria). O schema continua com `conta_id` e RLS, o que mantém a segurança e permite o Core
+  genérico depois.
+- A consultoria monitora a frota de fora (se cada instância está no ar e saudável), sem ficar no
+  caminho dos dados. Se o cliente sair, o monitoramento para e nada quebra.
+
+### **WhatsApp: dois produtos, escolhidos na implantação**
+
+- **Oficial (API da Meta):** a consultoria é **Tech Provider** da Meta. O cliente conecta pelo
+  Embedded Signup, fica dono da conta (WABA) e do número e paga a Meta direto no cartão dele. O
+  token do cliente fica cifrado na instância dele e o webhook aponta direto para ela (endereço
+  alternativo por WABA). O "Conector" da consultoria só é usado na implantação (troca do código
+  pelo token, que exige o segredo do app); nunca fica no caminho das mensagens. Dependência que
+  sobra: o app da consultoria precisa continuar ativo (compromisso em contrato; plano B de
+  migração documentado).
+- **Não oficial (Evolution API):** mais barato, roda dentro da instância do cliente; exige termo
+  de ciência do risco de banimento e número dedicado.
+- O motor fica fixo na configuração do servidor; a tela mostra só o status. Trocar de motor é
+  serviço do pacote de horas. Nomes comerciais dos dois produtos a definir.
+
+### **Guardrails de uso (código, não só instrução do bot)**
+
+Receptivo por padrão; envio ativo só com modelo aprovado e consentimento registrado; limite por
+dia e por minuto por instância; nenhuma tela de disparo em massa; modelos de marketing
+desligados de fábrica; pausa automática de envios se a Meta rebaixar a qualidade do número; todo
+envio ativo em `registro_auditoria`. As mesmas regras, mais rígidas, valem para a Evolution.
+Regras de uso também no contrato.
+
+### **Agente com trilhos**
+
+O bot usa LLM (Groq) só para entender e extrair dados; o motor de regras (`packages/regras`)
+decide o desfecho e os textos críticos são aprovados. Evolução planejada: o mesmo LLM também
+classifica intenção, responde dúvidas a partir de uma base de conhecimento aprovada e retoma o
+roteiro. Posicionamento: "agente de IA que conversa como gente e decide pelas regras do seu
+negócio", com custo de centavos por atendimento.
+

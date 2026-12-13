@@ -2,6 +2,18 @@
 
 # Schema Drizzle — CRM Core
 
+> **Estado em 13/12/2026.** O banco tem **41 tabelas**: as 25 do core descritas aqui e 16 em
+> módulos (`schema/modulos/`): Atendimento (`conversa`, `mensagem`, `triagem`, `estado_bot`,
+> `consentimento`, `dado_sensivel`), Assinatura (`documento_assinavel`, `envelope`,
+> `envelope_documento`, `evento_assinatura`, `evidencia_final`) e Plataforma (`conta_modulo`,
+> `canal_whatsapp`, `uso_diario`, `config_ia`, `roteiro_versao`). Mudanças no core depois desta
+> especificação: `negocio.motivo_perda`, `conta.logo` (data URL PNG/JPEG/WebP até 256 px, formato
+> checado por constraint), `canal_whatsapp.nome_escritorio`. Há ainda a view `conversa_resumo`.
+> A fonte da verdade é o código em `packages/db/schema/` e o snapshot em
+> `supabase/migrations/meta/`; a lista de tabelas com o que cada uma faz está no doc
+> "CRM Jurídico ColaresJur — documentação técnica".
+
+
 Convenções:
 
 - Nomes de tabela em **singular, snake_case**.

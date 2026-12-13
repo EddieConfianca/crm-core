@@ -755,6 +755,18 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** nenhuma nova (segue a decisão de 11/12: prancha do canvas é a referência).
 - **Pendências:** conferir no ar, depois do `setup.ps1`, item ativo e card azul do Início.
 
+### 13/12 — PR #35: documentação atualizada com as decisões de 10/12 a 13/12 (J0)
+
+- **O que mudou:** só documentação. `docs/core/` (tese, feature list, schema, policies, migrations, endpoints) ganha no topo um bloco "Estado em 13/12/2026" com o que já existe e o que mudou; a tese ganha a seção "Modelo de entrega". `docs/planejamento/` ganha a "Revisão 13/12" (marcos M7 e M8 feitos, M9 em andamento, épico E19 WhatsApp oficial, F3 detalhada). `docs/alinhamento.md` e `docs/roteiros.md` com notas de estado.
+- **Decisões:**
+  - Consultoria de automação: implantação única + pacotes de horas, sem mensalidade por usuário; independência e transparência; o ideal é o cliente sair logo após a implantação.
+  - Uma instância por cliente; monitoramento da frota de fora, sem ficar no caminho dos dados.
+  - Consultoria vira Tech Provider da Meta: cliente dono da conta e do número, pagando a Meta direto; Conector usado só na implantação; webhook direto para a instância; CRM do cliente segue operando sozinho se ele sair (compromisso de manter o app ativo em contrato).
+  - Dois produtos de WhatsApp escolhidos na implantação (oficial ou Evolution, nomes comerciais a definir); motor fixo no servidor; Evolution com termo de ciência.
+  - Guardrails de uso no código e no contrato.
+  - F3: fontes plugáveis (DJEN, DataJud, Infosimples, manual); n8n agenda e TypeScript decide, sem Python; Meu INSS sem API pública, requerimento INSS como peça própria com conferência assistida.
+- **Pendências:** CNPJ, site e política de privacidade da consultoria; verificar na documentação da Meta a assinatura de webhook no endereço alternativo; brilho do vidro líquido ainda diferente do protótipo (dono pediu para deixar para depois).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -833,3 +845,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 11/12 | Vidro líquido simulado em CSS nas peças de destaque; biblioteca WebGL depois, só nas abas, com CSS de plano B | Dono | `apps/web/app/globals.css` (`vidro`), `abas-vidro.tsx`; PR #31 |
 | 11/12 | Logo do escritório no banco (`conta.logo`, data URL reduzida a 256 px), sem Storage; só PNG/JPEG/WebP guardados | Dono | `supabase/migrations/20261211120100_conta_logo_regras.sql`, `logo-conta.tsx`; PR #32 |
 | 11/12 | Visual do app segue a prancha "Proposta Liquid Glass" do canvas, valores copiados 1:1 | Dono | `apps/web/app/globals.css`; PR #33 |
+| 13/12 | Modelo de consultoria: implantação única + horas, uma instância por cliente, independência do cliente | Dono | `docs/core/tese-de-produto.md` ("Modelo de entrega"); PR #35 |
+| 13/12 | Consultoria como Tech Provider da Meta; Conector só na implantação; CRM do cliente opera sozinho | Dono | `docs/core/tese-de-produto.md`; `docs/planejamento/` (E19); PR #35 |
+| 13/12 | WhatsApp oficial ou Evolution escolhido na implantação; guardrails de uso no código | Dono | `docs/planejamento/` (E19); PR #35 |
+| 13/12 | F3 com fontes plugáveis; n8n agenda e TypeScript decide; requerimento INSS com conferência assistida (sem API pública) | Dono | `docs/planejamento/` (revisão 13/12); PR #35 |

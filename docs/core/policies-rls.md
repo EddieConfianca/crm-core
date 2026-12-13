@@ -2,6 +2,16 @@
 
 # Policies RLS + Função `auth_conta_id()`
 
+> **Estado em 13/12/2026.** Tudo daqui foi implementado (funções `auth_*`, triggers de
+> `updated_at` e signup, policies padrão e especiais, RLS forçada), mais: policies dos módulos
+> (`20261202023000_modulos_policies.sql`), `exigir_mesma_conta`/`verificar_mesma_conta`,
+> `proteger_campos_usuario`, `bloquear_alteracao` (tabelas de evidência só com inserção),
+> `bloquear_roteiro_publicado`, `auditar`/`auditar_conta` (a logo entra na auditoria só como md5 e
+> tamanho), funções do bot `bot_atendimento_*` e de integração `integracao_atendimento_*`
+> (chamadas com `service_role`; a conta vem sempre do canal ou da chave de API). Os testes rodam
+> em `pnpm db:test` e no CI (job "Testes do banco e da API").
+
+
 1. Função `auth_conta_id()`
 2. Funções auxiliares de papel (`auth_papel()`, `auth_e_admin()`)
 3. Trigger de `updated_at`
