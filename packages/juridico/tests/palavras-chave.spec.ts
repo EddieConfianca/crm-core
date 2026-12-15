@@ -17,9 +17,12 @@ describe('detectarFluxo', () => {
     expect(detectarFluxo(texto)).toBe(fluxo)
   })
 
-  it.each(['bom dia', 'meu bebê é autista', 'grávida e quero me aposentar'])('%s → nenhum', (texto) => {
-    expect(detectarFluxo(texto)).toBeNull()
-  })
+  it.each(['bom dia', 'meu bebê é autista', 'grávida e quero me aposentar'])(
+    '%s → nenhum',
+    (texto) => {
+      expect(detectarFluxo(texto)).toBeNull()
+    },
+  )
 
   it('não casa pedaço de palavra', () => {
     expect(detectarFluxo('teatro')).toBeNull()
