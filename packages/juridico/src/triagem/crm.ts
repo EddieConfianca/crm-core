@@ -11,6 +11,7 @@ import {
   VERSAO_REGRAS,
   type MotivoBpc,
   type MotivoMaternidade,
+  type MotivoPlanejamento,
   type RespostasBpc,
   type RespostasMaternidade,
   type Tag,
@@ -37,12 +38,14 @@ export const ETAPA_DA_TRIAGEM = 'Triagem pelo bot'
 export const ROTEIRO_DO_FLUXO: Record<Fluxo, string> = {
   maternidade: 'salario_maternidade',
   bpc: 'bpc_loas',
+  planejamento: 'planejamento_previdenciario',
 }
 
 /** Nome do benefício (servico) de cada fluxo no seed da conta mestre. */
 export const BENEFICIO_DO_FLUXO: Record<Fluxo, string> = {
   maternidade: 'Salário-maternidade',
   bpc: 'BPC/LOAS',
+  planejamento: 'Planejamento previdenciário',
 }
 
 /** Resultado gravado em triagem.desfecho (e no campo `resultado_triagem` do atendimento). */
@@ -60,7 +63,7 @@ export const ETAPA_DO_RESULTADO: Record<ResultadoCrm, string> = {
   desqualificado: 'Desqualificado',
 }
 
-export const MOTIVOS: Record<MotivoMaternidade | MotivoBpc, string> = {
+export const MOTIVOS: Record<MotivoMaternidade | MotivoBpc | MotivoPlanejamento, string> = {
   sem_carteira_guia_inss: 'Sem carteira; pode haver caminho pagando a guia do INSS',
   sem_carteira_atividade_propria: 'Sem carteira, com atividade própria (MEI, autônoma ou rural)',
   sem_qualidade_segurada: 'Sem vínculo com o INSS quando o bebê nasceu',
@@ -79,6 +82,7 @@ export const MOTIVOS: Record<MotivoMaternidade | MotivoBpc, string> = {
   renda_desconhecida: 'Renda da casa não informada',
   sem_laudo: 'Criança ainda sem laudo médico',
   renda_dentro_do_limite_com_laudo: 'Renda dentro do limite e criança com laudo',
+  planejamento_previdenciario: 'Planejamento previdenciário: contato da equipe',
 }
 
 /** Motivo de quando o motor de regras falha: a conversa vai para a equipe. */
@@ -100,6 +104,8 @@ export interface ConclusaoCrm {
   codigo: string
   tags: Tag[]
   retornoEmDias: number | null
+  /** Título da tarefa de retorno, quando o desfecho pede um diferente do padrão do app. */
+  tituloRetorno: string | null
   /** Campos personalizados do atendimento (negócio), pelo nome interno. */
   camposAtendimento: Record<string, Valor | null>
   /** Nota no atendimento com o resumo da triagem. */
@@ -120,6 +126,7 @@ export function camposDaTriagem(
   parcial?: Pick<EstadoDialogo, 'b1' | 'b2a'>,
 ): Record<string, Valor> {
   if (!leitura) return {}
+  if (leitura.fluxo === 'planejamento') return {}
   const campos =
     leitura.fluxo === 'maternidade'
       ? camposMaternidade(leitura.respostas)
@@ -327,7 +334,7 @@ export function conclusaoDaTriagem(
       camposAtendimento.recebeu_seguro_desemprego = m.recebeuSeguroDesemprego
     }
     if (m.anosCarteira !== undefined) camposAtendimento.anos_carteira = m.anosCarteira
-  } else {
+  } else if (leitura.fluxo === 'bpc') {
     const b = leitura.respostas
     if (b.familia) camposAtendimento.pessoas_na_casa = tamanhoGrupoFamiliar(b.familia)
     if (typeof b.rendaFamiliar === 'number') {
@@ -344,6 +351,7 @@ export function conclusaoDaTriagem(
     `Motivo: ${erro ? MOTIVO_ERRO : MOTIVOS[r.motivo]}`,
   ]
   if (retornoEmDias) linhas.push(`Retorno em ${retornoEmDias} dias`)
+  if (retornoEmDias === 0) linhas.push('Contato da equipe: hoje')
   if (tags.length) linhas.push(`Tags: ${tags.join(', ')}`)
   const respostas = Object.entries(campos)
   if (respostas.length) {
@@ -359,6 +367,10 @@ export function conclusaoDaTriagem(
     codigo,
     tags,
     retornoEmDias,
+    tituloRetorno:
+      leitura.fluxo === 'planejamento' && !erro
+        ? 'Entrar em contato: planejamento previdenciário'
+        : null,
     camposAtendimento,
     resumo: linhas.join('\n'),
   }

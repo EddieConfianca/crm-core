@@ -7,7 +7,9 @@ import {
 } from '../src/triagem/dialogo'
 import {
   BPC,
+  BOAS_VINDAS,
   DESFECHO_MATERNIDADE,
+  DESFECHO_PLANEJAMENTO,
   LISTA,
   MATERNIDADE,
   NAO_ENTENDI,
@@ -62,6 +64,34 @@ describe('início', () => {
     expect(ultimoDoBot(digitar('Bom dia', '5', 'hã?'))).toContain('1 - salário-maternidade')
     expect(digitar('Bom dia', '5', '1').leitura?.fluxo).toBe('maternidade')
     expect(digitar('Bom dia', 'é sobre meu filho autista').leitura?.fluxo).toBe('bpc')
+  })
+})
+
+describe('planejamento previdenciário (opção 3)', () => {
+  it('"3" na 1ª mensagem: qualificado na hora, sem perguntas, com os dois textos aprovados', () => {
+    const c = digitar('3')
+    expect(c.leitura?.fluxo).toBe('planejamento')
+    expect(resultado(c)).toMatchObject({
+      tipo: 'desfecho',
+      desfecho: 'marcar_reuniao',
+      motivo: 'planejamento_previdenciario',
+      retornoEmDias: 0,
+    })
+    expect(c.encerrada).toBe(true)
+    expect(doBot(c).slice(-2)).toEqual([
+      ...BOAS_VINDAS.planejamento,
+      ...DESFECHO_PLANEJAMENTO.planejamento_previdenciario,
+    ])
+  })
+
+  it('por palavra ("quero me aposentar") e depois da lista numerada', () => {
+    expect(digitar('quero me aposentar').leitura?.fluxo).toBe('planejamento')
+    expect(digitar('Bom dia', '3').leitura?.fluxo).toBe('planejamento')
+    expect(digitar('Bom dia', 'planejamento').leitura?.fluxo).toBe('planejamento')
+  })
+
+  it('depois do desfecho o bot não pergunta mais nada', () => {
+    expect(ultimoDoBot(digitar('3', 'oi?'))).toBe(ENCERRADA[0])
   })
 })
 

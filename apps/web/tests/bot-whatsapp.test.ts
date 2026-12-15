@@ -502,6 +502,27 @@ describe('bot de triagem', () => {
     expect(notas).toHaveLength(1)
   })
 
+  it('planejamento previdenciário (opção 3): qualificado na hora e tarefa de contato hoje', async () => {
+    const numero = novoNumero()
+    const conversaId = await conversar(bot, numero, 'Oi', '3')
+    const [n] = await sql<
+      { etapa: string; status: string; servico: string | null; negocio_id: string }[]
+    >`
+      select e.nome as etapa, n.status, s.nome as servico, n.id as negocio_id
+      from triagem t join negocio n on n.id = t.negocio_id join etapa e on e.id = n.etapa_id
+      left join servico s on s.id = n.servico_id
+      where t.conversa_id = ${conversaId}
+    `
+    expect(n).toMatchObject({ etapa: 'Qualificado', status: 'aberto' })
+    const tarefas = await sql<{ titulo: string; data_vencimento: Date }[]>`
+      select titulo, data_vencimento from atividade where negocio_id = ${n!.negocio_id}
+    `
+    expect(tarefas.map((t) => t.titulo)).toEqual(['Entrar em contato: planejamento previdenciário'])
+    const horas = Math.abs(tarefas[0]!.data_vencimento.getTime() - Date.now()) / 3_600_000
+    expect(horas).toBeLessThan(24)
+    expect(evolution.enviadas.at(-1)?.texto).toContain('especialista da nossa equipe')
+  })
+
   it('abandono no meio: lead em triagem com as respostas que deu', async () => {
     const numero = novoNumero()
     const conversaId = await conversar(bot, numero, 'Oi', 'autismo', 'sim', 'não')
