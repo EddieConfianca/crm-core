@@ -94,6 +94,8 @@ const NAO_E_NOME = new Set([
   'autismo',
   'bpc',
   'loas',
+  'planejamento',
+  'aposentadoria',
 ])
 
 const PREFIXOS_NOME =

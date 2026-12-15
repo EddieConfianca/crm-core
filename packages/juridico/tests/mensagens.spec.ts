@@ -17,7 +17,7 @@ function todos(): string[] {
 describe('textos aprovados em 09/12', () => {
   it('abertura da Deyzi com o nome do escritório da conta, aviso LGPD e pergunta', () => {
     expect(M.inicio('Colares Assessoria Jurídica')).toEqual([
-      'Olá! Eu sou a Deyzi, assistente virtual da Colares Assessoria Jurídica.\n\nComo posso te ajudar? Me responde com o número:\n1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)',
+      'Olá! Eu sou a Deyzi, assistente virtual da Colares Assessoria Jurídica.\n\nComo posso te ajudar? Me responde com o número:\n1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)\n3 - planejamento previdenciário (saber quando e como se aposentar)',
       'Suas informações ficam só com a nossa equipe, com sigilo (LGPD). Se quiser que a gente apague seus dados, é só pedir.',
     ])
   })

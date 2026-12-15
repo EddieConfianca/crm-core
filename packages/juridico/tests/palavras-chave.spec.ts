@@ -10,13 +10,19 @@ describe('detectarFluxo', () => {
     ['benefício BPC', 'bpc'],
     ['LOAS pro meu filho', 'bpc'],
     ['ele está no espectro', 'bpc'],
+    ['aposentadoria', 'planejamento'],
+    ['quero planejar minha aposentadoria', 'planejamento'],
+    ['planejamento previdenciário', 'planejamento'],
   ])('%s → %s', (texto, fluxo) => {
     expect(detectarFluxo(texto)).toBe(fluxo)
   })
 
-  it.each(['bom dia', 'aposentadoria', 'meu bebê é autista'])('%s → nenhum', (texto) => {
-    expect(detectarFluxo(texto)).toBeNull()
-  })
+  it.each(['bom dia', 'meu bebê é autista', 'grávida e quero me aposentar'])(
+    '%s → nenhum',
+    (texto) => {
+      expect(detectarFluxo(texto)).toBeNull()
+    },
+  )
 
   it('não casa pedaço de palavra', () => {
     expect(detectarFluxo('teatro')).toBeNull()

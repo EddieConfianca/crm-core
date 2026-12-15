@@ -37,10 +37,11 @@ export const TELA = {
 export const PAINEL = {
   titulo: 'O que o escritório recebe',
   fluxo: 'Fluxo',
-  fluxos: { maternidade: 'Salário-maternidade', bpc: 'BPC/LOAS criança autista' } satisfies Record<
-    Fluxo,
-    string
-  >,
+  fluxos: {
+    maternidade: 'Salário-maternidade',
+    bpc: 'BPC/LOAS criança autista',
+    planejamento: 'Planejamento previdenciário',
+  } satisfies Record<Fluxo, string>,
   passo: 'Passo do roteiro',
   respostas: 'Respostas coletadas',
   anotacoes: 'Anotações para a equipe',

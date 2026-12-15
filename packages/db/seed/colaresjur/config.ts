@@ -56,6 +56,7 @@ export const SERVICOS: Servico[] = [
   { nome: 'Auxílio-acidente', cor: '#EA580C' },
   { nome: 'Benefício por incapacidade', cor: '#7C3AED' },
   { nome: 'Aposentadoria', cor: '#16A34A' },
+  { nome: 'Planejamento previdenciário', cor: '#0891B2' },
 ]
 
 export const ROTEIROS: Roteiro[] = [
@@ -64,6 +65,7 @@ export const ROTEIROS: Roteiro[] = [
   { chave: 'auxilio_acidente', servico: 'Auxílio-acidente' },
   { chave: 'beneficio_incapacidade', servico: 'Benefício por incapacidade' },
   { chave: 'aposentadoria', servico: 'Aposentadoria' },
+  { chave: 'planejamento_previdenciario', servico: 'Planejamento previdenciário' },
 ]
 
 // CPF e dados de saúde NÃO entram aqui (CLAUDE.md, regra 6): ficam em dado_sensivel.

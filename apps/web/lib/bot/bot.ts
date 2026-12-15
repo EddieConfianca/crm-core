@@ -424,9 +424,10 @@ export class Bot {
           sensiveis = []
         }
         const titulo =
-          c.codigo in MOTIVOS
+          c.tituloRetorno ??
+          (c.codigo in MOTIVOS
             ? `Retorno da triagem do bot: ${MOTIVOS[c.codigo as keyof typeof MOTIVOS].toLowerCase()}`
-            : 'Retorno da triagem do bot'
+            : 'Retorno da triagem do bot')
         checar(
           await this.d.db.rpc('bot_atendimento_concluir', {
             ...base,

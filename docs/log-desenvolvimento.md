@@ -767,6 +767,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - F3: fontes plugáveis (DJEN, DataJud, Infosimples, manual); n8n agenda e TypeScript decide, sem Python; Meu INSS sem API pública, requerimento INSS como peça própria com conferência assistida.
 - **Pendências:** CNPJ, site e política de privacidade da consultoria; verificar na documentação da Meta a assinatura de webhook no endereço alternativo; brilho do vidro líquido ainda diferente do protótipo (dono pediu para deixar para depois).
 
+### 15/12 — PR #36: opção 3 da Deyzi, planejamento previdenciário (E8)
+
+- **O que mudou:** pedido do dono. A lista de assuntos da Deyzi ganha "3 - planejamento previdenciário (saber quando e como se aposentar)". Escolha pelo número ou por palavra (planejamento, planejar, aposentar, aposentadoria). Sem perguntas: `packages/regras` ganha `desfechoPlanejamento()` (sempre `marcar_reuniao`, motivo `planejamento_previdenciario`, retorno em 0 dias; `VERSAO_REGRAS` 0.5.0). No CRM: atendimento no funil Comercial em **Qualificado**, benefício "Planejamento previdenciário", nota "Triagem da Deyzi: Planejamento previdenciário" e tarefa "Entrar em contato: planejamento previdenciário" para hoje às 9h no fuso da conta. Migration `20261215120000_bot_retorno_no_dia.sql` refaz `bot_atendimento_concluir`: retorno nulo = sem tarefa, 0 = tarefa no mesmo dia (antes só > 0). Seed da conta mestre com o serviço e o roteiro novos (o `setup.ps1` roda o seed). Demo da triagem com a opção 3. Testes em `packages/regras`, `packages/juridico` e `apps/web/tests/bot-whatsapp.test.ts`.
+- **Decisões:** textos aprovados pelo dono em 15/12: "Entendi, é sobre planejamento previdenciário." e "Esse atendimento é feito por um especialista da nossa equipe. Já passei seu contato e a gente te chama por aqui em breve, em horário comercial."; tarefa de contato no mesmo dia.
+- **Pendências:** rodar `git pull` e `setup.ps1` no PC.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -849,3 +855,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 13/12 | Consultoria como Tech Provider da Meta; Conector só na implantação; CRM do cliente opera sozinho | Dono | `docs/core/tese-de-produto.md`; `docs/planejamento/` (E19); PR #35 |
 | 13/12 | WhatsApp oficial ou Evolution escolhido na implantação; guardrails de uso no código | Dono | `docs/planejamento/` (E19); PR #35 |
 | 13/12 | F3 com fontes plugáveis; n8n agenda e TypeScript decide; requerimento INSS com conferência assistida (sem API pública) | Dono | `docs/planejamento/` (revisão 13/12); PR #35 |
+| 15/12 | Opção 3 da Deyzi: planejamento previdenciário, qualificado na hora, sem perguntas, com tarefa de contato no mesmo dia | Dono | `packages/regras/src/planejamento.ts`, `packages/juridico/src/triagem/`; PR #36 |

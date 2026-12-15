@@ -148,3 +148,34 @@ describe('rótulos dos campos da triagem', () => {
     expect(rotuloCampoTriagem('outro_campo')).toBe('Outro campo')
   })
 })
+
+describe('planejamento previdenciário', () => {
+  it('qualificado, tarefa de contato hoje, nota legível e sem campos', () => {
+    const c = conclusaoDaTriagem(digitar('3').leitura)
+    expect(c).toMatchObject({
+      resultado: 'reuniao',
+      codigo: 'planejamento_previdenciario',
+      retornoEmDias: 0,
+      tituloRetorno: 'Entrar em contato: planejamento previdenciário',
+      camposAtendimento: {
+        roteiro_triagem: 'planejamento_previdenciario',
+        resultado_triagem: 'reuniao',
+      },
+    })
+    expect(ETAPA_DO_RESULTADO[c!.resultado]).toBe('Qualificado')
+    expect(c!.resumo).toContain('Triagem da Deyzi: Planejamento previdenciário')
+    expect(c!.resumo).toContain('Motivo: Planejamento previdenciário: contato da equipe')
+    expect(c!.resumo).toContain('Contato da equipe: hoje')
+    expect(c!.resumo).not.toContain('Respostas:')
+    expect(camposDaTriagem(digitar('3').leitura)).toEqual({})
+    expect(sensiveisDaTriagem(digitar('3').leitura)).toEqual([])
+  })
+
+  it('outros desfechos não mudam o título da tarefa', () => {
+    const c = conclusaoDaTriagem(
+      digitar('autismo', 'sim', 'não', 'não', '1', 'não', '800', 'sim', 'não').leitura,
+    )
+    expect(c).not.toBeNull()
+    expect(c!.tituloRetorno).toBeNull()
+  })
+})

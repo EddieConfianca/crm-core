@@ -13,6 +13,7 @@
 import {
   desfechoBpc,
   desfechoMaternidade,
+  desfechoPlanejamento,
   type CampoMaternidade,
   type DataISO,
   type MembroFamilia,
@@ -20,6 +21,7 @@ import {
   type RendaPorPartes,
   type ResultadoBpc,
   type ResultadoMaternidade,
+  type ResultadoPlanejamento,
   type RespostasBpc,
   type RespostasMaternidade,
 } from '@crmcore/regras'
@@ -42,6 +44,7 @@ import {
   BPC,
   DESFECHO_BPC,
   DESFECHO_MATERNIDADE,
+  DESFECHO_PLANEJAMENTO,
   ESCOLHA_FLUXO,
   LISTA,
   OPCOES_FLUXO,
@@ -101,6 +104,9 @@ export interface Balao {
 
 type Erro = { tipo: 'erro'; mensagem: string }
 
+/** Planejamento previdenciário não tem perguntas. */
+type SemRespostas = Record<string, never>
+
 export type Leitura =
   | {
       fluxo: 'maternidade'
@@ -108,6 +114,7 @@ export type Leitura =
       resultado: ResultadoMaternidade | Erro
     }
   | { fluxo: 'bpc'; respostas: RespostasBpc; resultado: ResultadoBpc | Erro }
+  | { fluxo: 'planejamento'; respostas: SemRespostas; resultado: ResultadoPlanejamento | Erro }
 
 /** Texto livre que o bot guarda para a equipe ler (não vai para o motor). */
 export interface Anotacao {
@@ -340,7 +347,14 @@ function escolha<T>(
 const OPCOES_DE_FLUXO: OpcaoTexto<Fluxo>[] = [
   { valor: 'maternidade', palavras: /maternidade|gravida|gestante|bebe|parto|nasceu/ },
   { valor: 'bpc', palavras: /autis|\bbpc\b|\bloas\b|\btea\b|espectro|crianca/ },
+  { valor: 'planejamento', palavras: /planejamento|planejar|aposentar|aposentadoria/ },
 ]
+
+const FLUXO_DO_NUMERO: Record<string, Fluxo> = {
+  '1': 'maternidade',
+  '2': 'bpc',
+  '3': 'planejamento',
+}
 
 function perguntaInicio(s: Sessao): Pergunta {
   if (!s.pediuEscolha) {
@@ -349,9 +363,9 @@ function perguntaInicio(s: Sessao): Pergunta {
       baloes: inicio(s.config.nomeEscritorio),
       esperado: { tipo: 'escolha', lista: OPCOES_FLUXO },
       responder: (t) => {
-        // A 1ª mensagem já mostra as opções numeradas: "1" ou "2" valem como resposta.
-        const numero = /^\s*([12])\s*$/.exec(t)
-        const f = numero ? (numero[1] === '1' ? 'maternidade' : 'bpc') : detectarFluxo(t)
+        // A 1ª mensagem já mostra as opções numeradas: "1", "2" ou "3" valem como resposta.
+        const numero = /^\s*([123])\s*$/.exec(t)
+        const f = numero ? FLUXO_DO_NUMERO[numero[1]!] : detectarFluxo(t)
         if (!f) {
           s.pediuEscolha = true
           return avancar()
@@ -677,13 +691,16 @@ function ler(s: Sessao): Leitura | null {
       resultado: chamar(() => desfechoBpc(s.bpc, { salarioMinimo })),
     }
   }
+  if (s.fluxo === 'planejamento') {
+    return { fluxo: 'planejamento', respostas: {}, resultado: chamar(() => desfechoPlanejamento()) }
+  }
   return null
 }
 
 /** Próxima pergunta, pedida pelo motor; `null` quando há desfecho (ou erro). */
 function proxima(s: Sessao, l: Leitura | null): Pergunta | null {
   if (l === null) return perguntaInicio(s)
-  if (l.resultado.tipo !== 'pergunta') return null
+  if (l.resultado.tipo !== 'pergunta' || l.fluxo === 'planejamento') return null
   return l.fluxo === 'maternidade'
     ? perguntaMaternidade(s, l.resultado.campo)
     : perguntaBpc(s, l.resultado.campo)
@@ -697,6 +714,10 @@ function baloesFinais(l: Leitura, fim: TextosFim): Baloes {
       : r.tipo === 'erro'
         ? fim.erro
         : []
+  }
+  if (l.fluxo === 'planejamento') {
+    const r = l.resultado
+    return r.tipo === 'desfecho' ? DESFECHO_PLANEJAMENTO[r.motivo] : fim.erro
   }
   const r = l.resultado
   return r.tipo === 'desfecho' ? DESFECHO_BPC[r.motivo] : r.tipo === 'erro' ? fim.erro : []

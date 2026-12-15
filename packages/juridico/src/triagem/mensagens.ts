@@ -21,7 +21,7 @@
  *  Textos da simulação (botões e painel da demo) ficam em apps/demo-triagem/src/mensagens.ts.
  * ============================================================================
  */
-import type { MotivoBpc, MotivoMaternidade } from '@crmcore/regras'
+import type { MotivoBpc, MotivoMaternidade, MotivoPlanejamento } from '@crmcore/regras'
 import type { Fluxo } from './palavras-chave'
 
 type Baloes = readonly string[]
@@ -29,7 +29,7 @@ type Baloes = readonly string[]
 /* --------------------------------- Início --------------------------------- */
 
 export const OPCOES_FLUXO =
-  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)'
+  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)\n3 - planejamento previdenciário (saber quando e como se aposentar)'
 
 export const saudacao = (nomeEscritorio: string) =>
   `Olá! Eu sou a Deyzi, assistente virtual da ${nomeEscritorio}.`
@@ -63,6 +63,8 @@ export const BOAS_VINDAS: Record<Fluxo, Baloes> = {
     'Entendi, é sobre o benefício para a criança.',
     'Vou te fazer algumas perguntas rápidas. Pode responder do seu jeito.',
   ],
+  // Textos aprovados pelo dono em 15/12. Sem perguntas: o 2º balão está em DESFECHO_PLANEJAMENTO.
+  planejamento: ['Entendi, é sobre planejamento previdenciário.'],
 }
 
 /* ---------------------------- Salário-maternidade ---------------------------- */
@@ -309,6 +311,12 @@ export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
   demissao_apos_fato_gerador: [
     'Obrigada por responder! O seu caso precisa de uma olhada com mais calma.',
     HUMANO,
+  ],
+}
+
+export const DESFECHO_PLANEJAMENTO: Record<MotivoPlanejamento, Baloes> = {
+  planejamento_previdenciario: [
+    'Esse atendimento é feito por um especialista da nossa equipe. Já passei seu contato e a gente te chama por aqui em breve, em horário comercial.',
   ],
 }
 
