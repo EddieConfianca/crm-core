@@ -61,17 +61,10 @@ const NOME_CANAL: Record<CanalConversa, string> = {
   facebook: 'Facebook',
 }
 
-// Cor de cada rede só no ponto ao lado do nome (sem logotipos).
-const COR_CANAL: Record<CanalConversa, string> = {
-  whatsapp: 'bg-emerald-500',
-  instagram: 'bg-pink-500',
-  facebook: 'bg-blue-600',
-}
-
+// Rede da conversa em texto (por enquanto sem cor nem ícone).
 function SeloCanal({ canal }: { canal: CanalConversa }) {
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-      <span aria-hidden="true" className={cn('size-1.5 rounded-full', COR_CANAL[canal])} />
+    <span className="shrink-0 rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
       {NOME_CANAL[canal]}
     </span>
   )
