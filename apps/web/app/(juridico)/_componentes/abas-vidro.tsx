@@ -82,8 +82,9 @@ export function AbasVidro<T extends string | number>({
           }}
           className={cn(
             'relative z-10 rounded-full font-medium transition-colors duration-300',
-            cheia && 'flex-1 px-1.5',
             compacta ? 'h-7 px-2.5 text-[13px]' : 'h-[30px] px-3.5 text-[13px]',
+            // Depois do tamanho para o padding menor vencer: com 4 abas o texto não cabia e vazava da trilha.
+            cheia && 'min-w-0 flex-1 px-1 whitespace-nowrap',
             a.id === ativa
               ? 'text-primary-foreground [&_*]:!text-primary-foreground/85'
               : 'text-muted-foreground hover:text-foreground',
