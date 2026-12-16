@@ -151,12 +151,13 @@ beforeAll(async () => {
   const [p] = await sql<{ id: string }[]>`
     select id from pipeline where conta_id = ${dono.contaId} and padrao
   `
+  // Limite de 9 etapas: "Proposta" (do funil genérico) vira "Reunião agendada".
+  await sql`update etapa set nome = 'Reunião agendada' where pipeline_id = ${p!.id} and nome = 'Proposta'`
   await sql`
     insert into etapa (pipeline_id, nome, ordem, tipo) values
       (${p!.id}, 'Com a equipe', 100, 'aberta'),
       (${p!.id}, 'Qualificado', 101, 'aberta'),
-      (${p!.id}, 'Reunião agendada', 102, 'aberta'),
-      (${p!.id}, 'Desqualificado', 103, 'perdida')
+      (${p!.id}, 'Desqualificado', 102, 'perdida')
   `
   await conectarAgendaDe(dono)
 })
