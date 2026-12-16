@@ -779,6 +779,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** Instagram e Facebook por app da Meta no portfólio do próprio cliente (sem Tech Provider e sem revisão: app de uma empresa só); a Deyzi faz a triagem nas três redes; a equipe responde pelo CRM (dono, 16/12).
 - **Pendências:** criar o app da Meta no portfólio da ColaresJur e preencher `META_*`; Instagram precisa ser profissional e ligado à Página; teste de envio real pela equipe (só os bloqueios têm teste automático); envio pelo CRM no WhatsApp passa a usar a Evolution.
 
+### 16/12 — PR #38: seletor de rede de Conversas cabendo na trilha (E10)
+
+- **O que mudou:** correção. Com quatro abas (Todos · WhatsApp · Instagram · Facebook) o texto não cabia nos 290 px da lista e "Facebook" vazava da trilha; o padding de `cheia` era sobrescrito pelo de `compacta`. Em `abas-vidro.tsx` o padding de `cheia` agora vem depois (`px-1`, `min-w-0`, sem quebra de linha).
+- **Decisões:** nenhuma.
+- **Pendências:** nenhuma.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
