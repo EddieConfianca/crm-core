@@ -868,31 +868,43 @@ Erros:
 
 ### Google Agenda
 
+Implementado em 16/12 (E12, PR #40) em `/agenda`, não em `/integracoes/google`: `/integracoes/*` é
+o prefixo das rotas por chave de API (n8n, service_role); estas são rotas de usuário logado.
+Cada usuário conecta a própria agenda; o admin escolhe qual a Deyzi usa e os horários que ela
+oferece. O token fica cifrado (pgcrypto, `DADOS_SENSIVEIS_CHAVE`) e nunca volta para o navegador.
+
 | Método | Rota | Permissão |
 | --- | --- | --- |
-| GET | `/integracoes/google/conectar` | membro |
-| GET | `/integracoes/google/callback` | público (OAuth) |
-| GET | `/integracoes/google` | membro |
-| DELETE | `/integracoes/google` | membro |
+| GET | `/agenda/google/conectar` | membro (navegação: redireciona para o login do Google) |
+| GET | `/agenda/google/retorno` | membro (o Google volta aqui; confere o `state` em cookie) |
+| GET | `/agenda` | membro (a própria; admin vê todas) |
+| PATCH | `/agenda/:id` | `daDeyzi`: admin; `horarios`: admin ou o dono da agenda |
+| DELETE | `/agenda/:id` | só o dono da agenda (revoga o acesso no Google) |
 
-**GET `/integracoes/google/conectar`** — retorna URL de consentimento do Google.
+As duas rotas de OAuth terminam em `/configuracoes?secao=agenda&agenda=<resultado>`
+(`conectada`, `cancelado`, `expirado`, `sem-configuracao`, `sem-chave`, `sem-permissao-continua`, `erro`).
 
-```json
-{ "url": "<https://accounts.google.com/o/oauth2/v2/auth?.>.." }
-```
-
-**GET `/integracoes/google/callback`** — recebe `code`, troca por tokens, salva criptografado. Redireciona para o app.
-
-**GET `/integracoes/google`**
+**GET `/agenda`**
 
 ```json
 {
-  "conectado": true,
-  "calendarId": "primary",
-  "ativo": true,
-  "conectadoEm": "2026-10-12T14:00:00Z"
+  "configurado": true,
+  "padrao": { "dias": [1, 2, 3, 4, 5], "faixas": [{ "inicio": "09:00", "fim": "12:00" }, { "inicio": "14:00", "fim": "17:00" }], "duracaoMin": 30, "antecedenciaMin": 120, "diasUteis": 5, "quantos": 3 },
+  "data": [
+    {
+      "id": "uuid",
+      "usuarioId": "uuid",
+      "nome": "Dr. Antonio",
+      "email": "antonio@gmail.com",
+      "daDeyzi": true,
+      "horarios": { "dias": [1, 2, 3, 4, 5], "faixas": [], "duracaoMin": 30, "antecedenciaMin": 120, "diasUteis": 5, "quantos": 3 },
+      "minha": true
+    }
+  ]
 }
 ```
+
+**PATCH `/agenda/:id`** — `{ "daDeyzi": true }` e/ou `{ "horarios": { ... } | null }` (null volta ao padrão). 204.
 
 ### ERP e Email (pós-MVP)
 
