@@ -26,7 +26,7 @@ export interface Beneficio {
   ordem?: number
 }
 
-export type Origem = 'manual' | 'link' | 'whatsapp' | 'importacao'
+export type Origem = 'manual' | 'link' | 'whatsapp' | 'importacao' | 'instagram' | 'facebook'
 
 export interface Cliente {
   id: string
@@ -135,10 +135,16 @@ export type StatusConversa = 'bot' | 'humano' | 'encerrada'
 export type DesfechoTriagem = 'em_andamento' | 'reuniao' | 'desqualificado' | 'humano'
 
 /** Linha da caixa de conversas (view conversa_resumo). */
+export type CanalConversa = 'whatsapp' | 'instagram' | 'facebook'
+
 export interface ConversaResumo {
   id: string
   contatoId: string
-  numeroWhatsapp: string
+  canal: CanalConversa
+  /** Só no WhatsApp. */
+  numeroWhatsapp: string | null
+  /** Última mensagem do cliente (janela de resposta do Instagram e do Facebook). */
+  ultimaDoClienteEm: string | null
   status: StatusConversa
   assumidaPor: string | null
   assumidaEm: string | null

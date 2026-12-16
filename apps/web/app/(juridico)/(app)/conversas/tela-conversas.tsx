@@ -1,10 +1,10 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Send } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -29,11 +29,17 @@ import {
   STATUS_CONVERSA,
   triagemConcluida,
 } from '../../_lib/rotulos'
-import type { Conversa, ConversaResumo, Mensagem, StatusConversa } from '../../_lib/tipos'
+import type {
+  CanalConversa,
+  Conversa,
+  ConversaResumo,
+  Mensagem,
+  StatusConversa,
+} from '../../_lib/tipos'
 
 // Caixa de conversas do bot (protótipo Conversas.dc.html): lista à esquerda, mensagens no
-// meio e a triagem à direita. Assumir faz o bot parar de responder naquela conversa.
-// Responder pelo CRM ainda não existe: depois de assumir, a resposta vai pelo WhatsApp.
+// meio e a triagem à direita. WhatsApp, Instagram e Facebook na mesma caixa, com seletor de
+// rede. Assumir faz o bot parar de responder; a equipe responde pelo CRM, pela rede da conversa.
 
 const ABAS: { valor: StatusConversa | 'todas'; rotulo: string }[] = [
   { valor: 'todas', rotulo: 'Todas' },
@@ -41,6 +47,30 @@ const ABAS: { valor: StatusConversa | 'todas'; rotulo: string }[] = [
   { valor: 'humano', rotulo: 'Humano' },
   { valor: 'encerrada', rotulo: 'Encerradas' },
 ]
+
+const CANAIS: { valor: CanalConversa | 'todos'; rotulo: string }[] = [
+  { valor: 'todos', rotulo: 'Todos' },
+  { valor: 'whatsapp', rotulo: 'WhatsApp' },
+  { valor: 'instagram', rotulo: 'Instagram' },
+  { valor: 'facebook', rotulo: 'Facebook' },
+]
+
+const NOME_CANAL: Record<CanalConversa, string> = {
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+}
+
+// Rede da conversa em texto (por enquanto sem cor nem ícone).
+function SeloCanal({ canal }: { canal: CanalConversa }) {
+  return (
+    <span className="shrink-0 rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+      {NOME_CANAL[canal]}
+    </span>
+  )
+}
+
+const HORA_MS = 3_600_000
 
 const ATUALIZAR_MS = 10_000
 
@@ -53,7 +83,8 @@ function textoMensagem(tipo: Mensagem['tipo'] | null, conteudo: string | null): 
 }
 
 /** "(96) 9••••-4567": a tela mostra só o fim do número. */
-function numeroMascarado(numero: string): string {
+function numeroMascarado(numero: string | null): string {
+  if (!numero) return ''
   const t = separarTelefone(numero)
   if (!t) return numero
   return `(${t.ddd}) ${t.telefone.slice(0, 1)}••••-${t.telefone.slice(-4)}`
@@ -95,6 +126,8 @@ export function TelaConversas() {
   const fuso = eu.data?.conta.fusoHorario
   const aba = (ABAS.find((a) => a.valor === busca.get('status'))?.valor ?? 'todas') as
     StatusConversa | 'todas'
+  const canal = (CANAIS.find((a) => a.valor === busca.get('canal'))?.valor ?? 'todos') as
+    CanalConversa | 'todos'
   const id = busca.get('id')
 
   const ir = (mudar: Record<string, string | null>) => {
@@ -108,10 +141,14 @@ export function TelaConversas() {
   }
 
   const lista = useQuery({
-    queryKey: [...chaves.conversas, 'lista', aba],
+    queryKey: [...chaves.conversas, 'lista', aba, canal],
     queryFn: () =>
       api<Pagina<ConversaResumo>>('/atendimento/conversas', {
-        query: { status: aba === 'todas' ? undefined : aba, limit: 100 },
+        query: {
+          status: aba === 'todas' ? undefined : aba,
+          canal: canal === 'todos' ? undefined : canal,
+          limit: 100,
+        },
       }),
     refetchInterval: ATUALIZAR_MS,
   })
@@ -129,6 +166,14 @@ export function TelaConversas() {
       >
         <h1 className="px-1 pt-0.5 text-lg font-semibold">Conversas</h1>
         <AbasVidro
+          rotulo="Rede"
+          compacta
+          cheia
+          ativa={canal}
+          aoEscolher={(v) => ir({ canal: v === 'todos' ? null : v })}
+          abas={CANAIS.map((a) => ({ id: a.valor, conteudo: a.rotulo }))}
+        />
+        <AbasVidro
           rotulo="Filtro"
           compacta
           cheia
@@ -144,7 +189,9 @@ export function TelaConversas() {
           ) : lista.isError ? (
             <Vazio>{mensagemDeErro(lista.error)}</Vazio>
           ) : !lista.data.data.length ? (
-            <Vazio>Nenhuma conversa {aba === 'todas' ? 'ainda' : 'nesta aba'}.</Vazio>
+            <Vazio>
+              Nenhuma conversa {aba === 'todas' && canal === 'todos' ? 'ainda' : 'neste filtro'}.
+            </Vazio>
           ) : (
             lista.data.data.map((c) => {
               const s = situacao(c)
@@ -152,7 +199,11 @@ export function TelaConversas() {
               return (
                 <Link
                   key={c.id}
-                  href={`/conversas?${new URLSearchParams({ ...(aba !== 'todas' && { status: aba }), id: c.id })}`}
+                  href={`/conversas?${new URLSearchParams({
+                    ...(aba !== 'todas' && { status: aba }),
+                    ...(canal !== 'todos' && { canal }),
+                    id: c.id,
+                  })}`}
                   scroll={false}
                   aria-current={c.id === id ? 'true' : undefined}
                   className={cn(
@@ -169,7 +220,10 @@ export function TelaConversas() {
                   <span className="truncate text-[13px] text-muted-foreground">
                     {textoMensagem(c.ultimaTipo, c.ultimaConteudo) || 'Sem mensagens'}
                   </span>
-                  <span className={cn('text-[11px] font-medium', s.cor)}>{s.texto}</span>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className={cn('truncate text-[11px] font-medium', s.cor)}>{s.texto}</span>
+                    <SeloCanal canal={c.canal} />
+                  </span>
                 </Link>
               )
             })
@@ -209,6 +263,14 @@ function DetalheConversa({
     queryFn: () =>
       api<Pagina<Mensagem>>(`/atendimento/conversas/${id}/mensagens`, { query: { limit: 200 } }),
     refetchInterval: ATUALIZAR_MS,
+  })
+  const [rascunho, setRascunho] = useState('')
+  const enviar = useMutation({
+    mutationFn: (texto: string) =>
+      api<Mensagem>(`/atendimento/conversas/${id}/mensagens`, { method: 'POST', body: { texto } }),
+    onSuccess: () => setRascunho(''),
+    onError: (e) => toast.error(mensagemDeErro(e)),
+    onSettled: () => qc.invalidateQueries({ queryKey: chaves.conversas }),
   })
   const assumir = useMutation({
     mutationFn: () =>
@@ -263,7 +325,20 @@ function DetalheConversa({
   const meu = c.assumidaPor === eu.data?.usuario.id
   const deOutro = c.status === 'humano' && !!c.assumidaPor && !meu
   const podeAssumir = c.status !== 'encerrada' && !meu && !deOutro
-  const whatsapp = linkWhatsapp(separarTelefone(c.numeroWhatsapp))
+  const whatsapp =
+    c.canal === 'whatsapp' && c.numeroWhatsapp
+      ? linkWhatsapp(separarTelefone(c.numeroWhatsapp))
+      : null
+  // Instagram e Facebook: a Meta só deixa responder até 24 h da última mensagem do cliente
+  // (até 7 dias como atendimento humano).
+  const idade = c.ultimaDoClienteEm ? Date.now() - new Date(c.ultimaDoClienteEm).getTime() : 0
+  const janelaFechada = c.canal !== 'whatsapp' && idade > 7 * 24 * HORA_MS
+  const foraDe24h = c.canal !== 'whatsapp' && idade > 24 * HORA_MS && !janelaFechada
+  const podeResponder = c.status === 'humano' && (!c.assumidaPor || meu) && !janelaFechada
+  const mandar = () => {
+    const t = rascunho.trim()
+    if (t && !enviar.isPending) enviar.mutate(t)
+  }
   const desfecho = c.triagem?.desfecho ?? null
   const chip =
     c.status === 'humano'
@@ -301,7 +376,8 @@ function DetalheConversa({
           <div className="min-w-0">
             <div className="truncate text-[15px] font-semibold">{c.contatoNome}</div>
             <div className="text-xs text-muted-foreground">
-              {numeroMascarado(c.numeroWhatsapp)} · desde {quando(c.criadoEm, fuso)}
+              {c.canal === 'whatsapp' ? numeroMascarado(c.numeroWhatsapp) : NOME_CANAL[c.canal]} ·
+              desde {quando(c.criadoEm, fuso)}
             </div>
           </div>
           <span
@@ -356,26 +432,56 @@ function DetalheConversa({
         </div>
 
         <div className="border-t border-slate-900/[0.06] px-4 py-3">
-          <label className="flex rounded-xl border border-slate-900/[0.08] bg-white/70 px-3.5 py-2.5">
-            <span className="sr-only">Mensagem</span>
-            <input
-              disabled
-              className="flex-1 bg-transparent text-sm text-muted-foreground outline-none"
-              placeholder={
-                c.status === 'encerrada'
-                  ? 'Conversa encerrada.'
-                  : meu
-                    ? 'Responda pelo WhatsApp do escritório (envio pelo CRM vem depois).'
-                    : deOutro
-                      ? `${primeiroNome(c.assumidaPorNome ?? 'Outra pessoa')} está atendendo esta conversa.`
-                      : c.status === 'bot'
-                        ? triagemConcluida(desfecho)
-                          ? 'Triagem concluída. Assuma a conversa para responder.'
-                          : 'O bot está conduzindo. Assuma a conversa para responder.'
-                        : 'O bot encaminhou para a equipe. Assuma a conversa para responder.'
-              }
-            />
-          </label>
+          {foraDe24h && podeResponder && (
+            <p className="mb-2 text-xs text-orange-800">
+              Passou de 24 h da última mensagem: a resposta vai como atendimento humano (vale até 7
+              dias).
+            </p>
+          )}
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              mandar()
+            }}
+          >
+            <label className="flex flex-1 rounded-xl border border-slate-900/[0.08] bg-white/70 px-3.5 py-2.5">
+              <span className="sr-only">Mensagem</span>
+              <textarea
+                rows={1}
+                value={rascunho}
+                onChange={(e) => setRascunho(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    mandar()
+                  }
+                }}
+                disabled={!podeResponder || enviar.isPending}
+                maxLength={4000}
+                className="max-h-32 flex-1 resize-none bg-transparent text-sm outline-none disabled:text-muted-foreground"
+                placeholder={
+                  c.status === 'encerrada'
+                    ? 'Conversa encerrada.'
+                    : janelaFechada
+                      ? 'Passaram 7 dias da última mensagem: a Meta só libera quando a pessoa escrever de novo.'
+                      : podeResponder
+                        ? `Responder pelo ${NOME_CANAL[c.canal]}…`
+                        : deOutro
+                          ? `${primeiroNome(c.assumidaPorNome ?? 'Outra pessoa')} está atendendo esta conversa.`
+                          : c.status === 'bot'
+                            ? triagemConcluida(desfecho)
+                              ? 'Triagem concluída. Assuma a conversa para responder.'
+                              : 'O bot está conduzindo. Assuma a conversa para responder.'
+                            : 'Assuma a conversa para responder.'
+                }
+              />
+            </label>
+            <Button type="submit" disabled={!podeResponder || !rascunho.trim() || enviar.isPending}>
+              <Send />
+              {enviar.isPending ? 'Enviando…' : 'Enviar'}
+            </Button>
+          </form>
         </div>
       </section>
 

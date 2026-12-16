@@ -18,7 +18,26 @@ export interface ConfigBot {
   esperaMs: number
   /** Chave do pgcrypto para dado_sensivel (CPF, laudo). */
   chaveCifra: string
+  /** Instagram e Facebook (Messenger): app da Meta no portfólio do próprio cliente. */
+  meta: ConfigMeta
 }
+
+export interface ConfigMeta {
+  /** Segredo do app: confere a assinatura (X-Hub-Signature-256) de cada webhook. */
+  segredoApp: string
+  /** Token que o servidor responde na verificação do webhook (hub.verify_token). */
+  tokenVerificacao: string
+  /** Token de acesso da Página (vale para o Messenger e para o Instagram ligado a ela). */
+  tokenPagina: string
+  paginaId: string
+  /** Conta profissional do Instagram ligada à Página (vazio: sem Instagram). */
+  instagramId: string
+  versaoGraph: string
+}
+
+/** Instagram/Facebook ligados: tem segredo, token e Página. */
+export const metaConfigurada = (m: ConfigMeta) =>
+  Boolean(m.segredoApp && m.tokenVerificacao && m.tokenPagina && m.paginaId)
 
 const verdade = (v: string | undefined) => /^(1|true|sim|s|yes|on)$/i.test((v ?? '').trim())
 
@@ -35,5 +54,13 @@ export function lerConfigBot(env: Record<string, string | undefined> = process.e
     groqModeloAudio: env.GROQ_MODELO_AUDIO || 'whisper-large-v3-turbo',
     esperaMs: Number.isFinite(espera) && espera >= 0 ? Math.min(espera, 30) * 1000 : 4000,
     chaveCifra: env.DADOS_SENSIVEIS_CHAVE ?? '',
+    meta: {
+      segredoApp: env.META_APP_SECRET ?? '',
+      tokenVerificacao: env.META_VERIFY_TOKEN ?? '',
+      tokenPagina: env.META_PAGE_TOKEN ?? '',
+      paginaId: env.META_PAGE_ID ?? '',
+      instagramId: env.META_INSTAGRAM_ID ?? '',
+      versaoGraph: env.META_GRAPH_VERSION || 'v24.0',
+    },
   }
 }

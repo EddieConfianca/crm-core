@@ -464,6 +464,35 @@ docker compose logs --tail 50 app
 As linhas do bot começam com `[bot]` e nunca mostram o texto das mensagens (só o fim do número).
 "Segredo do webhook inválido" ou nenhuma linha `[bot]`: rode o `setup.ps1 -SemBuild` de novo.
 
+## Passo 13 — Instagram e Facebook na tela Conversas
+
+As mensagens do Instagram (Direct) e da Página do Facebook (Messenger) chegam na mesma tela
+**Conversas** do WhatsApp. A Deyzi faz a triagem e a equipe responde pelo CRM. Usa um **app da
+Meta criado no portfólio do próprio escritório**: para um app que atende só a empresa dona dele, a
+Meta não pede revisão. Não há custo por mensagem. Regra da Meta: o bot responde em até 24 h da
+última mensagem da pessoa; a equipe, até 7 dias.
+
+**Antes:** o Instagram precisa ser **conta profissional** e estar **ligado à Página do Facebook**
+do escritório (Instagram > Configurações > Tipo de conta e ferramentas).
+
+1. Entre em developers.facebook.com com o Facebook do dono da Página > **Meus apps** > **Criar
+   app**. Caso de uso: **Interagir com clientes no Messenger** (e, se pedir, **Gerenciar mensagens
+   no Instagram** com login do Facebook). Portfólio: o do escritório.
+2. Em **Configurações do app > Básico**, copie a **Chave secreta** (`META_APP_SECRET`). Preencha a
+   URL da política de privacidade.
+3. Em **Messenger > Configurações da API**, conecte a Página e gere o **token da Página**
+   (`META_PAGE_TOKEN`). Anote o **id da Página** (`META_PAGE_ID`). No Instagram, anote o **id da
+   conta profissional** (`META_INSTAGRAM_ID`).
+4. No PowerShell, na pasta `C:\crm-core\infra\local`, abra o `.env` (`notepad .env`), preencha as
+   linhas `META_...` e invente um texto longo para `META_VERIFY_TOKEN`. Salve e rode
+   `powershell -ExecutionPolicy Bypass -File setup.ps1 -SemBuild`.
+5. De volta ao app da Meta, em **Webhooks** (Messenger e Instagram): URL de retorno
+   `https://crm.colaresjur.com.br/api/webhooks/meta` e **Verificar token** = o mesmo
+   `META_VERIFY_TOKEN`. Deve aparecer "Verificado". Assine os campos **messages** e
+   **messaging_postbacks** e inscreva a Página (e o Instagram).
+6. Deixe o app em modo **Ao vivo** (Live). Mande uma mensagem de teste no Direct e no Messenger: ela
+   aparece em **Conversas** com o selo da rede e a Deyzi responde (se `BOT_ATIVO=true`).
+
 ## Restaurar um backup
 
 Num PC com o passo 1 a 3 feitos (ou no mesmo PC depois de um problema), em `infra\local`:

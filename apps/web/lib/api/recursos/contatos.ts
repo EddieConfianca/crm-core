@@ -217,7 +217,7 @@ const listaSchema = paginacao(
   { orderBy: 'criadoEm', order: 'desc' },
 ).extend({
   q: z.string().trim().max(100).optional(),
-  origem: z.enum(['manual', 'link', 'whatsapp', 'importacao']).optional(),
+  origem: z.enum(['manual', 'link', 'whatsapp', 'importacao', 'instagram', 'facebook']).optional(),
   empresaId: z.uuid().optional(),
   servicoId: z.uuid().optional(),
   responsavelId: z.uuid().optional(),
@@ -288,7 +288,7 @@ const criarSchema = z.strictObject({
   empresaId: z.uuid().nullish(),
   cargo: texto(120).nullish(),
   observacoes: texto().nullish(),
-  origem: z.enum(['manual', 'link', 'whatsapp', 'importacao']).optional(),
+  origem: z.enum(['manual', 'link', 'whatsapp', 'importacao', 'instagram', 'facebook']).optional(),
   origemDetalhe: texto(200).nullish(),
   responsavelId: z.uuid().nullish(),
   telefones: z.array(telefoneSchema).max(20).default([]),

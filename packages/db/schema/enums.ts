@@ -10,6 +10,8 @@ export const origemContatoEnum = pgEnum('origem_contato', [
   'link',
   'whatsapp',
   'importacao',
+  'instagram',
+  'facebook',
 ])
 
 export const tipoEtapaEnum = pgEnum('tipo_etapa', ['aberta', 'ganha', 'perdida'])

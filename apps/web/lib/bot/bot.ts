@@ -1,4 +1,5 @@
-// Bot de triagem no WhatsApp (E8): recebe a mensagem da Evolution, grava no Atendimento e,
+// Bot de triagem no WhatsApp, Instagram e Facebook (E8): recebe a mensagem da Evolution (ou da
+// Meta, em meta.ts), grava no Atendimento e,
 // depois de alguns segundos sem mensagem nova, responde pelo motor de diálogo de
 // @crmcore/juridico. Desfecho sempre pelo motor de regras (CLAUDE.md, regra 5).
 //
@@ -38,10 +39,13 @@ import { formatarTelefone, normalizarTelefone } from '../api/telefone'
 import type { ConfigBot } from './config'
 import { lerWebhook, numeroMascarado, tempoDigitando, type Evolution } from './evolution'
 import type { Ia } from './groq'
+import { lerWebhookMeta, type CanalRede, type Meta } from './meta'
 
 export interface Dependencias {
   db: Supabase
   evolution: Evolution
+  /** Instagram e Facebook; `null` quando não configurados no .env. */
+  meta?: Meta | null
   ia: Ia | null
   config: ConfigBot
   agora?: () => Date
@@ -56,6 +60,9 @@ interface ContextoConta {
   nomeEscritorio: string
   fusoHorario: string
 }
+
+/** Para onde o bot responde: número no WhatsApp ou pessoa no Instagram/Facebook. */
+export type Destino = { canal: 'whatsapp'; id: string } | { canal: CanalRede; id: string }
 
 /** O que fica em estado_bot.estado. */
 interface EstadoGuardado {
@@ -213,17 +220,85 @@ export class Bot {
     return checar(
       await this.d.db
         .from('conversa')
-        .select('status, numero_whatsapp')
+        .select('status, canal, numero_whatsapp, id_rede')
         .eq('id', conversaId)
         .eq('conta_id', ctx.contaId)
         .maybeSingle(),
-    ) as { status: string; numero_whatsapp: string } | null
+    ) as {
+      status: string
+      canal: Destino['canal']
+      numero_whatsapp: string | null
+      id_rede: string | null
+    } | null
   }
 
   /**
    * Responde a conversa: junta as mensagens do cliente que o bot ainda não leu, passa pelo
    * motor, manda as respostas e grava no CRM. Chamar uma vez por conversa por vez (fila.ts).
    */
+  /**
+   * Webhook da Meta (Instagram e Messenger): grava cada mensagem e devolve as conversas em que
+   * o bot deve responder. Mesmas regras do WhatsApp: deduplicação, limite por pessoa, CPF só
+   * cifrado, áudio transcrito.
+   */
+  async receberMeta(corpo: unknown): Promise<string[]> {
+    const meta = this.d.meta
+    if (!meta) return []
+    const responder: string[] = []
+    for (const msg of lerWebhookMeta(corpo, this.d.config.meta)) {
+      if (this.vistas.has(msg.id)) continue
+      this.vistas.add(msg.id)
+      if (this.vistas.size > 2000) this.vistas.delete(this.vistas.values().next().value!)
+      const chave = `${msg.canal}:${msg.idRede}`
+      if (this.passouDoLimite(chave)) {
+        this.log.warn(`[bot] limite de mensagens de ${msg.canal} …${msg.idRede.slice(-4)}`)
+        continue
+      }
+
+      const ctx = await this.ctx()
+      let texto = msg.texto
+      if (msg.tipo === 'audio' && msg.urlMidia && this.d.ia) {
+        texto = await this.transcreverUrl(meta, msg.urlMidia, msg.id)
+      }
+      const { texto: semCpf, cpfs } = texto ? separarCpf(texto) : { texto: null, cpfs: [] }
+      const nome = nomeUtilizavel(await meta.nome(msg.canal, msg.idRede).catch(() => null))
+
+      const r = checar(
+        await this.d.db.rpc('bot_atendimento_receber_rede', {
+          p_conta_id: ctx.contaId,
+          p_usuario_id: ctx.usuarioId,
+          p_canal: msg.canal,
+          p_conta_rede: msg.contaRede,
+          p_id_rede: msg.idRede,
+          p_nome: nome,
+          p_bot_ativo: this.d.config.botAtivo,
+          p_id_externo: msg.id,
+          p_tipo: msg.tipo,
+          p_conteudo: semCpf,
+          p_origem_detalhe: origemDoLead(msg.anuncio, msg.canal),
+        }),
+      ) as { conversaId: string; status: string; mensagemNova: boolean }
+      if (!r.mensagemNova) continue
+
+      for (const cpf of cpfs) await this.guardarSensivel(ctx, r.conversaId, 'cpf', cpf)
+      this.nomes.set(r.conversaId, nome)
+      if (r.status === 'bot' && this.d.config.botAtivo && !responder.includes(r.conversaId)) {
+        responder.push(r.conversaId)
+      }
+    }
+    return responder
+  }
+
+  private async transcreverUrl(meta: Meta, url: string, id: string): Promise<string | null> {
+    try {
+      const midia = await meta.baixarMidia(url)
+      return midia ? await this.d.ia!.transcrever(midia.base64, midia.mimetype) : null
+    } catch (e) {
+      this.log.warn(`[bot] áudio ${id} sem transcrição: ${(e as Error).message}`)
+      return null
+    }
+  }
+
   async processar(conversaId: string): Promise<void> {
     if (!this.d.config.botAtivo) return
     const ctx = await this.ctx()
@@ -250,18 +325,19 @@ export class Bot {
     const ate = msgs[msgs.length - 1]!.criado_em
     const guardado = linha?.estado ?? null
 
+    const destino = destinoDa(conversa)
     try {
-      await this.responder(ctx, conversaId, conversa.numero_whatsapp, guardado, msgs, ate)
+      await this.responder(ctx, conversaId, destino, guardado, msgs, ate)
     } catch (e) {
       this.log.error(`[bot] erro na conversa ${conversaId}: ${(e as Error).message}`)
-      await this.falhar(ctx, conversaId, conversa.numero_whatsapp, guardado, ate)
+      await this.falhar(ctx, conversaId, destino, guardado, ate)
     }
   }
 
   private async responder(
     ctx: ContextoConta,
     conversaId: string,
-    numero: string,
+    destino: Destino,
     guardado: EstadoGuardado | null,
     msgs: LinhaMensagem[],
     ate: string,
@@ -308,7 +384,7 @@ export class Bot {
       }
     }
 
-    await this.enviar(ctx, conversaId, numero, passo.baloes)
+    await this.enviar(ctx, conversaId, destino, passo.baloes)
     const novo = await this.gravarNoCrm(ctx, conversaId, guardado, passo)
     await this.salvar(ctx, conversaId, novo, ate)
   }
@@ -330,13 +406,13 @@ export class Bot {
   private async enviar(
     ctx: ContextoConta,
     conversaId: string,
-    numero: string,
+    destino: Destino,
     baloes: readonly string[],
   ) {
     for (const texto of baloes) {
       const agora = await this.statusDa(ctx, conversaId)
       if (agora?.status !== 'bot') return
-      const id = await this.d.evolution.enviarTexto(numero, texto, tempoDigitando(texto))
+      const id = await enviarPara(this.d, destino, texto)
       checar(
         await this.d.db.rpc('integracao_atendimento_gravar_mensagem', {
           p_conta_id: ctx.contaId,
@@ -478,7 +554,7 @@ export class Bot {
   private async falhar(
     ctx: ContextoConta,
     conversaId: string,
-    numero: string,
+    destino: Destino,
     guardado: EstadoGuardado | null,
     ate: string,
   ) {
@@ -489,7 +565,7 @@ export class Bot {
         this.log.error(`[bot] ${o} da conversa ${conversaId}: ${(e as Error).message}`)
       }
     }
-    await tentar('aviso de erro', () => this.enviar(ctx, conversaId, numero, WHATSAPP.erroInterno))
+    await tentar('aviso de erro', () => this.enviar(ctx, conversaId, destino, WHATSAPP.erroInterno))
     await tentar('passar para a equipe', async () =>
       checar(
         await this.d.db.rpc('bot_atendimento_passar_para_equipe', {
@@ -512,6 +588,38 @@ export class Bot {
       ),
     )
   }
+}
+
+/** Destino da conversa pelo canal dela. */
+export function destinoDa(c: {
+  canal: Destino['canal']
+  numero_whatsapp: string | null
+  id_rede: string | null
+}): Destino {
+  if (c.canal === 'whatsapp') return { canal: 'whatsapp', id: c.numero_whatsapp ?? '' }
+  return { canal: c.canal, id: c.id_rede ?? '' }
+}
+
+/**
+ * Manda um texto pelo canal da conversa. WhatsApp pela Evolution (com "digitando..."),
+ * Instagram e Facebook pela Meta. `humanoForaDaJanela`: resposta da equipe depois de 24 h.
+ */
+export async function enviarPara(
+  d: Pick<Dependencias, 'evolution' | 'meta'>,
+  destino: Destino,
+  texto: string,
+  opcoes: { humanoForaDaJanela?: boolean; semDigitando?: boolean } = {},
+): Promise<string | null> {
+  if (destino.canal === 'whatsapp') {
+    return d.evolution.enviarTexto(
+      destino.id,
+      texto,
+      opcoes.semDigitando ? 0 : tempoDigitando(texto),
+    )
+  }
+  if (!d.meta) throw new Error('Instagram/Facebook não configurados no servidor (META_* no .env).')
+  if (!opcoes.semDigitando) await d.meta.digitando(destino.canal, destino.id)
+  return d.meta.enviarTexto(destino.canal, destino.id, texto, opcoes)
 }
 
 /** O laudo (B4) é saúde: não fica no estado (já foi para dado_sensivel). */
