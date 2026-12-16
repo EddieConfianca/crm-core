@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import type { Intervalo } from '../src/agenda/horarios'
+import {
+  comecarBot,
+  confirmarReuniao,
+  oferecerAgenda,
+  reoferecerAgenda,
+  responderBot,
+  type EstadoBot,
+  type PassoBot,
+} from '../src/triagem/bot'
+import type { ConfigTriagem } from '../src/triagem/dialogo'
+import { AGENDA, DESFECHO_PLANEJAMENTO, REUNIAO, WHATSAPP } from '../src/triagem/mensagens'
+
+const CONFIG: ConfigTriagem = {
+  nomeEscritorio: 'Escritório Teste',
+  salarioMinimo: 162_100,
+  hoje: '2026-12-15',
+}
+const FUSO = 'America/Manaus'
+
+const HORARIOS: Intervalo[] = [
+  { inicio: '2026-12-15T18:00:00.000Z', fim: '2026-12-15T18:30:00.000Z' }, // ter 14h
+  { inicio: '2026-12-16T13:00:00.000Z', fim: '2026-12-16T13:30:00.000Z' }, // qua 9h
+  { inicio: '2026-12-17T13:00:00.000Z', fim: '2026-12-17T13:30:00.000Z' }, // qui 9h
+]
+
+const json = <T>(x: T): T => JSON.parse(JSON.stringify(x))
+
+/** Planejamento até o desfecho e a oferta de horários. */
+function ofertado(): PassoBot {
+  let p = comecarBot('quero planejar minha aposentadoria', 'Maria', CONFIG)
+  for (const t of ['54', '28', 'não']) p = responderBot(json(p.estado), t, CONFIG)
+  expect(p.eventos.concluiu).toBe(true)
+  return oferecerAgenda(p, 'planejamento', {
+    horarios: HORARIOS,
+    fuso: FUSO,
+    nomeAdvogado: 'o Dr. Antonio',
+  })
+}
+
+describe('oferta de horários no desfecho "marcar reunião"', () => {
+  it('troca o aviso de contato pela frase chamativa e pelos horários numerados', () => {
+    const p = ofertado()
+    expect(p.estado.etapa).toBe('agenda')
+    expect(p.baloes).not.toContain(DESFECHO_PLANEJAMENTO.planejamento_previdenciario.at(-1))
+    expect(p.baloes).toContain(AGENDA.chamativa.planejamento)
+    expect(p.baloes).toContain(AGENDA.oferta('o Dr. Antonio'))
+    expect(p.baloes.at(-1)).toBe(
+      '1 - terça, 15/12, às 14h\n2 - quarta, 16/12, às 9h\n3 - quinta, 17/12, às 9h\n4 - nenhum desses horários serve',
+    )
+    expect(p.pergunta?.esperado.tipo).toBe('escolha')
+    expect(p.eventos.concluiu).toBe(true)
+  })
+
+  it('BPC: tira o "vou passar seu contato" e põe a frase do benefício', () => {
+    let p = comecarBot('autismo', 'Ana', CONFIG)
+    for (const t of ['sim', 'sim', '2', 'sim', '1200', 'não', 'sim']) {
+      p = responderBot(json(p.estado), t, CONFIG)
+    }
+    expect(p.eventos.concluiu).toBe(true)
+    expect(p.baloes).toContain(REUNIAO)
+    const o = oferecerAgenda(p, 'bpc', {
+      horarios: HORARIOS,
+      fuso: FUSO,
+      nomeAdvogado: 'o Dr. Antonio',
+    })
+    expect(o.baloes).not.toContain(REUNIAO)
+    expect(o.baloes).toContain(AGENDA.chamativa.bpc)
+  })
+
+  it('sem horário livre: o passo fica como estava', () => {
+    let p = comecarBot('quero planejar minha aposentadoria', 'Maria', CONFIG)
+    for (const t of ['54', '28', 'não']) p = responderBot(json(p.estado), t, CONFIG)
+    expect(oferecerAgenda(p, 'planejamento', { horarios: [], fuso: FUSO, nomeAdvogado: 'x' })).toBe(
+      p,
+    )
+  })
+})
+
+describe('escolha do horário', () => {
+  const responder = (t: string, estado: EstadoBot = ofertado().estado) =>
+    responderBot(json(estado), t, CONFIG)
+
+  it('pelo número: evento com o horário, sem balão (o app confirma depois de criar)', () => {
+    const r = responder('2')
+    expect(r.eventos.horarioEscolhido).toEqual(HORARIOS[1])
+    expect(r.baloes).toEqual([])
+  })
+
+  it('pelo dia da semana, quando só um horário cai nele', () => {
+    expect(responder('pode ser quinta').eventos.horarioEscolhido).toEqual(HORARIOS[2])
+  })
+
+  it('"nenhum" ou a última opção: equipe combina outro horário', () => {
+    for (const t of ['4', 'nenhum serve', 'não consigo nesses dias']) {
+      const r = responder(t)
+      expect(r.eventos.semHorario).toBe(true)
+      expect(r.baloes).toEqual(AGENDA.semHorario)
+      expect(r.estado.etapa).toBe('triagem')
+    }
+  })
+
+  it('não entendeu: repete a lista; na 3ª vez passa para a equipe combinar', () => {
+    const r1 = responder('hã?')
+    expect(r1.entendeu).toBe(false)
+    expect(r1.baloes[0]).toBe(AGENDA.naoEntendi)
+    const r2 = responder('???', r1.estado)
+    const r3 = responder('oi', r2.estado)
+    expect(r3.eventos.semHorario).toBe(true)
+  })
+
+  it('depois de confirmar, a próxima mensagem vai para a equipe como antes', () => {
+    const escolhido = responder('1')
+    const c = confirmarReuniao(
+      escolhido.estado,
+      HORARIOS[0]!,
+      'https://meet.google.com/abc-defg-hij',
+    )
+    expect(c.baloes).toEqual(
+      AGENDA.confirmada('terça, 15/12, às 14h', 'https://meet.google.com/abc-defg-hij'),
+    )
+    expect(c.estado.etapa).toBe('triagem')
+    const depois = responderBot(json(c.estado), 'obrigada', CONFIG)
+    expect(depois.eventos.passouParaEquipe).toBe(true)
+    expect(depois.baloes).toEqual(WHATSAPP.depoisDoDesfecho)
+  })
+
+  it('horário ocupado no meio do caminho: oferece os livres de novo, ou passa para a equipe', () => {
+    const escolhido = responder('1')
+    const de = reoferecerAgenda(escolhido.estado, HORARIOS.slice(1))
+    expect(de.estado.etapa).toBe('agenda')
+    expect(de.baloes[0]).toBe(AGENDA.ocupado[0])
+    expect(responderBot(json(de.estado), '1', CONFIG).eventos.horarioEscolhido).toEqual(HORARIOS[1])
+    const nada = reoferecerAgenda(escolhido.estado, [])
+    expect(nada.eventos.semHorario).toBe(true)
+    expect(nada.estado.etapa).toBe('triagem')
+  })
+})
