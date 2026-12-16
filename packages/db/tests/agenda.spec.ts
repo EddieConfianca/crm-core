@@ -223,7 +223,7 @@ describe('agenda da Deyzi e horários', () => {
       erroDe(
         tx,
         (sp) =>
-          sp`update integracao_google_agenda set usada_pelo_bot = true where id = ${doMembro}`,
+          sp`update integracao_google_agenda set usada_pelo_bot = not usada_pelo_bot where id = ${doMembro}`,
       ),
     )
     expect(erro?.code).toBe('42501')

@@ -262,6 +262,8 @@ describe('integracao_google_agenda: cada um a sua, admin vê todas', () => {
   })
 
   it('ninguém cria integração em nome de outro usuário', async () => {
+    // Uma por usuário (16/12): tira a do membro para ele poder criar de novo.
+    await sql`delete from integracao_google_agenda where id = ${integracaoMembro}`
     const linha = { conta_id: f.contaA, usuario_id: f.membroA, refresh_token_criptografado: 'x' }
     expect(await insere('dono', 'integracao_google_agenda', linha)).toBe(false)
     expect(await insere('membro', 'integracao_google_agenda', linha)).toBe(true)
