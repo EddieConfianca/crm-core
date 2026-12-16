@@ -43,6 +43,13 @@
       "when": 1797000000000,
       "tag": "20261211120000_conta_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797422400000,
+      "tag": "20261216120000_conversa_canal",
+      "breakpoints": true
     }
   ]
 }

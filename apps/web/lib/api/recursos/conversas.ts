@@ -4,7 +4,11 @@ import { faixa, pagina, paginacao } from '../paginacao'
 import { checar, json } from '../resposta'
 import { rota } from '../rota'
 import type { Contexto } from '../contexto'
-import { booleano, idDaRota, lerQuery, texto, z } from '../validacao'
+import { booleano, idDaRota, lerCorpo, lerQuery, texto, textoObrigatorio, z } from '../validacao'
+import { lerConfigBot, metaConfigurada } from '../../bot/config'
+import { destinoDa, enviarPara } from '../../bot/bot'
+import { clienteEvolution } from '../../bot/evolution'
+import { clienteMeta, JANELA_HUMANO_MS, JANELA_MS } from '../../bot/meta'
 
 // Caixa de conversas do módulo Atendimento (E10, passo 6), para o usuário logado e sob RLS.
 // Rotas próprias do módulo (CLAUDE.md, regra 3): /atendimento/conversas. Lista pela view
@@ -12,7 +16,7 @@ import { booleano, idDaRota, lerQuery, texto, z } from '../validacao'
 
 const RECURSO = 'Conversa'
 const COLUNAS_RESUMO =
-  'id, contato_id, numero_whatsapp, status, assumida_por, assumida_em, encerrada_em, criado_em, atualizado_em, contato_nome, assumida_por_nome, ultima_conteudo, ultima_tipo, ultima_autor, ultima_em, triagem_id, triagem_roteiro, triagem_etapa, triagem_desfecho'
+  'id, contato_id, numero_whatsapp, status, assumida_por, assumida_em, encerrada_em, criado_em, atualizado_em, contato_nome, assumida_por_nome, ultima_conteudo, ultima_tipo, ultima_autor, ultima_em, triagem_id, triagem_roteiro, triagem_etapa, triagem_desfecho, canal, ultima_do_cliente_em'
 const COLUNAS_TRIAGEM =
   'id, roteiro, versao_regras, etapa_atual, campos, desfecho, motivo_desfecho, concluida_em, negocio_id, servico_id, criado_em, atualizado_em, servico:servico_id(id, nome, cor)'
 
@@ -43,6 +47,7 @@ const listaSchema = paginacao(
   { orderBy: 'ultimaEm', order: 'desc' },
 ).extend({
   status: z.enum(['bot', 'humano', 'encerrada']).optional(),
+  canal: z.enum(['whatsapp', 'instagram', 'facebook']).optional(),
   contatoId: z.uuid().optional(),
   /** false: ninguém assumiu ainda (o contador "precisa de humano" usa status=humano&assumida=false). */
   assumida: booleano.optional(),
@@ -54,6 +59,7 @@ export const listar = rota(async ({ req, ctx }) => {
   const p = lerQuery(req, listaSchema)
   let q = ctx.supabase.from('conversa_resumo').select(COLUNAS_RESUMO, { count: 'exact' })
   if (p.status) q = q.eq('status', p.status)
+  if (p.canal) q = q.eq('canal', p.canal)
   if (p.contatoId) q = q.eq('contato_id', p.contatoId)
   if (p.assumida !== undefined)
     q = p.assumida ? q.not('assumida_por', 'is', null) : q.is('assumida_por', null)
@@ -136,4 +142,106 @@ export const assumir = rota<{ id: string }>(async ({ params, ctx }) => {
   )
   if (!linha) throw new ApiError('CONFLITO', 'Outra pessoa já assumiu esta conversa.')
   return json(camelizar(await resumo(ctx, id)))
+})
+
+const respostaSchema = z.object({ texto: textoObrigatorio(4000) })
+
+/**
+ * POST /atendimento/conversas/:id/mensagens: a equipe responde pelo CRM, pela rede de onde a
+ * pessoa escreveu (WhatsApp pela Evolution; Instagram e Facebook pela Meta). Precisa assumir a
+ * conversa: se ninguém assumiu, quem responde assume; com o bot ainda atendendo ou com outra
+ * pessoa na conversa, 409. Instagram e Facebook: até 24 h da última mensagem do cliente
+ * responde normal; até 7 dias, com a marcação de atendente humano; depois disso, 422.
+ */
+export const responder = rota<{ id: string }>(async ({ req, params, ctx }) => {
+  await exigirModulo(ctx)
+  const id = idDaRota(params.id, RECURSO)
+  const { texto: conteudo } = await lerCorpo(req, respostaSchema)
+  const conv = checar(
+    await ctx.supabase
+      .from('conversa')
+      .select('id, status, assumida_por, canal, numero_whatsapp, id_rede')
+      .eq('id', id)
+      .maybeSingle(),
+  ) as {
+    status: string
+    assumida_por: string | null
+    canal: 'whatsapp' | 'instagram' | 'facebook'
+    numero_whatsapp: string | null
+    id_rede: string | null
+  } | null
+  if (!conv) throw naoEncontrado(RECURSO)
+  const eu = ctx.usuario.id
+  if (conv.status === 'encerrada') throw new ApiError('CONFLITO', 'Esta conversa está encerrada.')
+  if (conv.status === 'bot')
+    throw new ApiError(
+      'CONFLITO',
+      'A Deyzi ainda está atendendo. Assuma a conversa para responder.',
+    )
+  if (conv.assumida_por && conv.assumida_por !== eu)
+    throw new ApiError('CONFLITO', 'Outra pessoa assumiu esta conversa.')
+
+  let foraDaJanela = false
+  if (conv.canal !== 'whatsapp') {
+    const ultima = checar(
+      await ctx.supabase
+        .from('mensagem')
+        .select('criado_em')
+        .eq('conversa_id', id)
+        .eq('autor', 'cliente')
+        .order('criado_em', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ) as { criado_em: string } | null
+    const idade = ultima ? Date.now() - new Date(ultima.criado_em).getTime() : Infinity
+    if (idade > JANELA_HUMANO_MS)
+      throw new ApiError(
+        'REGRA_NEGOCIO',
+        'Passaram mais de 7 dias da última mensagem da pessoa. A Meta só deixa responder depois que ela escrever de novo.',
+      )
+    foraDaJanela = idade > JANELA_MS
+  }
+
+  if (!conv.assumida_por) {
+    checar(
+      await ctx.supabase
+        .from('conversa')
+        .update({ assumida_por: eu, assumida_em: new Date().toISOString() })
+        .eq('id', id)
+        .is('assumida_por', null),
+    )
+  }
+
+  const config = lerConfigBot()
+  let idExterno: string | null
+  try {
+    idExterno = await enviarPara(
+      {
+        evolution: clienteEvolution(config),
+        meta: metaConfigurada(config.meta) ? clienteMeta(config.meta) : null,
+      },
+      destinoDa(conv),
+      conteudo,
+      { humanoForaDaJanela: foraDaJanela, semDigitando: true },
+    )
+  } catch (e) {
+    throw new ApiError('ERRO_INTERNO', `Não deu para enviar: ${(e as Error).message}`)
+  }
+
+  const linha = checar(
+    await ctx.supabase
+      .from('mensagem')
+      .insert({
+        conta_id: ctx.conta.id,
+        conversa_id: id,
+        autor: 'humano',
+        autor_usuario_id: eu,
+        tipo: 'texto',
+        conteudo,
+        id_externo: idExterno ?? `crm-${crypto.randomUUID()}`,
+      })
+      .select('id, autor, tipo, conteudo, midia_caminho, autor_usuario_id, criado_em')
+      .single(),
+  )
+  return json(camelizar(linha), 201)
 })

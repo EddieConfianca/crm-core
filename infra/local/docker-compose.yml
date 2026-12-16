@@ -256,6 +256,13 @@ services:
       EVOLUTION_INSTANCIA: ${EVOLUTION_INSTANCIA:-colaresjur}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODELO: ${GROQ_MODELO:-}
+      # Instagram e Facebook (README, passo 13): app da Meta no portfólio do próprio cliente.
+      # Webhook público https://<domínio>/api/webhooks/meta, conferido pela assinatura do app.
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_PAGE_ID: ${META_PAGE_ID:-}
+      META_PAGE_TOKEN: ${META_PAGE_TOKEN:-}
+      META_INSTAGRAM_ID: ${META_INSTAGRAM_ID:-}
       # Chave do pgcrypto para CPF e laudo (dado_sensivel). Perder = não abrir mais esses dados.
       DADOS_SENSIVEIS_CHAVE: ${DADOS_SENSIVEIS_CHAVE:-}
     ports:

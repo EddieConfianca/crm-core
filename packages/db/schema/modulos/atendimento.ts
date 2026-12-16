@@ -24,6 +24,9 @@ export const statusConversaEnum = pgEnum('status_conversa', [
   'encerrada',
 ])
 
+// Rede de onde a conversa veio (E8, 16/12): WhatsApp (Evolution), Instagram e Facebook (Messenger).
+export const canalConversaEnum = pgEnum('canal_conversa', ['whatsapp', 'instagram', 'facebook'])
+
 export const autorMensagemEnum = pgEnum('autor_mensagem', ['cliente', 'bot', 'humano'])
 
 export const tipoMensagemEnum = pgEnum('tipo_mensagem', [
@@ -41,7 +44,8 @@ export const desfechoTriagemEnum = pgEnum('desfecho_triagem', [
   'humano',
 ])
 
-// Uma conversa por número de WhatsApp. O bot só atende conversa criada para contato novo.
+// Uma conversa por número de WhatsApp, ou por pessoa no Instagram/Facebook (id_rede). O bot só
+// atende conversa criada para contato novo.
 export const conversa = pgTable(
   'conversa',
   {
@@ -52,9 +56,13 @@ export const conversa = pgTable(
     contatoId: uuid('contato_id')
       .notNull()
       .references(() => contato.id, { onDelete: 'cascade' }),
-    // Número como chegou do WhatsApp (E.164 sem "+"), ex.: 5596991234567
-    numeroWhatsapp: text('numero_whatsapp').notNull(),
-    instancia: text('instancia').notNull(), // nome da instância na Evolution API
+    canal: canalConversaEnum('canal').notNull().default('whatsapp'),
+    // Número como chegou do WhatsApp (E.164 sem "+"), ex.: 5596991234567. Só no canal whatsapp.
+    numeroWhatsapp: text('numero_whatsapp'),
+    // Id da pessoa na rede (PSID do Messenger ou IGSID do Instagram). Só nos canais da Meta.
+    idRede: text('id_rede'),
+    // Instância da Evolution (whatsapp) ou id da Página / conta do Instagram que recebeu.
+    instancia: text('instancia').notNull(),
     status: statusConversaEnum('status').notNull().default('bot'),
     assumidaPor: uuid('assumida_por').references(() => usuario.id),
     assumidaEm: timestamp('assumida_em', { withTimezone: true }),
@@ -64,6 +72,7 @@ export const conversa = pgTable(
   },
   (table) => [
     uniqueIndex('unico_conversa_conta_numero').on(table.contaId, table.numeroWhatsapp),
+    uniqueIndex('unico_conversa_conta_canal_rede').on(table.contaId, table.canal, table.idRede),
     index('idx_conversa_conta_status').on(table.contaId, table.status),
   ],
 )

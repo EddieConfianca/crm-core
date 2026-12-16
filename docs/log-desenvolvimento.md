@@ -773,6 +773,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** textos aprovados pelo dono em 15/12: "Entendi, é sobre planejamento previdenciário." e "Esse atendimento é feito por um especialista da nossa equipe. Já passei seu contato e a gente te chama por aqui em breve, em horário comercial."; tarefa de contato no mesmo dia.
 - **Pendências:** rodar `git pull` e `setup.ps1` no PC.
 
+### 16/12 — PR #37: Instagram e Facebook na tela Conversas, com a Deyzi e resposta pelo CRM (E8, E10)
+
+- **O que mudou:** pedido do dono. Mensagens do Instagram (Direct) e da Página do Facebook (Messenger) chegam na mesma caixa de Conversas do WhatsApp. Banco: `conversa.canal` (enum `canal_conversa`), `conversa.id_rede` (PSID/IGSID), `numero_whatsapp` opcional, constraint `conversa_identificador_por_canal`, `origem_contato` com `instagram` e `facebook`, `conversa_resumo` com `canal` e `ultima_do_cliente_em`, função `bot_atendimento_receber_rede` (contato sem telefone). Webhook público `/api/webhooks/meta` (verificação `hub.verify_token` e assinatura `X-Hub-Signature-256` com o segredo do app); `lib/bot/meta.ts` lê o webhook (eco, outras contas e reações ignorados; anúncio por `referral`; anexo de áudio transcrito) e envia pela Página. O bot responde pela rede da conversa (`Destino`, `enviarPara`); bot e fila compartilhados entre os dois webhooks (`lib/bot/processo.ts`). Origem do lead "Instagram (orgânico)", "Facebook (orgânico)" ou "Meta Ads (tráfego pago)". `POST /atendimento/conversas/:id/mensagens`: a equipe responde pelo CRM nas três redes (assume se ninguém assumiu; 409 com o bot atendendo ou com outra pessoa; Instagram/Facebook até 24 h normal, até 7 dias com HUMAN_AGENT, depois 422). Tela Conversas: seletor Todos · WhatsApp · Instagram · Facebook, selo da rede (ponto colorido, sem logotipo) e caixa de resposta. Configuração `META_*` no `.env`/compose e README passo 13. Testes em `apps/web/tests/bot-redes.test.ts`.
+- **Decisões:** Instagram e Facebook por app da Meta no portfólio do próprio cliente (sem Tech Provider e sem revisão: app de uma empresa só); a Deyzi faz a triagem nas três redes; a equipe responde pelo CRM (dono, 16/12).
+- **Pendências:** criar o app da Meta no portfólio da ColaresJur e preencher `META_*`; Instagram precisa ser profissional e ligado à Página; teste de envio real pela equipe (só os bloqueios têm teste automático); envio pelo CRM no WhatsApp passa a usar a Evolution.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -856,3 +862,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 13/12 | WhatsApp oficial ou Evolution escolhido na implantação; guardrails de uso no código | Dono | `docs/planejamento/` (E19); PR #35 |
 | 13/12 | F3 com fontes plugáveis; n8n agenda e TypeScript decide; requerimento INSS com conferência assistida (sem API pública) | Dono | `docs/planejamento/` (revisão 13/12); PR #35 |
 | 15/12 | Opção 3 da Deyzi: planejamento previdenciário, qualificado na hora, sem perguntas, com tarefa de contato no mesmo dia | Dono | `packages/regras/src/planejamento.ts`, `packages/juridico/src/triagem/`; PR #36 |
+| 16/12 | Instagram e Facebook na caixa de Conversas por app da Meta no portfólio do cliente (sem Tech Provider); Deyzi nas três redes; equipe responde pelo CRM | Dono | `apps/web/lib/bot/meta.ts`, `supabase/migrations/20261216120100_conversa_redes.sql`; PR #37 |

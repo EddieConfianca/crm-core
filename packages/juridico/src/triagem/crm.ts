@@ -27,9 +27,18 @@ import type { Fluxo } from './palavras-chave'
  */
 export const ORIGEM_META_ADS = 'Meta Ads (tráfego pago)'
 export const ORIGEM_WHATSAPP_ORGANICO = 'WhatsApp (orgânico)'
+export const ORIGEM_INSTAGRAM_ORGANICO = 'Instagram (orgânico)'
+export const ORIGEM_FACEBOOK_ORGANICO = 'Facebook (orgânico)'
 
-export const origemDoLead = (veioDeAnuncio: boolean) =>
-  veioDeAnuncio ? ORIGEM_META_ADS : ORIGEM_WHATSAPP_ORGANICO
+const ORGANICO = {
+  whatsapp: ORIGEM_WHATSAPP_ORGANICO,
+  instagram: ORIGEM_INSTAGRAM_ORGANICO,
+  facebook: ORIGEM_FACEBOOK_ORGANICO,
+} as const
+
+/** Origem do lead: anúncio do Meta em qualquer rede, ou orgânico de cada rede. */
+export const origemDoLead = (veioDeAnuncio: boolean, canal: keyof typeof ORGANICO = 'whatsapp') =>
+  veioDeAnuncio ? ORIGEM_META_ADS : ORGANICO[canal]
 
 /** Etapa do funil padrão (Comercial) enquanto a triagem corre ou se a pessoa abandona. */
 export const ETAPA_DA_TRIAGEM = 'Triagem pelo bot'

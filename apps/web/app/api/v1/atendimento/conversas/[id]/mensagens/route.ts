@@ -1,1 +1,1 @@
-export { mensagens as GET } from '@/lib/api/recursos/conversas'
+export { mensagens as GET, responder as POST } from '@/lib/api/recursos/conversas'

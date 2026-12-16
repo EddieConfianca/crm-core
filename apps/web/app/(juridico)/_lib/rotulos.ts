@@ -10,6 +10,8 @@ export const ORIGENS: Record<Origem, string> = {
   whatsapp: 'Bot WhatsApp',
   link: 'Link de captura',
   importacao: 'Importação',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
 }
 
 export const TIPOS_TAREFA: Record<TipoTarefa, string> = {
@@ -57,6 +59,18 @@ export const OPCOES_ORIGEM = [
     rotulo: 'WhatsApp (orgânico)',
     origem: 'whatsapp',
     detalhe: 'WhatsApp (orgânico)',
+  },
+  {
+    valor: 'instagram_organico',
+    rotulo: 'Instagram (orgânico)',
+    origem: 'instagram',
+    detalhe: 'Instagram (orgânico)',
+  },
+  {
+    valor: 'facebook_organico',
+    rotulo: 'Facebook (orgânico)',
+    origem: 'facebook',
+    detalhe: 'Facebook (orgânico)',
   },
   { valor: 'link', rotulo: 'Link de captura', origem: 'link', detalhe: null },
   { valor: 'outro', rotulo: 'Outro', origem: 'manual', detalhe: 'Outro' },
