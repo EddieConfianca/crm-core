@@ -313,7 +313,7 @@ describe('Configurações > Agenda (API)', () => {
         },
       },
     })
-    expect(invalido.status).toBe(422)
+    expect(invalido.status).toBe(400)
     expect(invalido.body.error.code).toBe('VALIDACAO')
 
     const ok = await chamar(atualizarAgenda, {
