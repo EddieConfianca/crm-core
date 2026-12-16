@@ -10,8 +10,14 @@
 
 import { randomUUID } from 'node:crypto'
 import {
+  AGENDA,
   BENEFICIO_DO_FLUXO,
   baloesDeMidia,
+  confirmarReuniao,
+  descreverHorario,
+  oferecerAgenda,
+  reoferecerAgenda,
+  type Intervalo,
   camposDaTriagem,
   comecarBot,
   conclusaoDaTriagem,
@@ -36,6 +42,7 @@ import { VERSAO_REGRAS } from '@crmcore/regras'
 import { checar } from '../api/resposta'
 import type { Supabase } from '../api/supabase'
 import { formatarTelefone, normalizarTelefone } from '../api/telefone'
+import type { AgendaDaDeyzi } from '../agenda/deyzi'
 import type { ConfigBot } from './config'
 import { lerWebhook, numeroMascarado, tempoDigitando, type Evolution } from './evolution'
 import type { Ia } from './groq'
@@ -47,6 +54,8 @@ export interface Dependencias {
   /** Instagram e Facebook; `null` quando não configurados no .env. */
   meta?: Meta | null
   ia: Ia | null
+  /** Google Agenda da Deyzi; `null` quando o Google não está configurado no .env. */
+  agenda?: AgendaDaDeyzi | null
   config: ConfigBot
   agora?: () => Date
   log?: Pick<Console, 'info' | 'warn' | 'error'>
@@ -384,9 +393,118 @@ export class Bot {
       }
     }
 
+    const agendado = await this.agendar(ctx, conversaId, guardado, passo)
+    passo = agendado.passo
+
     await this.enviar(ctx, conversaId, destino, passo.baloes)
     const novo = await this.gravarNoCrm(ctx, conversaId, guardado, passo)
+    await this.gravarAgenda(ctx, novo.triagemId, passo, agendado.reuniao)
     await this.salvar(ctx, conversaId, novo, ate)
+  }
+
+  /**
+   * Agenda do advogado (E12): no desfecho "marcar reunião" oferece os horários livres; quando a
+   * pessoa escolhe, cria o evento com Google Meet. Qualquer falha do Google: a equipe combina o
+   * horário (tarefa), como antes da agenda.
+   */
+  private async agendar(
+    ctx: ContextoConta,
+    conversaId: string,
+    guardado: EstadoGuardado | null,
+    passo: PassoBot,
+  ): Promise<{ passo: PassoBot; reuniao?: { horario: Intervalo; link: string | null } }> {
+    const agenda = this.d.agenda
+    const fluxo = passo.estado.dialogo?.fluxo
+
+    if (passo.eventos.concluiu && agenda && fluxo) {
+      const c = conclusaoDaTriagem(passo.leitura, passo.estado.dialogo?.anotacoes)
+      if (c?.resultado !== 'reuniao') return { passo }
+      try {
+        const oferta = await agenda.livres(ctx.contaId, ctx.fusoHorario)
+        if (!oferta) return { passo }
+        return {
+          passo: oferecerAgenda(passo, fluxo, {
+            horarios: oferta.horarios,
+            fuso: ctx.fusoHorario,
+            nomeAdvogado: oferta.nomeAdvogado,
+          }),
+        }
+      } catch (e) {
+        this.log.warn(`[agenda] sem horários na conversa ${conversaId}: ${(e as Error).message}`)
+        return { passo }
+      }
+    }
+
+    const horario = passo.eventos.horarioEscolhido
+    if (!horario) return { passo }
+    try {
+      if (!agenda) throw new Error('Google Agenda não configurado no servidor.')
+      const nome = guardado?.bot.nome ?? this.nomes.get(conversaId) ?? 'cliente'
+      const r = await agenda.marcar(ctx.contaId, horario, {
+        // Só o nome e o link do CRM vão para o Google: nada do caso (benefício, saúde).
+        titulo: `Reunião com ${nome} (marcada pela Deyzi)`,
+        descricao: [
+          'Reunião marcada pela Deyzi, assistente virtual do escritório.',
+          this.d.config.dominioCrm
+            ? `Conversa no CRM: https://${this.d.config.dominioCrm}/conversas?id=${conversaId}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        fuso: ctx.fusoHorario,
+      })
+      if (r.marcado) {
+        const c = confirmarReuniao(passo.estado, horario, r.link)
+        return {
+          passo: { ...passo, estado: c.estado, baloes: c.baloes },
+          reuniao: { horario, link: r.link },
+        }
+      }
+      return { passo: reoferecerAgenda(passo.estado, r.livres) }
+    } catch (e) {
+      this.log.warn(
+        `[agenda] reunião não marcada na conversa ${conversaId}: ${(e as Error).message}`,
+      )
+      return {
+        passo: {
+          ...passo,
+          estado: { ...passo.estado, etapa: 'triagem', agenda: null },
+          baloes: AGENDA.semHorario,
+          eventos: { semHorario: true },
+        },
+      }
+    }
+  }
+
+  /** Reunião marcada: atividade no atendimento. Sem horário: tarefa para a equipe combinar. */
+  private async gravarAgenda(
+    ctx: ContextoConta,
+    triagemId: string | null,
+    passo: PassoBot,
+    reuniao?: { horario: Intervalo; link: string | null },
+  ) {
+    if (!triagemId) return
+    const base = { p_conta_id: ctx.contaId, p_usuario_id: ctx.usuarioId, p_triagem_id: triagemId }
+    if (reuniao) {
+      checar(
+        await this.d.db.rpc('bot_atendimento_marcar_reuniao', {
+          ...base,
+          p_inicio: reuniao.horario.inicio,
+          p_titulo: `Reunião online: ${descreverHorario(reuniao.horario.inicio, ctx.fusoHorario)}`,
+          p_descricao: [
+            'Marcada pela Deyzi no Google Agenda.',
+            reuniao.link ? `Google Meet: ${reuniao.link}` : 'Sem link do Meet: mandar à pessoa.',
+          ].join('\n'),
+        }),
+      )
+    } else if (passo.eventos.semHorario) {
+      checar(
+        await this.d.db.rpc('bot_atendimento_tarefa_equipe', {
+          ...base,
+          p_titulo: 'Combinar horário de reunião',
+        }),
+      )
+    }
   }
 
   /** As palavras-chave não resolveram: a IA tenta extrair o valor e o motor lê de novo. */

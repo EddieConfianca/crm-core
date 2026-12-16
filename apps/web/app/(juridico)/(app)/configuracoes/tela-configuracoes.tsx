@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { Cabecalho } from '../../_componentes/ui'
+import { SecaoAgenda } from './secao-agenda'
 import { SecaoBeneficios } from './secao-beneficios'
 import { SecaoConta } from './secao-conta'
 import { SecaoFunis } from './secao-funis'
@@ -16,6 +17,7 @@ const SECOES = [
   { id: 'funis', nome: 'Funis e etapas', Componente: SecaoFunis },
   { id: 'membros', nome: 'Membros', Componente: SecaoMembros },
   { id: 'beneficios', nome: 'Benefícios', Componente: SecaoBeneficios },
+  { id: 'agenda', nome: 'Agenda', Componente: SecaoAgenda },
   { id: 'campos', nome: 'Campos do escritório' },
   { id: 'nomes', nome: 'Nomes no sistema' },
   { id: 'chaves', nome: 'Integrações e chaves' },

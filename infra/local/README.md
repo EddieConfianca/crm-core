@@ -493,6 +493,41 @@ do escritório (Instagram > Configurações > Tipo de conta e ferramentas).
 6. Deixe o app em modo **Ao vivo** (Live). Mande uma mensagem de teste no Direct e no Messenger: ela
    aparece em **Conversas** com o selo da rede e a Deyzi responde (se `BOT_ATIVO=true`).
 
+## Passo 14 — Google Agenda da Deyzi (reunião online com Google Meet)
+
+No desfecho "marcar reunião" (salário-maternidade, BPC e planejamento previdenciário), a Deyzi
+oferece 3 horários livres da agenda do advogado. Quando a pessoa escolhe, o CRM cria o evento no
+Google Agenda com link do Google Meet, manda o link pelo WhatsApp e registra a reunião no
+atendimento. Sem agenda conectada (ou com o Google fora do ar), tudo continua como antes: a equipe
+entra em contato.
+
+Usa um **app OAuth no Google Cloud do escritório** (uma vez só). Com Gmail comum, o Google mostra
+"app não verificado" na hora de conectar: é normal para uso próprio (clique em **Avançado** >
+**Acessar**).
+
+1. Entre em console.cloud.google.com com o Gmail do escritório > **Selecionar projeto** > **Novo
+   projeto** (nome: `CRM ColaresJur`) > **Criar**.
+2. **APIs e serviços** > **Biblioteca** > procure **Google Calendar API** > **Ativar**.
+3. **APIs e serviços** > **Tela de consentimento OAuth** (ou **Google Auth Platform**) > tipo
+   **Externo** > nome do app `CRM ColaresJur`, e-mail de suporte e e-mail do desenvolvedor >
+   salvar. Em **Público-alvo**, clique em **Publicar app** (em "Teste", a conexão cai a cada 7 dias).
+4. **APIs e serviços** > **Credenciais** > **Criar credenciais** > **ID do cliente OAuth** > tipo
+   **Aplicativo da Web**. Em **URIs de redirecionamento autorizados**, adicione
+   `https://crm.colaresjur.com.br/api/v1/agenda/google/retorno` > **Criar**. Copie o **ID do
+   cliente** e a **Chave secreta do cliente**.
+5. No PowerShell, na pasta `C:\crm-core\infra\local`, abra o `.env` (`notepad .env`), preencha
+   `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, salve e rode
+   `powershell -ExecutionPolicy Bypass -File setup.ps1 -SemBuild`.
+6. O advogado entra no CRM com o usuário dele > **Configurações** > **Agenda** > **Conectar minha
+   agenda do Google** > escolhe a conta Google > **Avançado** > **Acessar** > marca as permissões
+   > **Continuar**. Volta ao CRM com "Agenda do Google conectada" e o selo **Agenda da Deyzi**.
+7. Ainda em **Agenda**, ajuste os dias, as faixas (padrão: seg. a sex., 9h–12h e 14h–17h), a
+   duração (30 min) e a antecedência (2 h) e clique em **Salvar horários**.
+
+O token do Google fica cifrado com a mesma `DADOS_SENSIVEIS_CHAVE` do CPF e do laudo. Para o
+Google só vão o nome da pessoa e o link da conversa no CRM (nada do caso). Para desligar: em
+**Agenda**, **Desconectar** (revoga o acesso no Google).
+
 ## Restaurar um backup
 
 Num PC com o passo 1 a 3 feitos (ou no mesmo PC depois de um problema), em `infra\local`:
