@@ -132,11 +132,9 @@ export function TelaConversas() {
   const eu = useEu()
   const fuso = eu.data?.conta.fusoHorario
   const aba = (ABAS.find((a) => a.valor === busca.get('status'))?.valor ?? 'todas') as
-    | StatusConversa
-    | 'todas'
+    StatusConversa | 'todas'
   const canal = (CANAIS.find((a) => a.valor === busca.get('canal'))?.valor ?? 'todos') as
-    | CanalConversa
-    | 'todos'
+    CanalConversa | 'todos'
   const id = busca.get('id')
 
   const ir = (mudar: Record<string, string | null>) => {
