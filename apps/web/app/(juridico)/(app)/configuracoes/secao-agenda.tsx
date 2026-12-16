@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Campo, Selecao, Texto } from '../../_componentes/campos'
 import { Carregando, Selo, Vazio } from '../../_componentes/ui'
 import { api, mensagemDeErro } from '../../_lib/api'
@@ -124,9 +124,13 @@ export function SecaoAgenda() {
         sub="A Deyzi oferece horários livres da agenda escolhida e marca a reunião online (Google Meet) quando a pessoa escolhe."
       >
         {lista.data?.configurado && !minha && (
-          <a href="/api/v1/agenda/google/conectar" className={buttonVariants({ size: 'sm' })}>
+          // Navegação de verdade (não fetch): a rota redireciona para o login do Google.
+          <Button
+            size="sm"
+            onClick={() => window.location.assign('/api/v1/agenda/google/conectar')}
+          >
             Conectar minha agenda do Google
-          </a>
+          </Button>
         )}
       </TituloSecao>
 
