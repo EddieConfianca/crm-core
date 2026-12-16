@@ -3,10 +3,12 @@ import { NextResponse } from 'next/server'
 import { AGENDA_PADRAO, validarConfigAgenda, type ConfigAgenda } from '@crmcore/juridico'
 import { clienteGoogle, googleConfigurado, lerConfigGoogle, urlDeLogin } from '../../agenda/google'
 import { ApiError } from '../erros'
-import { checar, json, semConteudo } from '../resposta'
+import { camelizar } from '../caso'
+import { checar, criado, json, semConteudo } from '../resposta'
 import { rota } from '../rota'
-import { opcoesCookie } from '../supabase'
-import { idDaRota, lerCorpo, z } from '../validacao'
+import { opcoesCookie, type Supabase } from '../supabase'
+import { exigirSeInformado } from '../referencias'
+import { idDaRota, lerCorpo, lerQuery, textoObrigatorio, z } from '../validacao'
 
 // Google Agenda (E12, 16/12). Cada usuário conecta a própria agenda pelo login do Google;
 // o admin escolhe qual a Deyzi usa e os horários que ela oferece. O token fica cifrado no
@@ -182,4 +184,129 @@ export const remover = rota<{ id: string }>(async ({ params, ctx }) => {
     }
   }
   return semConteudo()
+})
+
+/* ------------------------------- Aba Agenda ------------------------------- */
+
+const COLUNAS_REUNIAO = `id, titulo, descricao, data_vencimento, concluida, criado_por,
+  contato:contato_id(id, nome),
+  negocio:negocio_id(id, servico:servico_id(id, nome, cor)),
+  autor:criado_por(id, nome)`
+
+const dataHora = z.iso.datetime({ offset: true })
+
+const periodoSchema = z
+  .object({ de: dataHora, ate: dataHora })
+  .refine((p) => Date.parse(p.ate) > Date.parse(p.de), 'O fim vem depois do início.')
+  .refine(
+    (p) => Date.parse(p.ate) - Date.parse(p.de) <= 62 * 86_400_000,
+    'Período de no máximo 62 dias.',
+  )
+
+/** Token da agenda do Google do próprio usuário, ou null se não conectou. */
+async function minhaAgenda(supabase: Supabase) {
+  return checar(await supabase.rpc('agenda_google_meu_token', { p_chave_cifra: chaveCifra() })) as {
+    integracaoId: string
+    calendarId: string
+    refreshToken: string
+  } | null
+}
+
+/**
+ * GET /agenda/eventos?de=&ate=: reuniões do CRM (atividades "reunião" da conta) e, se o usuário
+ * conectou a agenda dele, os eventos do Google no período. Evento do Google que já é uma
+ * reunião do CRM (mesmo link do Meet) aparece uma vez só.
+ */
+export const eventos = rota(async ({ req, ctx }) => {
+  const p = lerQuery(req, periodoSchema)
+  const reunioes = camelizar<{ id: string; descricao: string | null; [k: string]: unknown }[]>(
+    checar(
+      await ctx.supabase
+        .from('atividade')
+        .select(COLUNAS_REUNIAO)
+        .eq('tipo', 'reuniao')
+        .gte('data_vencimento', p.de)
+        .lt('data_vencimento', p.ate)
+        .order('data_vencimento'),
+    ),
+  )
+
+  let google: unknown[] = []
+  let googleErro = false
+  const config = lerConfigGoogle()
+  const minha = googleConfigurado(config) ? await minhaAgenda(ctx.supabase) : null
+  if (minha) {
+    try {
+      const lista = await clienteGoogle(config).eventos(minha.refreshToken, minha.calendarId, {
+        inicio: p.de,
+        fim: p.ate,
+      })
+      const links = new Set(
+        reunioes.flatMap((r) => r.descricao?.match(/https:\/\/meet\.google\.com\/[\w-]+/g) ?? []),
+      )
+      google = lista.filter((e) => !e.link || !links.has(e.link))
+    } catch (e) {
+      console.warn(`[agenda] eventos do Google indisponíveis: ${(e as Error).message}`)
+      googleErro = true
+    }
+  }
+  return json({ reunioes, google, googleConectado: Boolean(minha), googleErro })
+})
+
+const reuniaoSchema = z.strictObject({
+  titulo: textoObrigatorio(200),
+  inicio: dataHora,
+  duracaoMin: z.number().int().min(10).max(480),
+  contatoId: z.uuid().nullish(),
+  negocioId: z.uuid().nullish(),
+  /** Criar também na agenda do Google do usuário, com Google Meet. */
+  google: z.boolean().default(false),
+})
+
+/** POST /agenda/reunioes: reunião marcada pela equipe (e, se pedir, no Google com Meet). */
+export const criarReuniao = rota(async ({ req, ctx }) => {
+  const b = await lerCorpo(req, reuniaoSchema)
+  await exigirSeInformado(ctx.supabase, 'contato', b.contatoId, 'Contato', { semDeletados: true })
+  await exigirSeInformado(ctx.supabase, 'negocio', b.negocioId, 'Negócio', { semDeletados: true })
+
+  let link: string | null = null
+  if (b.google) {
+    const config = lerConfigGoogle()
+    const minha = googleConfigurado(config) ? await minhaAgenda(ctx.supabase) : null
+    if (!minha) {
+      throw new ApiError('REGRA_NEGOCIO', 'Conecte sua agenda do Google em Configurações > Agenda.')
+    }
+    const fim = new Date(Date.parse(b.inicio) + b.duracaoMin * 60_000).toISOString()
+    try {
+      const ev = await clienteGoogle(config).criarEvento(minha.refreshToken, minha.calendarId, {
+        titulo: b.titulo,
+        descricao: 'Reunião marcada pelo CRM.',
+        inicio: new Date(b.inicio).toISOString(),
+        fim,
+        fuso: ctx.conta.fusoHorario,
+      })
+      link = ev.link
+    } catch (e) {
+      console.warn(`[agenda] reunião não criada no Google: ${(e as Error).message}`)
+      throw new ApiError('ERRO_INTERNO', 'O Google Agenda não respondeu. Tente de novo.')
+    }
+  }
+
+  const linha = checar(
+    await ctx.supabase
+      .from('atividade')
+      .insert({
+        conta_id: ctx.conta.id,
+        tipo: 'reuniao',
+        titulo: b.titulo,
+        descricao: link ? `Google Meet: ${link}` : null,
+        contato_id: b.contatoId ?? null,
+        negocio_id: b.negocioId ?? null,
+        data_vencimento: b.inicio,
+        criado_por: ctx.usuario.id,
+      })
+      .select(COLUNAS_REUNIAO)
+      .single(),
+  )
+  return criado(camelizar(linha))
 })

@@ -120,7 +120,19 @@ export interface Google {
     calendarId: string,
     e: EventoNovo,
   ): Promise<{ id: string; link: string | null }>
+  /** Eventos da agenda na janela (recorrentes já expandidos). */
+  eventos(refreshToken: string, calendarId: string, janela: Intervalo): Promise<EventoGoogle[]>
   revogar(refreshToken: string): Promise<void>
+}
+
+export interface EventoGoogle {
+  id: string
+  titulo: string
+  /** ISO; dia inteiro vem como data (YYYY-MM-DD). */
+  inicio: string
+  fim: string
+  diaInteiro: boolean
+  link: string | null
 }
 
 export function clienteGoogle(c: ConfigGoogle, f: Fetch = fetch): Google {
@@ -228,6 +240,41 @@ export function clienteGoogle(c: ConfigGoogle, f: Fetch = fetch): Google {
         'criar evento',
       )
       return { id: r.id, link: r.hangoutLink ?? null }
+    },
+
+    async eventos(refreshToken, calendarId, janela) {
+      const p = new URLSearchParams({
+        timeMin: janela.inicio,
+        timeMax: janela.fim,
+        singleEvents: 'true',
+        orderBy: 'startTime',
+        maxResults: '250',
+      })
+      const r = await pedir<{
+        items?: {
+          id: string
+          status?: string
+          summary?: string
+          hangoutLink?: string
+          start: { dateTime?: string; date?: string }
+          end: { dateTime?: string; date?: string }
+        }[]
+      }>(
+        f,
+        `${CALENDAR}/calendars/${encodeURIComponent(calendarId)}/events?${p}`,
+        { headers: await autorizado(refreshToken) },
+        'listar eventos',
+      )
+      return (r.items ?? [])
+        .filter((e) => e.status !== 'cancelled')
+        .map((e) => ({
+          id: e.id,
+          titulo: e.summary?.trim() || '(sem título)',
+          inicio: e.start.dateTime ?? e.start.date ?? '',
+          fim: e.end.dateTime ?? e.end.date ?? '',
+          diaInteiro: !e.start.dateTime,
+          link: e.hangoutLink ?? null,
+        }))
     },
 
     async revogar(refreshToken) {

@@ -4,6 +4,8 @@ import { AGENDA, type Intervalo } from '@crmcore/juridico'
 import { DELETE as desconectar, PATCH as atualizarAgenda } from '@/app/api/v1/agenda/[id]/route'
 import { GET as conectar } from '@/app/api/v1/agenda/google/conectar/route'
 import { GET as retorno } from '@/app/api/v1/agenda/google/retorno/route'
+import { GET as eventosDaSemana } from '@/app/api/v1/agenda/eventos/route'
+import { POST as novaReuniao } from '@/app/api/v1/agenda/reunioes/route'
 import { GET as listarAgendas } from '@/app/api/v1/agenda/route'
 import { AgendaDaDeyzi } from '@/lib/agenda/deyzi'
 import type { EventoNovo, Google } from '@/lib/agenda/google'
@@ -57,6 +59,9 @@ class GoogleFalso implements Google {
     if (this.falharEvento) throw new Error('Google fora do ar')
     this.criados.push(e)
     return { id: 'evento-1', link: 'https://meet.google.com/abc-defg-hij' }
+  }
+  async eventos() {
+    return []
   }
   async revogar() {}
 }
@@ -443,5 +448,91 @@ describe('Configurações > Agenda (API)', () => {
     })
     expect(doMembro.status).toBe(204)
     expect(revogacoes).toEqual(['https://oauth2.googleapis.com/revoke'])
+  })
+})
+
+describe('Aba Agenda (API)', () => {
+  const ambiente = { ...process.env }
+  afterEach(() => {
+    process.env = { ...ambiente }
+    vi.unstubAllGlobals()
+  })
+  const semana = { de: '2026-12-14T04:00:00Z', ate: '2026-12-21T04:00:00Z' }
+
+  it('nova reunião sem Google: atividade "reunião"; com Google sem agenda conectada: erro claro', async () => {
+    const membro = await membroDe(dono, 'agenda-equipe')
+    const ok = await chamar(novaReuniao, {
+      token: membro.token,
+      body: { titulo: 'Reunião com a Ana', inicio: '2026-12-17T19:00:00Z', duracaoMin: 30 },
+    })
+    expect(ok.status).toBe(201)
+    expect(ok.body).toMatchObject({ titulo: 'Reunião com a Ana', concluida: false })
+
+    const semGoogle = await chamar(novaReuniao, {
+      token: membro.token,
+      body: { titulo: 'X', inicio: '2026-12-17T19:00:00Z', duracaoMin: 30, google: true },
+    })
+    expect(semGoogle.status).toBe(422)
+
+    const r = await chamar(eventosDaSemana, { token: membro.token, query: semana })
+    expect(r.status).toBe(200)
+    expect(r.body.googleConectado).toBe(false)
+    expect(r.body.reunioes.map((x: { titulo: string }) => x.titulo)).toContain('Reunião com a Ana')
+  })
+
+  it('com a agenda conectada: eventos do Google na semana, sem repetir a reunião do CRM; cria com Meet', async () => {
+    process.env.GOOGLE_CLIENT_ID = 'id'
+    process.env.GOOGLE_CLIENT_SECRET = 'segredo'
+    process.env.DOMINIO_CRM = 'crm.exemplo.com.br'
+    process.env.DADOS_SENSIVEIS_CHAVE = CHAVE
+    const chamadas = fingirGoogle(() =>
+      Response.json({
+        access_token: 'at',
+        expires_in: 3600,
+        id: 'ev-novo',
+        hangoutLink: 'https://meet.google.com/novo-link-xyz',
+        items: [
+          {
+            id: 'g1',
+            summary: 'Audiência',
+            start: { dateTime: '2026-12-16T14:00:00Z' },
+            end: { dateTime: '2026-12-16T15:00:00Z' },
+          },
+          {
+            id: 'g2',
+            summary: 'Reunião com Maria Souza (marcada pela Deyzi)',
+            hangoutLink: 'https://meet.google.com/abc-defg-hij',
+            start: { dateTime: '2026-12-16T13:00:00Z' },
+            end: { dateTime: '2026-12-16T13:30:00Z' },
+          },
+        ],
+      }),
+    )
+    const r = await chamar(eventosDaSemana, { token: dono.token, query: semana })
+    expect(r.status).toBe(200)
+    expect(r.body.googleConectado).toBe(true)
+    // g2 é a reunião que a Deyzi marcou (mesmo link do Meet): aparece só como reunião do CRM.
+    expect(r.body.google.map((e: { id: string }) => e.id)).toEqual(['g1'])
+    expect(chamadas.some((u) => u.includes('/events?'))).toBe(true)
+
+    const nova = await chamar(novaReuniao, {
+      token: dono.token,
+      body: {
+        titulo: 'Reunião interna',
+        inicio: '2026-12-18T15:00:00Z',
+        duracaoMin: 45,
+        google: true,
+      },
+    })
+    expect(nova.status).toBe(201)
+    expect(nova.body.descricao).toBe('Google Meet: https://meet.google.com/novo-link-xyz')
+  })
+
+  it('período inválido ou longo demais: 400', async () => {
+    const r = await chamar(eventosDaSemana, {
+      token: dono.token,
+      query: { de: '2026-12-01T00:00:00Z', ate: '2027-06-01T00:00:00Z' },
+    })
+    expect(r.status).toBe(400)
   })
 })
