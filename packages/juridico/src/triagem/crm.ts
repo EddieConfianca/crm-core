@@ -14,6 +14,7 @@ import {
   type MotivoPlanejamento,
   type RespostasBpc,
   type RespostasMaternidade,
+  type RespostasPlanejamento,
   type Tag,
 } from '@crmcore/regras'
 import type { Anotacao, EstadoDialogo, Leitura } from './dialogo'
@@ -135,11 +136,12 @@ export function camposDaTriagem(
   parcial?: Pick<EstadoDialogo, 'b1' | 'b2a'>,
 ): Record<string, Valor> {
   if (!leitura) return {}
-  if (leitura.fluxo === 'planejamento') return {}
   const campos =
     leitura.fluxo === 'maternidade'
       ? camposMaternidade(leitura.respostas)
-      : camposBpc(leitura.respostas)
+      : leitura.fluxo === 'planejamento'
+        ? camposPlanejamento(leitura.respostas)
+        : camposBpc(leitura.respostas)
   for (const a of anotacoes) {
     if (a.passo === 'B1') campos.maisAlguemNaCasa = a.texto
   }
@@ -241,6 +243,23 @@ function camposBpc(r: RespostasBpc): Record<string, Valor> {
   return c
 }
 
+function camposPlanejamento(r: RespostasPlanejamento): Record<string, Valor> {
+  const c: Record<string, Valor> = {}
+  if (r.idade !== undefined) c.idade = `${r.idade} anos`
+  if (r.tempoContribuicao !== undefined) {
+    c.tempoContribuicaoEstimado =
+      r.tempoContribuicao === 'nao_sabe'
+        ? 'não sabe'
+        : r.tempoContribuicao === 1
+          ? '1 ano'
+          : `${r.tempoContribuicao} anos`
+  }
+  if (r.servidorPublico !== undefined) {
+    c.servidorPublico = r.servidorPublico === 'nao_sabe' ? 'não sabe' : r.servidorPublico
+  }
+  return c
+}
+
 /** Dados sensíveis da triagem, para o app gravar cifrados em `dado_sensivel`. */
 export function sensiveisDaTriagem(leitura: Leitura | null): DadoSensivel[] {
   if (leitura?.fluxo === 'bpc' && leitura.respostas.temLaudo !== undefined) {
@@ -292,6 +311,9 @@ export const ROTULOS_CAMPOS_TRIAGEM: Record<string, string> = {
   rendaFamiliar: 'Renda da casa por mês',
   rendaPorPartes: 'Renda por partes',
   recebeBolsaFamilia: 'Recebe Bolsa Família',
+  idade: 'Idade',
+  tempoContribuicaoEstimado: 'Tempo de contribuição (estimativa do cliente)',
+  servidorPublico: 'Já foi servidor público',
 }
 
 /** "filhoAte5Anos" → "Filho com até 5 anos"; campo sem rótulo vira frase ("outro_campo" → "Outro campo"). */

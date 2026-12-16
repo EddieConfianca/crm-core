@@ -24,6 +24,11 @@ import {
   type ResultadoPlanejamento,
   type RespostasBpc,
   type RespostasMaternidade,
+  type RespostasPlanejamento,
+  type CampoPlanejamento,
+  IDADE_MAXIMA,
+  IDADE_MINIMA,
+  IDADE_MINIMA_TRABALHO,
 } from '@crmcore/regras'
 import {
   ehNaoSei,
@@ -51,9 +56,10 @@ import {
   inicio,
   MATERNIDADE,
   NAO_ENTENDI,
+  PLANEJAMENTO,
 } from './mensagens'
 import { detectarFluxo, type Fluxo } from './palavras-chave'
-import { passoBpc, passoMaternidade } from './passos'
+import { passoBpc, passoMaternidade, passoPlanejamento } from './passos'
 
 type Baloes = readonly string[]
 
@@ -104,9 +110,6 @@ export interface Balao {
 
 type Erro = { tipo: 'erro'; mensagem: string }
 
-/** Planejamento previdenciário não tem perguntas. */
-type SemRespostas = Record<string, never>
-
 export type Leitura =
   | {
       fluxo: 'maternidade'
@@ -114,7 +117,11 @@ export type Leitura =
       resultado: ResultadoMaternidade | Erro
     }
   | { fluxo: 'bpc'; respostas: RespostasBpc; resultado: ResultadoBpc | Erro }
-  | { fluxo: 'planejamento'; respostas: SemRespostas; resultado: ResultadoPlanejamento | Erro }
+  | {
+      fluxo: 'planejamento'
+      respostas: RespostasPlanejamento
+      resultado: ResultadoPlanejamento | Erro
+    }
 
 /** Texto livre que o bot guarda para a equipe ler (não vai para o motor). */
 export interface Anotacao {
@@ -154,6 +161,8 @@ export interface EstadoDialogo {
   bpc: RespostasBpc
   b1: EstadoB1
   b2a: { etapa: EtapaB2a; parcelas: ParcelaRenda[] }
+  /** Planejamento previdenciário. Ausente em estados salvos antes de 16/12. */
+  plan?: RespostasPlanejamento
   anotacoes: Anotacao[]
   /** Quantas vezes seguidas o bot não entendeu a pergunta em aberto. */
   falhas: number
@@ -172,6 +181,7 @@ interface Sessao {
   bpc: RespostasBpc
   b1: EstadoB1
   b2a: { etapa: EtapaB2a; parcelas: ParcelaRenda[] }
+  plan: RespostasPlanejamento
   anotacoes: Anotacao[]
 }
 
@@ -664,6 +674,80 @@ function perguntaBpc(s: Sessao, campo: keyof RespostasBpc): Pergunta {
   }
 }
 
+/* ------------------------- Planejamento previdenciário ------------------------- */
+
+const OPCOES_SERVIDOR: OpcaoTexto<boolean>[] = [
+  { valor: true, palavras: /\b(servidor|servidora|concursad|prefeitura|estado|federal|municipal)/ },
+  { valor: false, palavras: /\b(nunca|so (de )?carteira|so iniciativa privada|empresa privada)\b/ },
+]
+
+/** P2 aceita "não sei": a equipe confere depois pelo extrato. */
+function perguntaTempo(s: Sessao, idade: number, passo: string): Pergunta {
+  const faixa = { min: 0, max: idade - IDADE_MINIMA_TRABALHO }
+  return {
+    passo,
+    baloes: PLANEJAMENTO.tempoContribuicao,
+    esperado: { tipo: 'inteiro', ...faixa },
+    responder: (t, falhas) => {
+      if (ehNaoSei(t)) {
+        s.plan.tempoContribuicao = 'nao_sabe'
+        return avancar(PLANEJAMENTO.tempoNaoSabe)
+      }
+      const r = interpretarInteiro(t, faixa)
+      if (r.tipo !== 'ok') return repetirVariante(NAO_ENTENDI.tempoContribuicao, falhas)
+      s.plan.tempoContribuicao = r.valor
+      return avancar()
+    },
+  }
+}
+
+function perguntaPlanejamento(s: Sessao, campo: CampoPlanejamento): Pergunta {
+  const r = s.plan
+  const passo = passoPlanejamento(campo)
+  switch (campo) {
+    case 'idade':
+      return inteiro(
+        passo,
+        PLANEJAMENTO.idade,
+        { min: IDADE_MINIMA, max: IDADE_MAXIMA },
+        NAO_ENTENDI.idade,
+        (v) => {
+          r.idade = v
+        },
+      )
+    case 'tempoContribuicao':
+      return perguntaTempo(s, r.idade!, passo)
+    case 'servidorPublico':
+      return {
+        passo,
+        baloes: PLANEJAMENTO.servidorPublico,
+        esperado: { tipo: 'simNao' },
+        responder: (t, falhas) => {
+          const numero = falhas > 0 ? /^\s*([12])\s*$/.exec(t) : null
+          if (numero) {
+            r.servidorPublico = numero[1] === '1'
+            return avancar()
+          }
+          const sn = interpretarSimNao(t)
+          if (sn.tipo === 'ok') {
+            r.servidorPublico = sn.valor
+            return avancar()
+          }
+          if (sn.tipo === 'naoSei') {
+            r.servidorPublico = 'nao_sabe'
+            return avancar()
+          }
+          const e = interpretarEscolha(t, OPCOES_SERVIDOR)
+          if (e.tipo === 'ok') {
+            r.servidorPublico = e.valor
+            return avancar()
+          }
+          return repetirVariante(NAO_ENTENDI.simNao, falhas)
+        },
+      }
+  }
+}
+
 /* ------------------------------ Passo a passo ------------------------------ */
 
 function chamar<R>(f: () => R): R | Erro {
@@ -692,7 +776,11 @@ function ler(s: Sessao): Leitura | null {
     }
   }
   if (s.fluxo === 'planejamento') {
-    return { fluxo: 'planejamento', respostas: {}, resultado: chamar(() => desfechoPlanejamento()) }
+    return {
+      fluxo: 'planejamento',
+      respostas: s.plan,
+      resultado: chamar(() => desfechoPlanejamento(s.plan)),
+    }
   }
   return null
 }
@@ -700,10 +788,10 @@ function ler(s: Sessao): Leitura | null {
 /** Próxima pergunta, pedida pelo motor; `null` quando há desfecho (ou erro). */
 function proxima(s: Sessao, l: Leitura | null): Pergunta | null {
   if (l === null) return perguntaInicio(s)
-  if (l.resultado.tipo !== 'pergunta' || l.fluxo === 'planejamento') return null
-  return l.fluxo === 'maternidade'
-    ? perguntaMaternidade(s, l.resultado.campo)
-    : perguntaBpc(s, l.resultado.campo)
+  if (l.resultado.tipo !== 'pergunta') return null
+  if (l.fluxo === 'maternidade') return perguntaMaternidade(s, l.resultado.campo)
+  if (l.fluxo === 'planejamento') return perguntaPlanejamento(s, l.resultado.campo)
+  return perguntaBpc(s, l.resultado.campo)
 }
 
 function baloesFinais(l: Leitura, fim: TextosFim): Baloes {
@@ -717,7 +805,11 @@ function baloesFinais(l: Leitura, fim: TextosFim): Baloes {
   }
   if (l.fluxo === 'planejamento') {
     const r = l.resultado
-    return r.tipo === 'desfecho' ? DESFECHO_PLANEJAMENTO[r.motivo] : fim.erro
+    return r.tipo === 'desfecho'
+      ? DESFECHO_PLANEJAMENTO[r.motivo]
+      : r.tipo === 'erro'
+        ? fim.erro
+        : []
   }
   const r = l.resultado
   return r.tipo === 'desfecho' ? DESFECHO_BPC[r.motivo] : r.tipo === 'erro' ? fim.erro : []
@@ -745,8 +837,8 @@ export interface PassoDialogo {
 }
 
 function sessao(estado: EstadoDialogo, config: ConfigTriagem): Sessao {
-  const { falhas: _f, passo: _p, encerrada: _e, ...resto } = structuredClone(estado)
-  return { ...resto, config }
+  const { falhas: _f, passo: _p, encerrada: _e, plan, ...resto } = structuredClone(estado)
+  return { ...resto, plan: plan ?? {}, config }
 }
 
 function fechar(
@@ -771,6 +863,7 @@ export function iniciarDialogo(config: ConfigTriagem): PassoDialogo {
     bpc: {},
     b1: {},
     b2a: { etapa: 'trabalho', parcelas: [] },
+    plan: {},
     anotacoes: [],
   }
   const pergunta = proxima(s, null)!

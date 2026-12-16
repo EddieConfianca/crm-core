@@ -502,18 +502,29 @@ describe('bot de triagem', () => {
     expect(notas).toHaveLength(1)
   })
 
-  it('planejamento previdenciário (opção 3): qualificado na hora e tarefa de contato hoje', async () => {
+  it('planejamento previdenciário (opção 3): 3 perguntas, qualificado e tarefa de contato hoje', async () => {
     const numero = novoNumero()
-    const conversaId = await conversar(bot, numero, 'Oi', '3')
+    const conversaId = await conversar(bot, numero, 'Oi', '3', '54', '28', 'não')
     const [n] = await sql<
-      { etapa: string; status: string; servico: string | null; negocio_id: string }[]
+      {
+        etapa: string
+        status: string
+        servico: string | null
+        negocio_id: string
+        campos: Record<string, unknown>
+      }[]
     >`
-      select e.nome as etapa, n.status, s.nome as servico, n.id as negocio_id
+      select e.nome as etapa, n.status, s.nome as servico, n.id as negocio_id, t.campos
       from triagem t join negocio n on n.id = t.negocio_id join etapa e on e.id = n.etapa_id
       left join servico s on s.id = n.servico_id
       where t.conversa_id = ${conversaId}
     `
     expect(n).toMatchObject({ etapa: 'Qualificado', status: 'aberto' })
+    expect(n!.campos).toMatchObject({
+      idade: '54 anos',
+      tempoContribuicaoEstimado: '28 anos',
+      servidorPublico: false,
+    })
     const tarefas = await sql<{ titulo: string; data_vencimento: Date }[]>`
       select titulo, data_vencimento from atividade where negocio_id = ${n!.negocio_id}
     `

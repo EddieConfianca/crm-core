@@ -63,9 +63,25 @@ export const BOAS_VINDAS: Record<Fluxo, Baloes> = {
     'Entendi, é sobre o benefício para a criança.',
     'Vou te fazer algumas perguntas rápidas. Pode responder do seu jeito.',
   ],
-  // Textos aprovados pelo dono em 15/12. Sem perguntas: o 2º balão está em DESFECHO_PLANEJAMENTO.
-  planejamento: ['Entendi, é sobre planejamento previdenciário.'],
+  // Roteiro de 16/12: conversa informal primeiro, sem extrato, sem preço e sem estimativa.
+  planejamento: [
+    'Entendi, é sobre planejamento previdenciário.',
+    'Pra eu entender o seu momento, vou te fazer 3 perguntas rápidas. Pode responder do seu jeito, sem precisar de documento nenhum.',
+  ],
 }
+
+/* ------------------------- Planejamento previdenciário ------------------------- */
+
+export const PLANEJAMENTO = {
+  idade: ['Quantos anos você tem?'],
+  tempoContribuicao: [
+    'E mais ou menos quantos anos você já contribuiu para o INSS? Conta carteira assinada, carnê, MEI, tudo junto. Pode ser uma estimativa.',
+  ],
+  tempoNaoSabe: ['Sem problema, a equipe confere isso com você depois.'],
+  servidorPublico: [
+    'Última: você já trabalhou como servidor público (concursado em prefeitura, estado ou governo federal)?',
+  ],
+} satisfies Record<string, Baloes>
 
 /* ---------------------------- Salário-maternidade ---------------------------- */
 
@@ -230,6 +246,14 @@ export const NAO_ENTENDI = {
     ['Desculpe, não entendi. Me diga só o número de anos. Exemplo: 6'],
     ['Pode ser um número aproximado, só com algarismos. Exemplo: 12'],
   ],
+  idade: [
+    ['Desculpe, não entendi. Me diga só a sua idade em anos. Exemplo: 54'],
+    ['Me manda só o número da sua idade, com algarismos. Exemplo: 47'],
+  ],
+  tempoContribuicao: [
+    ['Desculpe, não entendi. Me diga só o número de anos, mesmo que aproximado. Exemplo: 25'],
+    ['Pode ser um chute, só com algarismos. Se não tiver ideia, responda "não sei".'],
+  ],
   irmaos: [
     ['Desculpe, não entendi. Me diga só quantos são. Exemplo: 2 (ou 0, se não tiver)'],
     ['Me manda só o número de irmãos e irmãs solteiros na casa. Se não tiver nenhum, mande 0.'],
@@ -316,6 +340,7 @@ export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
 
 export const DESFECHO_PLANEJAMENTO: Record<MotivoPlanejamento, Baloes> = {
   planejamento_previdenciario: [
+    'Obrigada por me contar! Com essas informações já dá para começar a entender o seu caso.',
     'Esse atendimento é feito por um especialista da nossa equipe. Já passei seu contato e a gente te chama por aqui em breve, em horário comercial.',
   ],
 }

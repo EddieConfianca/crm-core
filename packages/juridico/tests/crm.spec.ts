@@ -150,8 +150,10 @@ describe('rótulos dos campos da triagem', () => {
 })
 
 describe('planejamento previdenciário', () => {
-  it('qualificado, tarefa de contato hoje, nota legível e sem campos', () => {
-    const c = conclusaoDaTriagem(digitar('3').leitura)
+  const COMPLETO = ['3', '54', '28', 'não'] as const
+
+  it('qualificado, tarefa de contato hoje e nota com as 3 respostas', () => {
+    const c = conclusaoDaTriagem(digitar(...COMPLETO).leitura)
     expect(c).toMatchObject({
       resultado: 'reuniao',
       codigo: 'planejamento_previdenciario',
@@ -166,9 +168,22 @@ describe('planejamento previdenciário', () => {
     expect(c!.resumo).toContain('Triagem da Deyzi: Planejamento previdenciário')
     expect(c!.resumo).toContain('Motivo: Planejamento previdenciário: contato da equipe')
     expect(c!.resumo).toContain('Contato da equipe: hoje')
-    expect(c!.resumo).not.toContain('Respostas:')
-    expect(camposDaTriagem(digitar('3').leitura)).toEqual({})
-    expect(sensiveisDaTriagem(digitar('3').leitura)).toEqual([])
+    expect(c!.resumo).toContain('- Idade: 54 anos')
+    expect(c!.resumo).toContain('- Tempo de contribuição (estimativa do cliente): 28 anos')
+    expect(c!.resumo).toContain('- Já foi servidor público: não')
+    expect(c!.resumo).toContain('Regras 0.6.0')
+    expect(sensiveisDaTriagem(digitar(...COMPLETO).leitura)).toEqual([])
+  })
+
+  it('sem conclusão enquanto faltam respostas; campos parciais ficam para quem abandona', () => {
+    const l = digitar('3', '54').leitura
+    expect(conclusaoDaTriagem(l)).toBeNull()
+    expect(camposDaTriagem(l)).toEqual({ idade: '54 anos' })
+    expect(camposDaTriagem(digitar('3', '58', 'não sei', 'não sei').leitura)).toEqual({
+      idade: '58 anos',
+      tempoContribuicaoEstimado: 'não sabe',
+      servidorPublico: 'não sabe',
+    })
   })
 
   it('outros desfechos não mudam o título da tarefa', () => {

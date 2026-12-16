@@ -1,4 +1,9 @@
-import type { CampoBpc, CampoMaternidade, RespostasMaternidade } from '@crmcore/regras'
+import type {
+  CampoBpc,
+  CampoMaternidade,
+  CampoPlanejamento,
+  RespostasMaternidade,
+} from '@crmcore/regras'
 
 /**
  * Código do passo em docs/roteiros.md para o campo que o motor pediu.
@@ -34,4 +39,14 @@ export function passoMaternidade(campo: CampoMaternidade, r: RespostasMaternidad
 
 export function passoBpc(campo: CampoBpc): string {
   return PASSO_BPC[campo]
+}
+
+const PASSO_PLANEJAMENTO: Record<CampoPlanejamento, string> = {
+  idade: 'P1',
+  tempoContribuicao: 'P2',
+  servidorPublico: 'P3',
+}
+
+export function passoPlanejamento(campo: CampoPlanejamento): string {
+  return PASSO_PLANEJAMENTO[campo]
 }
