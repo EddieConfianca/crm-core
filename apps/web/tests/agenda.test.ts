@@ -204,11 +204,11 @@ describe('Deyzi oferece horários e marca a reunião', () => {
       AGENDA.confirmada('quarta, 16/12, às 9h', 'https://meet.google.com/abc-defg-hij', true),
     )
 
-    const [contato] = await sql<{ email: string | null }[]>`
+    const [doContato] = await sql<{ email: string | null }[]>`
       select c.email from triagem t join contato c on c.id = t.contato_id
       where t.conversa_id = ${conversaId}
     `
-    expect(contato!.email).toBe('maria.souza@gmail.com')
+    expect(doContato!.email).toBe('maria.souza@gmail.com')
 
     const a = await atendimentoDe(conversaId)
     expect(a.etapa).toBe('Reunião agendada')
