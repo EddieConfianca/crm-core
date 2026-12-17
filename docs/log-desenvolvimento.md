@@ -785,6 +785,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** nenhuma.
 - **Pendências:** nenhuma.
 
+### 16/12 — PR #39: perguntas do planejamento previdenciário na Deyzi (E8)
+
+- **O que mudou:** pedido do dono. A opção 3 deixa de fechar na hora: a Deyzi faz 3 perguntas informais, uma de cada vez — idade (P1), tempo de contribuição estimado pela pessoa (P2, aceita "não sei") e se já foi servidor público (P3, sim/não/não sei). Sem preço, sem estimativa de aposentadoria e sem pedir extrato. `packages/regras/planejamento.ts`: `desfechoPlanejamento(respostas)` pede os campos na ordem e, completo, devolve sempre `marcar_reuniao` com retorno no mesmo dia (ninguém é descartado); idade fora de 16–100 ou tempo maior que a idade menos 14 é erro (o diálogo pergunta de novo antes); `VERSAO_REGRAS` 0.6.0. `packages/juridico`: perguntas P1–P3 no diálogo (estado `plan`; estados antigos sem o campo continuam valendo), textos novos, campos e rótulos na nota ("Idade", "Tempo de contribuição (estimativa do cliente)", "Já foi servidor público"). `docs/roteiros.md`: fluxo 3 reescrito com o guia da equipe (relatório preliminar R$ 300, completo R$ 2.000). Testes em `packages/regras`, `packages/juridico` e `apps/web/tests/bot-whatsapp.test.ts`.
+- **Decisões:** a equipe vende o relatório, não a Deyzi; a Deyzi não dá estimativa de quando a pessoa se aposenta; perguntas: idade, tempo estimado e servidor público, sem ocupação atual (dono, 16/12).
+- **Pendências:** Deyzi oferecer horário na agenda do Dr. Antonio (próximo PR, Google Agenda); revisar a faixa etária da campanha (48–62 hoje × 40–50 sugerido) junto com a localização Manaus + 40 km.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -869,3 +875,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 13/12 | F3 com fontes plugáveis; n8n agenda e TypeScript decide; requerimento INSS com conferência assistida (sem API pública) | Dono | `docs/planejamento/` (revisão 13/12); PR #35 |
 | 15/12 | Opção 3 da Deyzi: planejamento previdenciário, qualificado na hora, sem perguntas, com tarefa de contato no mesmo dia | Dono | `packages/regras/src/planejamento.ts`, `packages/juridico/src/triagem/`; PR #36 |
 | 16/12 | Instagram e Facebook na caixa de Conversas por app da Meta no portfólio do cliente (sem Tech Provider); Deyzi nas três redes; equipe responde pelo CRM | Dono | `apps/web/lib/bot/meta.ts`, `supabase/migrations/20261216120100_conversa_redes.sql`; PR #37 |
+| 16/12 | Planejamento previdenciário: Deyzi faz 3 perguntas informais (idade, tempo estimado, servidor público), sem preço nem estimativa; ninguém é descartado; a equipe vende o relatório (R$ 300 / R$ 2.000) | Dono | `packages/regras/src/planejamento.ts`, `docs/roteiros.md`; PR #39 |

@@ -108,9 +108,39 @@ Os dois ramos terminam na mesma análise PG; só a falta de carteira (M3, e M6a 
 
 O salário mínimo é parâmetro da configuração, atualizado todo janeiro.
 
-## Fluxo 3 — Análise preliminar de aposentadoria
+## Fluxo 3 — Planejamento previdenciário
 
-**A1. Coletar documentos:** RG, CPF, comprovante de residência e CNIS. Com os arquivos recebidos, o caso vai para análise do advogado.
+Roteiro de 16/12, pedido do dono (substitui a "análise preliminar de aposentadoria" com coleta de
+documentos: pedir extrato logo de cara espanta, as pessoas somem).
+
+**Por que existe:** a pessoa com 50 e poucos anos e quase 30 de contribuição acha que já tem
+direito, pede sozinha no INSS e recebe menos do que deveria. O planejamento escolhe, entre as regras
+(transições e permanente), a mais vantajosa. Serve também para quem aposenta daqui a décadas e quer
+saber quanto e com que valor contribuir para chegar a uma renda que faça sentido.
+
+**Conversa da Deyzi (informal, sem documento, sem preço, sem estimativa):**
+
+1. **P1.** Quantos anos você tem? (16 a 100; fora disso pergunta de novo)
+2. **P2.** Mais ou menos quantos anos já contribuiu para o INSS? (estimativa da pessoa; "não sei"
+   vale; mais que a idade menos 14 pergunta de novo)
+3. **P3.** Já trabalhou como servidor público? (sim, não ou não sei; regime próprio: a equipe avalia)
+
+Com as três respostas: **marcar reunião**, sempre. Ninguém é descartado (o escritório quer atender
+também quem aposenta daqui a 30 anos) e a ocupação atual não é perguntada: o auxiliar de portaria de
+hoje pode ter 20 anos de banco com salário alto. Tarefa "Entrar em contato: planejamento
+previdenciário" no mesmo dia; as respostas vão na nota da triagem.
+
+**Para a equipe (quem vende é a equipe, não o bot):**
+
+| Produto | Valor | O que entrega |
+| --- | --- | --- |
+| Relatório preliminar | R$ 300 | Sucinto, a partir do extrato de contribuições importado no sistema de cálculo: tempo de contribuição e idade em anos, meses e dias; cada regra com seus requisitos, se já preenche ou o que falta; pendências apontadas sem resolver |
+| Relatório completo | R$ 2.000 (R$ 2.300 com o preliminar) | Minucioso: pendências no histórico, contribuições abaixo do mínimo a complementar, regularização, retorno do investimento (quanto já pagou e quanto volta) e contribuição futura para ajustar a renda mensal inicial |
+
+O preliminar é o gancho para o completo. Abordagem: ganhar confiança primeiro, entender o cenário,
+e só com a pessoa à vontade vender o relatório e pedir o extrato. Público forte: 40 a 50 anos,
+servidor público e bancário (a campanha de 16/12 está em 48 a 62 anos: revisar junto com a correção
+da localização para Manaus + 40 km).
 
 ## Estado em 13/12/2026
 

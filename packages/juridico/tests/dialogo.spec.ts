@@ -13,6 +13,7 @@ import {
   LISTA,
   MATERNIDADE,
   NAO_ENTENDI,
+  PLANEJAMENTO,
 } from '../src/triagem/mensagens'
 
 const FIM: TextosFim = { encerrada: ['fim da conversa'], erro: ['erro do motor'] }
@@ -67,10 +68,22 @@ describe('início', () => {
   })
 })
 
-describe('planejamento previdenciário (opção 3)', () => {
-  it('"3" na 1ª mensagem: qualificado na hora, sem perguntas, com os dois textos aprovados', () => {
+describe('planejamento previdenciário (opção 3, roteiro de 16/12)', () => {
+  it('"3": conversa informal com 3 perguntas, uma de cada vez', () => {
     const c = digitar('3')
     expect(c.leitura?.fluxo).toBe('planejamento')
+    expect(c.encerrada).toBe(false)
+    expect(c.passo).toBe('P1')
+    expect(doBot(c).slice(-3)).toEqual([...BOAS_VINDAS.planejamento, ...PLANEJAMENTO.idade])
+    expect(ultimoDoBot(digitar('3', 'tenho 54'))).toBe(PLANEJAMENTO.tempoContribuicao[0])
+    expect(ultimoDoBot(digitar('3', '54', 'uns 28 anos de carteira'))).toBe(
+      PLANEJAMENTO.servidorPublico[0],
+    )
+  })
+
+  it('com as 3 respostas: qualificado, contato no mesmo dia, sem preço nem pedido de extrato', () => {
+    const c = digitar('3', '54', '28', 'não')
+    expect(respostas(c)).toEqual({ idade: 54, tempoContribuicao: 28, servidorPublico: false })
     expect(resultado(c)).toMatchObject({
       tipo: 'desfecho',
       desfecho: 'marcar_reuniao',
@@ -78,10 +91,38 @@ describe('planejamento previdenciário (opção 3)', () => {
       retornoEmDias: 0,
     })
     expect(c.encerrada).toBe(true)
-    expect(doBot(c).slice(-2)).toEqual([
-      ...BOAS_VINDAS.planejamento,
-      ...DESFECHO_PLANEJAMENTO.planejamento_previdenciario,
-    ])
+    expect(doBot(c).slice(-2)).toEqual([...DESFECHO_PLANEJAMENTO.planejamento_previdenciario])
+    const tudo = doBot(c).join(' ').toLowerCase()
+    expect(tudo).not.toMatch(/r\$|extrato|cnis/)
+  })
+
+  it('"não sei" no tempo de contribuição vale como resposta', () => {
+    const c = digitar('3', '58', 'não sei', 'sim')
+    expect(respostas(c)).toEqual({
+      idade: 58,
+      tempoContribuicao: 'nao_sabe',
+      servidorPublico: true,
+    })
+    expect(doBot(c)).toContain(PLANEJAMENTO.tempoNaoSabe[0])
+  })
+
+  it('servidor: aceita "trabalhei na prefeitura", "nunca fui" e "não sei"', () => {
+    expect(respostas(digitar('3', '50', '20', 'trabalhei 10 anos na prefeitura'))).toMatchObject({
+      servidorPublico: true,
+    })
+    expect(respostas(digitar('3', '50', '20', 'nunca fui'))).toMatchObject({
+      servidorPublico: false,
+    })
+    expect(respostas(digitar('3', '50', '20', 'não sei'))).toMatchObject({
+      servidorPublico: 'nao_sabe',
+    })
+  })
+
+  it('idade fora da faixa ou tempo maior que a idade permite: pergunta de novo', () => {
+    expect(ultimoDoBot(digitar('3', '200'))).toBe(NAO_ENTENDI.idade[0]![0])
+    const c = digitar('3', '30', '25')
+    expect(c.passo).toBe('P2')
+    expect(ultimoDoBot(c)).toBe(NAO_ENTENDI.tempoContribuicao[0]![0])
   })
 
   it('por palavra ("quero me aposentar") e depois da lista numerada', () => {
@@ -91,7 +132,7 @@ describe('planejamento previdenciário (opção 3)', () => {
   })
 
   it('depois do desfecho o bot não pergunta mais nada', () => {
-    expect(ultimoDoBot(digitar('3', 'oi?'))).toBe(ENCERRADA[0])
+    expect(ultimoDoBot(digitar('3', '54', '28', 'não', 'oi?'))).toBe(ENCERRADA[0])
   })
 })
 
