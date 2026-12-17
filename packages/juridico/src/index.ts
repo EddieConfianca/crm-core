@@ -4,6 +4,7 @@
  * Funções puras, sem I/O: quem fala com o WhatsApp, o banco e a IA é o app
  * (apps/web/lib/bot). Desfecho sempre pelo motor de regras (@crmcore/regras).
  */
+export * from './agenda/horarios'
 export * from './triagem/bot'
 export * from './triagem/crm'
 export * from './triagem/dialogo'

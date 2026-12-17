@@ -282,10 +282,10 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 ### E12 — Agenda
 
 - **Objetivo:** reuniões marcadas pelo bot na agenda da equipe.
-- **Fase:** F2 (marco M10).
-- **Status:** pendente.
-- **PRs:** —
-- **Entregas previstas:** Google Agenda OAuth por usuário, reuniões criadas pelo bot. Infra: Google Cloud OAuth (Agenda).
+- **Fase:** F1 (antecipado da F2 pelo dono em 16/12).
+- **Status:** em andamento: Deyzi oferece horários e marca a reunião com Google Meet (#40); falta a aba Agenda (#41).
+- **PRs:** #40
+- **Entregas previstas:** Google Agenda OAuth por usuário, reuniões criadas pelo bot, aba Agenda. Infra: Google Cloud OAuth (Agenda), README passo 14. Depois: remarcar/cancelar pelo WhatsApp, lembrete no dia, feriados.
 
 ### E13 — Processos e intimações
 
@@ -791,6 +791,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** a equipe vende o relatório, não a Deyzi; a Deyzi não dá estimativa de quando a pessoa se aposenta; perguntas: idade, tempo estimado e servidor público, sem ocupação atual (dono, 16/12).
 - **Pendências:** Deyzi oferecer horário na agenda do Dr. Antonio (próximo PR, Google Agenda); revisar a faixa etária da campanha (48–62 hoje × 40–50 sugerido) junto com a localização Manaus + 40 km.
 
+### 16/12 — PR #40: Deyzi oferece horários e marca a reunião no Google Agenda (E12, E8)
+
+- **O que mudou:** pedido do dono. No desfecho "marcar reunião" (salário-maternidade, BPC e planejamento), com a agenda conectada, a Deyzi troca o "vou passar seu contato" por uma frase chamativa ("Você pode ter direito ao salário-maternidade!") e oferece 3 horários livres numerados + "nenhum desses horários serve". Escolheu: a Deyzi pede o e-mail para o convite ("não tenho" ou 2 tentativas: marca sem convidado; e-mail salvo no contato se ele não tinha), o CRM confere de novo no Google (freeBusy), cria o evento com Google Meet e a pessoa como convidada (o Google manda o convite), manda a data e o link, grava a atividade "reunião" no atendimento, move para "Reunião agendada" e conclui as tarefas abertas do bot. Ocupado no meio do caminho: oferece os livres de novo. "Nenhum", 3 respostas não entendidas ou falha do Google: tarefa "Combinar horário de reunião" para a equipe. Sem agenda ou sem horário livre: como antes. `packages/juridico`: `agenda/horarios.ts` (horários livres por dia e faixa no fuso da conta, espalhados por dia; função pura, testada) e etapa `agenda` no bot (`oferecerAgenda`, escolha por número ou dia da semana, `confirmarReuniao`, `reoferecerAgenda`). `apps/web`: `lib/agenda/google.ts` (OAuth, freeBusy, evento com Meet e revogação direto na API REST, sem biblioteca), `lib/agenda/deyzi.ts`, bot (`agendar`/`gravarAgenda`), rotas `/api/v1/agenda` (listar, PATCH agenda da Deyzi e horários, DELETE com revogação) e `/api/v1/agenda/google/conectar|retorno` (state em cookie httpOnly), seção **Configurações > Agenda**. Banco: `integracao_google_agenda` com `email`, `usada_pelo_bot` (uma por conta), `horarios_bot`; token cifrado (pgcrypto, `DADOS_SENSIVEIS_CHAVE`) e auditoria sem o token; funções `agenda_google_conectar/desconectar/token`, `agenda_do_bot`, `agenda_definir_do_bot/horarios`, `bot_atendimento_marcar_reuniao`, `bot_atendimento_tarefa_equipe`. `GOOGLE_CLIENT_ID/SECRET` no `.env`/compose; README passo 14; `docs/core/endpoints-api.md` (rotas em `/agenda`, não em `/integracoes/google`). Testes: `packages/juridico/tests/horarios.spec.ts`, `agenda-bot.spec.ts`, `packages/db/tests/agenda.spec.ts`, `apps/web/tests/agenda.test.ts`.
+- **Decisões:** agenda E12 antecipada para a F1; reunião online pelo Google Meet, primeira conversa gratuita; horários padrão seg.–sex. 9–12 e 14–17, 30 min, 2 h de antecedência, 3 opções em 5 dias de atendimento; o convidado vê título e descrição, então só o nome da pessoa e o do escritório e um texto genérico (nada do caso; o id da conversa vai em propriedade privada do evento); app OAuth no Google Cloud do escritório, publicado (Gmail comum: aviso de app não verificado) (dono, 16/12).
+- **Pendências:** dono: criar o app OAuth e preencher `GOOGLE_*` (passo 14) e o Dr. Antonio conectar a agenda; aba Agenda (#41); remarcar/cancelar pelo WhatsApp; lembrete no dia; feriados nos horários.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -876,3 +882,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 15/12 | Opção 3 da Deyzi: planejamento previdenciário, qualificado na hora, sem perguntas, com tarefa de contato no mesmo dia | Dono | `packages/regras/src/planejamento.ts`, `packages/juridico/src/triagem/`; PR #36 |
 | 16/12 | Instagram e Facebook na caixa de Conversas por app da Meta no portfólio do cliente (sem Tech Provider); Deyzi nas três redes; equipe responde pelo CRM | Dono | `apps/web/lib/bot/meta.ts`, `supabase/migrations/20261216120100_conversa_redes.sql`; PR #37 |
 | 16/12 | Planejamento previdenciário: Deyzi faz 3 perguntas informais (idade, tempo estimado, servidor público), sem preço nem estimativa; ninguém é descartado; a equipe vende o relatório (R$ 300 / R$ 2.000) | Dono | `packages/regras/src/planejamento.ts`, `docs/roteiros.md`; PR #39 |
+| 16/12 | Agenda (E12) antecipada para a F1: Deyzi oferece 3 horários livres do Google Agenda do advogado e marca reunião online e gratuita (Google Meet); cliente convidado pelo e-mail que dá à Deyzi; para o Google só nomes e texto genérico | Dono | `packages/juridico/src/agenda/horarios.ts`, `apps/web/lib/agenda/`; PR #40 |

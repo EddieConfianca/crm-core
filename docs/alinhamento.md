@@ -32,7 +32,7 @@ A documentação do CRM Core serve como base sem reescrita: contato com telefone
 | Avisar o n8n quando algo muda | Automação com ação `webhook` e gatilhos como `negocio.ganho` e `negocio.etapa_alterada` |
 | Tarefa para o advogado júnior | Ação `criar_tarefa` em automação |
 | Rastrear o que o bot fez | Auditoria de todas as alterações e tabela `evento` |
-| Reunião no Google Agenda | Integração OAuth por usuário, já desenhada (pós-MVP do core) |
+| Reunião no Google Agenda | Integração OAuth por usuário; antecipada para a F1 em 16/12: a Deyzi oferece horários e marca com Google Meet (PR #40) |
 
 ## Conflito com a tese do produto
 

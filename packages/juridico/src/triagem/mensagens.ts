@@ -276,7 +276,7 @@ export function avisoDia1(mesAno: string): string {
 
 /* -------------------------------- Desfechos -------------------------------- */
 
-const REUNIAO = 'Vou passar o seu contato para o advogado marcar um horário com você.'
+export const REUNIAO = 'Vou passar o seu contato para o advogado marcar um horário com você.'
 const HUMANO = 'Uma pessoa da nossa equipe vai continuar com você aqui mesmo, tá bom?'
 
 export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
@@ -394,4 +394,41 @@ export const WHATSAPP = {
   ],
   /** Falha do sistema no meio da conversa: a conversa passa para a equipe. */
   erroInterno: ['Tive um probleminha aqui. Uma pessoa da equipe vai continuar com você em breve.'],
+}
+
+/* ---------------------------------- Agenda ---------------------------------- */
+
+/**
+ * Agenda do advogado (E12, 16/12): com a agenda conectada, o desfecho "marcar reunião" troca o
+ * aviso de contato pela frase chamativa e pelos horários livres.
+ */
+export const AGENDA = {
+  chamativa: {
+    maternidade: 'Você pode ter direito ao salário-maternidade!',
+    bpc: 'A criança pode ter direito ao BPC/LOAS!',
+    planejamento: 'Dá para planejar a sua aposentadoria pela regra mais vantajosa para você.',
+  } satisfies Record<Fluxo, string>,
+  oferta: (nomeAdvogado: string) =>
+    `Quer marcar uma conversa online e gratuita com ${nomeAdvogado}, pelo Google Meet? É só responder com o número do horário:`,
+  nenhum: 'nenhum desses horários serve',
+  semHorario: [
+    'Sem problema! Vou passar seu contato para a equipe combinar outro horário com você.',
+  ],
+  ocupado: ['Esse horário acabou de ser preenchido. Veja os que ainda estão livres:'],
+  ocupadoSemOutros: ['Esse horário acabou de ser preenchido.'],
+  pedirEmail: [
+    'Ótimo! Qual é o seu e-mail? Vou te mandar o convite da reunião por lá. Se não tiver, é só responder "não tenho".',
+  ],
+  emailNaoEntendi: [
+    'Não consegui entender o e-mail. Me manda só o endereço, por exemplo: maria@gmail.com. Se não tiver, responda "não tenho".',
+  ],
+  confirmada: (quando: string, link: string | null, comEmail = false): Baloes => [
+    `Pronto, reunião marcada para ${quando}, online pelo Google Meet!`,
+    ...(link ? [`Link da reunião: ${link}`] : []),
+    ...(comEmail ? ['Também te mandei o convite por e-mail.'] : []),
+    link
+      ? 'É só entrar pelo link no horário marcado. Até lá!'
+      : 'A equipe te manda o link da reunião por aqui antes do horário. Até lá!',
+  ],
+  naoEntendi: 'Desculpe, não entendi. Me responde só com o número do horário:',
 }

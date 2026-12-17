@@ -263,6 +263,11 @@ services:
       META_PAGE_ID: ${META_PAGE_ID:-}
       META_PAGE_TOKEN: ${META_PAGE_TOKEN:-}
       META_INSTAGRAM_ID: ${META_INSTAGRAM_ID:-}
+      # Google Agenda da Deyzi (README, passo 14): app OAuth no Google Cloud do escritório.
+      # Retorno do login em https://<domínio>/api/v1/agenda/google/retorno.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DOMINIO_CRM: ${DOMINIO_CRM}
       # Chave do pgcrypto para CPF e laudo (dado_sensivel). Perder = não abrir mais esses dados.
       DADOS_SENSIVEIS_CHAVE: ${DADOS_SENSIVEIS_CHAVE:-}
     ports:

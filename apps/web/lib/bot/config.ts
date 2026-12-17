@@ -20,6 +20,8 @@ export interface ConfigBot {
   chaveCifra: string
   /** Instagram e Facebook (Messenger): app da Meta no portfólio do próprio cliente. */
   meta: ConfigMeta
+  /** Domínio público do CRM (DOMINIO_CRM), para o link da conversa no evento da agenda. */
+  dominioCrm: string
 }
 
 export interface ConfigMeta {
@@ -54,6 +56,10 @@ export function lerConfigBot(env: Record<string, string | undefined> = process.e
     groqModeloAudio: env.GROQ_MODELO_AUDIO || 'whisper-large-v3-turbo',
     esperaMs: Number.isFinite(espera) && espera >= 0 ? Math.min(espera, 30) * 1000 : 4000,
     chaveCifra: env.DADOS_SENSIVEIS_CHAVE ?? '',
+    dominioCrm: (env.DOMINIO_CRM ?? '')
+      .trim()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/+$/, ''),
     meta: {
       segredoApp: env.META_APP_SECRET ?? '',
       tokenVerificacao: env.META_VERIFY_TOKEN ?? '',

@@ -50,6 +50,13 @@
       "when": 1797422400000,
       "tag": "20261216120000_conversa_canal",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797508800000,
+      "tag": "20261217120000_agenda_google",
+      "breakpoints": true
     }
   ]
 }

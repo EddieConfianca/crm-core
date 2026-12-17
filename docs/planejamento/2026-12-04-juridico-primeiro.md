@@ -23,7 +23,7 @@ Fork: por ora o jurídico segue neste repositório; código só do jurídico vai
 - E10 Telas do MVP (F1): Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
 - E11 Operação do piloto (F1): número novo, textos aprovados pelo advogado, aviso LGPD, treinamento da equipe, piloto fechado e aberto.
 - E9 Assinatura digital (F2) — inalterado.
-- E12 Agenda (F2): Google Agenda OAuth por usuário, reuniões criadas pelo bot.
+- E12 Agenda (F2; **antecipada para a F1 em 16/12**): Google Agenda OAuth por usuário, reuniões criadas pelo bot (Deyzi oferece horários e marca com Google Meet, PR #40), aba Agenda.
 - E13 Processos e intimações (F3): cadastro de processo por número CNJ, movimentações pela API DataJud, intimações pelo DJEN por OAB, deduplicação, vínculo com negócio.
 - E14 Prazos (F3): cálculo em dias úteis com feriados nacionais e forenses por tribunal, auditoria do cálculo, agenda de audiências e perícias, alertas no WhatsApp da equipe.
 - E15 Financeiro (F4): honorários contratuais e de êxito, cobrança Pix (Cora), destaque de honorários em RPV, conciliação.

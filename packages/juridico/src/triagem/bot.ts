@@ -19,7 +19,17 @@ import {
   type PerguntaAberta,
   type TextosFim,
 } from './dialogo'
-import { AVISO_LGPD, PERGUNTA_ASSUNTO, saudacao, WHATSAPP } from './mensagens'
+import { descreverHorario, type Intervalo } from '../agenda/horarios'
+import {
+  AGENDA,
+  AVISO_LGPD,
+  DESFECHO_PLANEJAMENTO,
+  PERGUNTA_ASSUNTO,
+  REUNIAO,
+  saudacao,
+  WHATSAPP,
+} from './mensagens'
+import { interpretarEscolha, type OpcaoTexto } from './interpretar'
 import { detectarFluxo, normalizar, type Fluxo } from './palavras-chave'
 
 type Baloes = readonly string[]
@@ -35,14 +45,28 @@ export interface EstadoBot {
   /**
    * - `nome`: esperando a pessoa dizer o nome;
    * - `triagem`: motor de diálogo conduzindo (inclusive já com desfecho);
+   * - `agenda`: triagem com desfecho "marcar reunião", esperando a pessoa escolher o horário;
    * - `equipe`: a conversa passou para a equipe; o bot não fala mais.
    */
-  etapa: 'nome' | 'triagem' | 'equipe'
+  etapa: 'nome' | 'triagem' | 'agenda' | 'equipe'
   nome: string | null
   tentativasNome: number
   /** Primeira mensagem, guardada enquanto o bot pergunta o nome (se ela já disse o assunto). */
   pendente: string | null
   dialogo: EstadoDialogo | null
+  /** Horários oferecidos (etapa `agenda`). Ausente em estados de antes de 16/12. */
+  agenda?: EstadoAgenda | null
+}
+
+export interface EstadoAgenda {
+  horarios: Intervalo[]
+  /** Fuso da conta, para escrever os horários. */
+  fuso: string
+  falhas: number
+  /** Horário já escolhido; esperando o e-mail para o convite. */
+  escolhido?: Intervalo | null
+  /** E-mail já informado (reoferta depois de horário ocupado: não pergunta de novo). */
+  email?: string
 }
 
 /** O que mudou neste passo e o app precisa gravar no CRM. */
@@ -55,6 +79,12 @@ export interface EventosBot {
   concluiu?: true
   /** A conversa passa para a equipe agora. */
   passouParaEquipe?: true
+  /** A pessoa escolheu um horário: o app confere no Google e cria o evento. */
+  horarioEscolhido?: Intervalo
+  /** E-mail para o convite (ausente: "não tenho" ou não entendido duas vezes). */
+  email?: string
+  /** Nenhum horário serviu: o app cria a tarefa para a equipe combinar outro. */
+  semHorario?: true
 }
 
 export interface PassoBot {
@@ -209,6 +239,8 @@ export function comecarBot(
 /** Uma mensagem (ou várias juntas) da pessoa, depois da primeira. */
 export function responderBot(estado: EstadoBot, texto: string, config: ConfigTriagem): PassoBot {
   if (estado.etapa === 'equipe') return semPergunta(estado, [])
+  if (estado.etapa === 'agenda' && estado.agenda)
+    return responderAgenda(estado, estado.agenda, texto)
 
   if (estado.etapa === 'nome' || !estado.dialogo) {
     const nome = nomeUtilizavel(texto)
@@ -271,5 +303,176 @@ export function passarParaEquipe(estado: EstadoBot | null): EstadoBot {
     dialogo: null,
     ...estado,
     etapa: 'equipe',
+  }
+}
+
+/* ---------------------------------- Agenda ---------------------------------- */
+
+/** Avisos de "a equipe vai te chamar" que saem quando a Deyzi já oferece horários. */
+const AVISOS_DE_CONTATO = new Set<string>([
+  REUNIAO,
+  ...DESFECHO_PLANEJAMENTO.planejamento_previdenciario.slice(-1),
+])
+
+function listaDeHorarios(horarios: readonly Intervalo[], fuso: string): string {
+  return [
+    ...horarios.map((h, i) => `${i + 1} - ${descreverHorario(h.inicio, fuso)}`),
+    `${horarios.length + 1} - ${AGENDA.nenhum}`,
+  ].join('\n')
+}
+
+function perguntaAgenda(a: EstadoAgenda): PerguntaAberta {
+  const lista = listaDeHorarios(a.horarios, a.fuso)
+  return { passo: 'AG', baloes: [lista], esperado: { tipo: 'escolha', lista } }
+}
+
+export interface OfertaAgenda {
+  horarios: readonly Intervalo[]
+  fuso: string
+  /** Como a Deyzi chama o advogado ("o Dr. Antonio"). */
+  nomeAdvogado: string
+}
+
+/**
+ * Desfecho "marcar reunião" com a agenda conectada: troca o aviso de contato pela frase
+ * chamativa e pelos horários livres. Sem horário livre, o passo segue como está.
+ */
+export function oferecerAgenda(passo: PassoBot, fluxo: Fluxo, oferta: OfertaAgenda): PassoBot {
+  if (!oferta.horarios.length) return passo
+  const agenda: EstadoAgenda = { horarios: [...oferta.horarios], fuso: oferta.fuso, falhas: 0 }
+  return {
+    ...passo,
+    estado: { ...passo.estado, etapa: 'agenda', agenda },
+    baloes: [
+      ...passo.baloes.filter((b) => !AVISOS_DE_CONTATO.has(b)),
+      AGENDA.chamativa[fluxo],
+      AGENDA.oferta(oferta.nomeAdvogado),
+      listaDeHorarios(agenda.horarios, agenda.fuso),
+    ],
+    pergunta: perguntaAgenda(agenda),
+  }
+}
+
+const RE_NENHUM =
+  /\b(nenhum|nenhuma|nao (da|posso|consigo|serve|tenho)|outro (dia|horario)|outra (data|hora))\b/
+
+/** Número do horário, ou o dia da semana quando só um horário oferecido cai nele ("quinta"). */
+function opcoesDeHorario(a: EstadoAgenda): OpcaoTexto<number | 'nenhum'>[] {
+  const opcoes: OpcaoTexto<number | 'nenhum'>[] = a.horarios.map((h, i) => {
+    const dia = normalizar(descreverHorario(h.inicio, a.fuso).split(',')[0]!)
+    return { valor: i, palavras: new RegExp(`\\b${dia}\\b`) }
+  })
+  return [...opcoes, { valor: 'nenhum', palavras: RE_NENHUM }]
+}
+
+const RE_EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/i
+const RE_SEM_EMAIL = /\b(nao (tenho|uso|possuo|sei)|sem e-?mail|nenhum)\b|^\s*nao\s*$/
+
+/** E-mail para o convite. Sem e-mail ("não tenho" ou 2 tentativas): marca do mesmo jeito. */
+function responderEmail(
+  estado: EstadoBot,
+  a: EstadoAgenda,
+  horario: Intervalo,
+  texto: string,
+): PassoBot {
+  const email = RE_EMAIL.exec(texto.trim())?.[0]?.toLowerCase()
+  if (email && email.length <= 254) {
+    return semPergunta(estado, [], { horarioEscolhido: horario, email })
+  }
+  if (RE_SEM_EMAIL.test(normalizar(texto)) || a.falhas >= 1) {
+    return semPergunta(estado, [], { horarioEscolhido: horario })
+  }
+  // Sem IA aqui (pergunta nula): e-mail se copia, não se interpreta.
+  return {
+    estado: { ...estado, agenda: { ...a, falhas: a.falhas + 1 } },
+    baloes: AGENDA.emailNaoEntendi,
+    entendeu: false,
+    pergunta: null,
+    leitura: null,
+    eventos: {},
+  }
+}
+
+function responderAgenda(estado: EstadoBot, a: EstadoAgenda, texto: string): PassoBot {
+  if (a.escolhido) return responderEmail(estado, a, a.escolhido, texto)
+  const r = interpretarEscolha(texto, opcoesDeHorario(a))
+  if (r.tipo === 'ok' && r.valor !== 'nenhum' && a.email) {
+    return semPergunta(estado, [], { horarioEscolhido: a.horarios[r.valor]!, email: a.email })
+  }
+  if (r.tipo === 'ok' && r.valor !== 'nenhum') {
+    const agenda: EstadoAgenda = { ...a, escolhido: a.horarios[r.valor]!, falhas: 0 }
+    return {
+      estado: { ...estado, agenda },
+      baloes: AGENDA.pedirEmail,
+      entendeu: true,
+      pergunta: null,
+      leitura: null,
+      eventos: {},
+    }
+  }
+  if (
+    (r.tipo === 'ok' && r.valor === 'nenhum') ||
+    RE_NENHUM.test(normalizar(texto)) ||
+    a.falhas >= 2
+  ) {
+    return semPergunta({ ...estado, etapa: 'triagem', agenda: null }, AGENDA.semHorario, {
+      semHorario: true,
+    })
+  }
+  const agenda = { ...a, falhas: a.falhas + 1 }
+  return {
+    estado: { ...estado, agenda },
+    baloes: [AGENDA.naoEntendi, listaDeHorarios(a.horarios, a.fuso)],
+    entendeu: false,
+    pergunta: perguntaAgenda(agenda),
+    leitura: null,
+    eventos: {},
+  }
+}
+
+/** O evento foi criado no Google: confirma e volta à etapa de triagem encerrada. */
+export function confirmarReuniao(
+  estado: EstadoBot,
+  horario: Intervalo,
+  link: string | null,
+  comEmail = false,
+): { estado: EstadoBot; baloes: Baloes } {
+  const fuso = estado.agenda?.fuso ?? 'America/Manaus'
+  return {
+    estado: { ...estado, etapa: 'triagem', agenda: null },
+    baloes: AGENDA.confirmada(descreverHorario(horario.inicio, fuso), link, comEmail),
+  }
+}
+
+/**
+ * O horário escolhido foi ocupado entre a oferta e a escolha: oferece os livres de novo.
+ * Sem nenhum livre, a equipe combina outro horário (`semHorario`).
+ */
+export function reoferecerAgenda(
+  estado: EstadoBot,
+  horarios: readonly Intervalo[],
+  email?: string,
+): PassoBot {
+  const fuso = estado.agenda?.fuso ?? 'America/Manaus'
+  if (!horarios.length) {
+    return semPergunta(
+      { ...estado, etapa: 'triagem', agenda: null },
+      [...AGENDA.ocupadoSemOutros, ...AGENDA.semHorario],
+      { semHorario: true },
+    )
+  }
+  const agenda: EstadoAgenda = {
+    horarios: [...horarios],
+    fuso,
+    falhas: 0,
+    ...(email ? { email } : {}),
+  }
+  return {
+    estado: { ...estado, etapa: 'agenda', agenda },
+    baloes: [...AGENDA.ocupado, listaDeHorarios(agenda.horarios, fuso)],
+    entendeu: true,
+    pergunta: perguntaAgenda(agenda),
+    leitura: null,
+    eventos: {},
   }
 }
