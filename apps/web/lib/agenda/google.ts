@@ -99,9 +99,14 @@ function emailDoIdToken(idToken: string | undefined): string | null {
 export interface EventoNovo {
   inicio: string
   fim: string
+  /** Título e descrição: o convidado também vê. */
   titulo: string
   descricao: string
   fuso: string
+  /** E-mail do cliente: recebe o convite do Google e entra no Meet sem pedir. */
+  convidado?: string | null
+  /** Só a agenda do escritório vê (extendedProperties.private), nunca o convidado. */
+  privado?: Record<string, string>
 }
 
 export interface Google {
@@ -200,7 +205,7 @@ export function clienteGoogle(c: ConfigGoogle, f: Fetch = fetch): Google {
     async criarEvento(refreshToken, calendarId, e) {
       const r = await pedir<{ id: string; hangoutLink?: string }>(
         f,
-        `${CALENDAR}/calendars/${encodeURIComponent(calendarId)}/events?conferenceDataVersion=1`,
+        `${CALENDAR}/calendars/${encodeURIComponent(calendarId)}/events?conferenceDataVersion=1&sendUpdates=${e.convidado ? 'all' : 'none'}`,
         {
           method: 'POST',
           headers: await autorizado(refreshToken),
@@ -216,6 +221,8 @@ export function clienteGoogle(c: ConfigGoogle, f: Fetch = fetch): Google {
               },
             },
             reminders: { useDefault: true },
+            ...(e.convidado ? { attendees: [{ email: e.convidado }] } : {}),
+            ...(e.privado ? { extendedProperties: { private: e.privado } } : {}),
           }),
         },
         'criar evento',

@@ -524,8 +524,10 @@ Usa um **app OAuth no Google Cloud do escritório** (uma vez só). Com Gmail com
 7. Ainda em **Agenda**, ajuste os dias, as faixas (padrão: seg. a sex., 9h–12h e 14h–17h), a
    duração (30 min) e a antecedência (2 h) e clique em **Salvar horários**.
 
-O token do Google fica cifrado com a mesma `DADOS_SENSIVEIS_CHAVE` do CPF e do laudo. Para o
-Google só vão o nome da pessoa e o link da conversa no CRM (nada do caso). Para desligar: em
+Antes de marcar, a Deyzi pede o e-mail da pessoa: ela vira convidada do evento e recebe o convite
+do Google (sem e-mail, recebe só o link pelo WhatsApp). O token do Google fica cifrado com a mesma
+`DADOS_SENSIVEIS_CHAVE` do CPF e do laudo. A pessoa vê o título e a descrição do evento: só o nome
+dela, o do escritório e um texto genérico (nada do caso). Para desligar: em
 **Agenda**, **Desconectar** (revoga o acesso no Google).
 
 ## Restaurar um backup

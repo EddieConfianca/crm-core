@@ -82,14 +82,28 @@ describe('escolha do horário', () => {
   const responder = (t: string, estado: EstadoBot = ofertado().estado) =>
     responderBot(json(estado), t, CONFIG)
 
-  it('pelo número: evento com o horário, sem balão (o app confirma depois de criar)', () => {
+  it('pelo número: pede o e-mail; com o e-mail, evento com horário e convidado', () => {
     const r = responder('2')
-    expect(r.eventos.horarioEscolhido).toEqual(HORARIOS[1])
-    expect(r.baloes).toEqual([])
+    expect(r.baloes).toEqual(AGENDA.pedirEmail)
+    expect(r.eventos.horarioEscolhido).toBeUndefined()
+    const e = responder('é Maria.Souza@Gmail.com', r.estado)
+    expect(e.eventos).toEqual({ horarioEscolhido: HORARIOS[1], email: 'maria.souza@gmail.com' })
+    expect(e.baloes).toEqual([]) // o app confirma depois de criar
+  })
+
+  it('"não tenho" ou 2 tentativas sem e-mail: marca sem convidado', () => {
+    const r = responder('2')
+    expect(responder('não tenho', r.estado).eventos).toEqual({ horarioEscolhido: HORARIOS[1] })
+    const errado = responder('maria arroba gmail', r.estado)
+    expect(errado.baloes).toEqual(AGENDA.emailNaoEntendi)
+    expect(errado.pergunta).toBeNull() // sem IA para e-mail
+    expect(responder('???', errado.estado).eventos).toEqual({ horarioEscolhido: HORARIOS[1] })
   })
 
   it('pelo dia da semana, quando só um horário cai nele', () => {
-    expect(responder('pode ser quinta').eventos.horarioEscolhido).toEqual(HORARIOS[2])
+    const r = responder('pode ser quinta')
+    expect(r.baloes).toEqual(AGENDA.pedirEmail)
+    expect(responder('não tenho', r.estado).eventos.horarioEscolhido).toEqual(HORARIOS[2])
   })
 
   it('"nenhum" ou a última opção: equipe combina outro horário', () => {
@@ -111,15 +125,17 @@ describe('escolha do horário', () => {
   })
 
   it('depois de confirmar, a próxima mensagem vai para a equipe como antes', () => {
-    const escolhido = responder('1')
+    const escolhido = responder('a@b.com', responder('1').estado)
     const c = confirmarReuniao(
       escolhido.estado,
       HORARIOS[0]!,
       'https://meet.google.com/abc-defg-hij',
+      true,
     )
     expect(c.baloes).toEqual(
-      AGENDA.confirmada('terça, 15/12, às 14h', 'https://meet.google.com/abc-defg-hij'),
+      AGENDA.confirmada('terça, 15/12, às 14h', 'https://meet.google.com/abc-defg-hij', true),
     )
+    expect(c.baloes).toContain('Também te mandei o convite por e-mail.')
     expect(c.estado.etapa).toBe('triagem')
     const depois = responderBot(json(c.estado), 'obrigada', CONFIG)
     expect(depois.eventos.passouParaEquipe).toBe(true)
@@ -127,11 +143,15 @@ describe('escolha do horário', () => {
   })
 
   it('horário ocupado no meio do caminho: oferece os livres de novo, ou passa para a equipe', () => {
-    const escolhido = responder('1')
-    const de = reoferecerAgenda(escolhido.estado, HORARIOS.slice(1))
+    const escolhido = responder('a@b.com', responder('1').estado)
+    const de = reoferecerAgenda(escolhido.estado, HORARIOS.slice(1), 'a@b.com')
     expect(de.estado.etapa).toBe('agenda')
     expect(de.baloes[0]).toBe(AGENDA.ocupado[0])
-    expect(responderBot(json(de.estado), '1', CONFIG).eventos.horarioEscolhido).toEqual(HORARIOS[1])
+    // E-mail já informado: escolhe de novo e marca, sem perguntar outra vez.
+    expect(responderBot(json(de.estado), '1', CONFIG).eventos).toEqual({
+      horarioEscolhido: HORARIOS[1],
+      email: 'a@b.com',
+    })
     const nada = reoferecerAgenda(escolhido.estado, [])
     expect(nada.eventos.semHorario).toBe(true)
     expect(nada.estado.etapa).toBe('triagem')

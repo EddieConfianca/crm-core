@@ -314,7 +314,8 @@ create or replace function bot_atendimento_marcar_reuniao(
   p_triagem_id uuid,
   p_inicio timestamptz,
   p_titulo text,
-  p_descricao text
+  p_descricao text,
+  p_email text default null
 )
 returns jsonb
 language plpgsql
@@ -355,12 +356,18 @@ begin
     end if;
   end if;
 
+  -- E-mail que a pessoa deu para o convite: vai para o contato se ele ainda não tem.
+  if p_email ~* '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$' and length(p_email) <= 254 then
+    update contato set email = lower(p_email)
+    where id = t.contato_id and conta_id = p_conta_id and nullif(email, '') is null;
+  end if;
+
   return jsonb_build_object('atividadeId', v_atividade, 'negocioId', t.negocio_id);
 end;
 $$;
 
-revoke all on function bot_atendimento_marcar_reuniao(uuid, uuid, uuid, timestamptz, text, text) from public, anon, authenticated;
-grant execute on function bot_atendimento_marcar_reuniao(uuid, uuid, uuid, timestamptz, text, text) to service_role;
+revoke all on function bot_atendimento_marcar_reuniao(uuid, uuid, uuid, timestamptz, text, text, text) from public, anon, authenticated;
+grant execute on function bot_atendimento_marcar_reuniao(uuid, uuid, uuid, timestamptz, text, text, text) to service_role;
 
 -- Nenhum horário serviu (ou a agenda falhou na hora de marcar): tarefa para a equipe combinar
 -- outro horário, hoje às 9h no fuso da conta, se ainda não houver uma aberta com o mesmo título.

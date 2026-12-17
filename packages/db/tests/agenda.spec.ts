@@ -61,7 +61,7 @@ async function conectarAgenda(tx: Tx, token = TOKEN): Promise<string> {
 const FUNCOES_APP = [
   'agenda_google_token(uuid, uuid, text)',
   'agenda_do_bot(uuid)',
-  'bot_atendimento_marcar_reuniao(uuid, uuid, uuid, timestamptz, text, text)',
+  'bot_atendimento_marcar_reuniao(uuid, uuid, uuid, timestamptz, text, text, text)',
   'bot_atendimento_tarefa_equipe(uuid, uuid, uuid, text)',
 ]
 

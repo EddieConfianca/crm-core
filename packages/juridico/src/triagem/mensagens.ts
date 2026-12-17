@@ -416,9 +416,16 @@ export const AGENDA = {
   ],
   ocupado: ['Esse horário acabou de ser preenchido. Veja os que ainda estão livres:'],
   ocupadoSemOutros: ['Esse horário acabou de ser preenchido.'],
-  confirmada: (quando: string, link: string | null): Baloes => [
+  pedirEmail: [
+    'Ótimo! Qual é o seu e-mail? Vou te mandar o convite da reunião por lá. Se não tiver, é só responder "não tenho".',
+  ],
+  emailNaoEntendi: [
+    'Não consegui entender o e-mail. Me manda só o endereço, por exemplo: maria@gmail.com. Se não tiver, responda "não tenho".',
+  ],
+  confirmada: (quando: string, link: string | null, comEmail = false): Baloes => [
     `Pronto, reunião marcada para ${quando}, online pelo Google Meet!`,
     ...(link ? [`Link da reunião: ${link}`] : []),
+    ...(comEmail ? ['Também te mandei o convite por e-mail.'] : []),
     link
       ? 'É só entrar pelo link no horário marcado. Até lá!'
       : 'A equipe te manda o link da reunião por aqui antes do horário. Até lá!',

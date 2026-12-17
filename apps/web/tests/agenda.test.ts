@@ -44,7 +44,7 @@ class GoogleFalso implements Google {
   /** Ocupados devolvidos a partir da 2ª consulta (alguém marcou entre a oferta e a escolha). */
   ocupadosDepois: Intervalo[] | null = null
   consultas = 0
-  eventos: EventoNovo[] = []
+  criados: EventoNovo[] = []
   falharEvento = false
   async trocarCodigo() {
     return { refreshToken: 'rt', email: 'adv@gmail.com' }
@@ -55,7 +55,7 @@ class GoogleFalso implements Google {
   }
   async criarEvento(_t: string, _c: string, e: EventoNovo) {
     if (this.falharEvento) throw new Error('Google fora do ar')
-    this.eventos.push(e)
+    this.criados.push(e)
     return { id: 'evento-1', link: 'https://meet.google.com/abc-defg-hij' }
   }
   async revogar() {}
@@ -179,23 +179,36 @@ describe('Deyzi oferece horários e marca a reunião', () => {
 
   it('escolheu: evento com Meet, confirmação com o link, reunião no CRM e tarefa concluída', async () => {
     const { bot, evolution, google } = novoBot()
-    const conversaId = await conversar(bot, novoNumero(), ...PLANEJAMENTO, '2')
-    expect(google.eventos).toHaveLength(1)
-    expect(google.eventos[0]).toMatchObject({
+    const conversaId = await conversar(
+      bot,
+      novoNumero(),
+      ...PLANEJAMENTO,
+      '2',
+      'Maria.Souza@gmail.com',
+    )
+    expect(google.criados).toHaveLength(1)
+    expect(google.criados[0]).toMatchObject({
       inicio: '2026-12-16T13:00:00.000Z',
       fuso: 'America/Manaus',
-      titulo: 'Reunião com Maria Souza (marcada pela Deyzi)',
+      titulo: 'Reunião: Maria Souza e Colares',
+      convidado: 'maria.souza@gmail.com',
+      privado: { crmConversaId: conversaId },
     })
-    // Nada do caso vai para o Google.
-    expect(google.eventos[0]!.descricao).not.toMatch(/planejamento|aposentadoria|BPC|maternidade/i)
-    expect(google.eventos[0]!.descricao).toContain(
-      `https://crm.exemplo.com.br/conversas?id=${conversaId}`,
-    )
+    // O convidado vê título e descrição: nada do caso e nada interno.
+    const visivel = `${google.criados[0]!.titulo} ${google.criados[0]!.descricao}`
+    expect(visivel).not.toMatch(/planejamento|aposentadoria|BPC|maternidade|crm\./i)
 
     const textos = evolution.enviadas.map((e) => e.texto)
-    expect(textos.slice(-3)).toEqual(
-      AGENDA.confirmada('quarta, 16/12, às 9h', 'https://meet.google.com/abc-defg-hij'),
+    expect(textos).toContain(AGENDA.pedirEmail[0])
+    expect(textos.slice(-4)).toEqual(
+      AGENDA.confirmada('quarta, 16/12, às 9h', 'https://meet.google.com/abc-defg-hij', true),
     )
+
+    const [contato] = await sql<{ email: string | null }[]>`
+      select c.email from triagem t join contato c on c.id = t.contato_id
+      where t.conversa_id = ${conversaId}
+    `
+    expect(contato!.email).toBe('maria.souza@gmail.com')
 
     const a = await atendimentoDe(conversaId)
     expect(a.etapa).toBe('Reunião agendada')
@@ -213,7 +226,7 @@ describe('Deyzi oferece horários e marca a reunião', () => {
   it('nenhum horário serve: tarefa para a equipe combinar', async () => {
     const { bot, evolution, google } = novoBot()
     const conversaId = await conversar(bot, novoNumero(), ...PLANEJAMENTO, '4')
-    expect(google.eventos).toHaveLength(0)
+    expect(google.criados).toHaveLength(0)
     expect(evolution.enviadas.at(-1)?.texto).toBe(AGENDA.semHorario[0])
     const a = await atendimentoDe(conversaId)
     expect(a.etapa).toBe('Qualificado')
@@ -224,8 +237,8 @@ describe('Deyzi oferece horários e marca a reunião', () => {
     const google = new GoogleFalso()
     google.ocupadosDepois = [{ inicio: '2026-12-15T18:00:00Z', fim: '2026-12-15T19:00:00Z' }]
     const { bot, evolution } = novoBot(google)
-    await conversar(bot, novoNumero(), ...PLANEJAMENTO, '1')
-    expect(google.eventos).toHaveLength(0)
+    await conversar(bot, novoNumero(), ...PLANEJAMENTO, '1', 'não tenho')
+    expect(google.criados).toHaveLength(0)
     const textos = evolution.enviadas.map((e) => e.texto)
     expect(textos).toContain(AGENDA.ocupado[0])
     expect(textos.at(-1)).toContain('1 - ')
@@ -236,7 +249,7 @@ describe('Deyzi oferece horários e marca a reunião', () => {
     const google = new GoogleFalso()
     google.falharEvento = true
     const { bot, evolution } = novoBot(google)
-    const conversaId = await conversar(bot, novoNumero(), ...PLANEJAMENTO, '1')
+    const conversaId = await conversar(bot, novoNumero(), ...PLANEJAMENTO, '1', 'não tenho')
     expect(evolution.enviadas.at(-1)?.texto).toBe(AGENDA.semHorario[0])
     const a = await atendimentoDe(conversaId)
     expect(a.atividades.map((x) => x.titulo)).toContain('Combinar horário de reunião')

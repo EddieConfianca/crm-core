@@ -412,7 +412,10 @@ export class Bot {
     conversaId: string,
     guardado: EstadoGuardado | null,
     passo: PassoBot,
-  ): Promise<{ passo: PassoBot; reuniao?: { horario: Intervalo; link: string | null } }> {
+  ): Promise<{
+    passo: PassoBot
+    reuniao?: { horario: Intervalo; link: string | null; email: string | null }
+  }> {
     const agenda = this.d.agenda
     const fluxo = passo.estado.dialogo?.fluxo
 
@@ -440,27 +443,25 @@ export class Bot {
     try {
       if (!agenda) throw new Error('Google Agenda não configurado no servidor.')
       const nome = guardado?.bot.nome ?? this.nomes.get(conversaId) ?? 'cliente'
+      const email = passo.eventos.email ?? null
       const r = await agenda.marcar(ctx.contaId, horario, {
-        // Só o nome e o link do CRM vão para o Google: nada do caso (benefício, saúde).
-        titulo: `Reunião com ${nome} (marcada pela Deyzi)`,
-        descricao: [
-          'Reunião marcada pela Deyzi, assistente virtual do escritório.',
-          this.d.config.dominioCrm
-            ? `Conversa no CRM: https://${this.d.config.dominioCrm}/conversas?id=${conversaId}`
-            : '',
-        ]
-          .filter(Boolean)
-          .join('\n'),
+        // A pessoa é convidada e vê título e descrição: nada do caso (benefício, saúde) e nada
+        // interno. O link da conversa no CRM vai só em propriedade privada do evento.
+        titulo: `Reunião: ${nome} e ${ctx.nomeEscritorio}`,
+        descricao:
+          'Conversa online e gratuita, marcada pela Deyzi, assistente virtual do escritório. Entre pelo link do Google Meet no horário marcado.',
+        convidado: email,
+        privado: { crmConversaId: conversaId },
         fuso: ctx.fusoHorario,
       })
       if (r.marcado) {
-        const c = confirmarReuniao(passo.estado, horario, r.link)
+        const c = confirmarReuniao(passo.estado, horario, r.link, Boolean(email))
         return {
           passo: { ...passo, estado: c.estado, baloes: c.baloes },
-          reuniao: { horario, link: r.link },
+          reuniao: { horario, link: r.link, email },
         }
       }
-      return { passo: reoferecerAgenda(passo.estado, r.livres) }
+      return { passo: reoferecerAgenda(passo.estado, r.livres, email ?? undefined) }
     } catch (e) {
       this.log.warn(
         `[agenda] reunião não marcada na conversa ${conversaId}: ${(e as Error).message}`,
@@ -481,7 +482,7 @@ export class Bot {
     ctx: ContextoConta,
     triagemId: string | null,
     passo: PassoBot,
-    reuniao?: { horario: Intervalo; link: string | null },
+    reuniao?: { horario: Intervalo; link: string | null; email: string | null },
   ) {
     if (!triagemId) return
     const base = { p_conta_id: ctx.contaId, p_usuario_id: ctx.usuarioId, p_triagem_id: triagemId }
@@ -490,9 +491,13 @@ export class Bot {
         await this.d.db.rpc('bot_atendimento_marcar_reuniao', {
           ...base,
           p_inicio: reuniao.horario.inicio,
+          p_email: reuniao.email,
           p_titulo: `Reunião online: ${descreverHorario(reuniao.horario.inicio, ctx.fusoHorario)}`,
           p_descricao: [
             'Marcada pela Deyzi no Google Agenda.',
+            reuniao.email
+              ? `Convite enviado para ${reuniao.email}.`
+              : 'Sem e-mail: só o link pelo WhatsApp.',
             reuniao.link ? `Google Meet: ${reuniao.link}` : 'Sem link do Meet: mandar à pessoa.',
           ].join('\n'),
         }),
