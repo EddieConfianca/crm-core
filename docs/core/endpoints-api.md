@@ -880,6 +880,8 @@ oferece. O token fica cifrado (pgcrypto, `DADOS_SENSIVEIS_CHAVE`) e nunca volta 
 | GET | `/agenda` | membro (a própria; admin vê todas) |
 | PATCH | `/agenda/:id` | `daDeyzi`: admin; `horarios`: admin ou o dono da agenda |
 | DELETE | `/agenda/:id` | só o dono da agenda (revoga o acesso no Google) |
+| GET | `/agenda/eventos?de=&ate=` | membro: reuniões do CRM da conta e, se conectou, os eventos da própria agenda do Google (até 62 dias; PR #41) |
+| POST | `/agenda/reunioes` | membro: `{ titulo, inicio, duracaoMin, contatoId?, negocioId?, google? }`; com `google: true`, cria no Google Agenda do usuário com Meet (PR #41) |
 
 As duas rotas de OAuth terminam em `/configuracoes?secao=agenda&agenda=<resultado>`
 (`conectada`, `cancelado`, `expirado`, `sem-configuracao`, `sem-chave`, `sem-permissao-continua`, `erro`).

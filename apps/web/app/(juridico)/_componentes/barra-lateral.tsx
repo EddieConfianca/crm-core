@@ -107,6 +107,7 @@ export function BarraLateralJuridico({
         <span className="ml-auto text-[11px] text-muted-foreground">{contadores.tarefas}</span>
       ) : null,
     },
+    { href: '/agenda', rotulo: 'Agenda', icone: Calendar },
   ]
 
   async function sair() {
@@ -152,19 +153,6 @@ export function BarraLateralJuridico({
       {itens.map((item) => (
         <ItemMenu key={item.href} item={item} ativo={caminho.startsWith(item.href)} />
       ))}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            aria-disabled="true"
-            className={cn(base, 'cursor-not-allowed text-slate-500 dark:text-slate-400')}
-          >
-            <Calendar />
-            Agenda
-            <span className="ml-auto text-[11px]">F2</span>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="right">Em breve, com o Google Agenda (F2)</TooltipContent>
-      </Tooltip>
 
       <div className="px-2.5 pt-3.5 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
         Em breve
