@@ -9,6 +9,7 @@ import { lerConfigBot, metaConfigurada } from '../../bot/config'
 import { destinoDa, enviarPara } from '../../bot/bot'
 import { clienteEvolution } from '../../bot/evolution'
 import { clienteMeta, JANELA_HUMANO_MS, JANELA_MS } from '../../bot/meta'
+import { preencherTexto } from '../../atendimento/textos'
 
 // Caixa de conversas do módulo Atendimento (E10, passo 6), para o usuário logado e sob RLS.
 // Rotas próprias do módulo (CLAUDE.md, regra 3): /atendimento/conversas. Lista pela view
@@ -21,7 +22,7 @@ const COLUNAS_TRIAGEM =
   'id, roteiro, versao_regras, etapa_atual, campos, desfecho, motivo_desfecho, concluida_em, negocio_id, servico_id, criado_em, atualizado_em, servico:servico_id(id, nome, cor)'
 
 /** O módulo precisa estar ativo na conta (conta_modulo, leitura liberada para a conta). */
-async function exigirModulo(ctx: Contexto): Promise<void> {
+export async function exigirModulo(ctx: Contexto): Promise<void> {
   const modulo = checar(
     await ctx.supabase
       .from('conta_modulo')
@@ -163,8 +164,64 @@ export const assumir = rota<{ id: string }>(async ({ params, ctx }) => {
       .maybeSingle(),
   )
   if (!linha) throw new ApiError('CONFLITO', 'Outra pessoa já assumiu esta conversa.')
-  return json(camelizar(await resumo(ctx, id)))
+  const saudacao = await saudacaoAoAssumir(ctx, id)
+  return json({ ...camelizar<Record<string, unknown>>(await resumo(ctx, id)), saudacao })
 })
+
+export type ModoAtendimento = 'manual' | 'autonomo'
+
+/** Modo da pessoa logada (sem linha = manual). */
+export async function modoDe(ctx: Contexto): Promise<ModoAtendimento> {
+  const p = checar(
+    await ctx.supabase
+      .from('preferencia_atendimento')
+      .select('modo')
+      .eq('usuario_id', ctx.usuario.id)
+      .maybeSingle(),
+  ) as { modo: ModoAtendimento } | null
+  return p?.modo ?? 'manual'
+}
+
+/** Nome do escritório para o marcador {escritorio}: o do canal do WhatsApp ou o da conta. */
+async function nomeEscritorio(ctx: Contexto): Promise<string> {
+  const c = checar(
+    await ctx.supabase.from('canal_whatsapp').select('nome_escritorio').limit(1).maybeSingle(),
+  ) as { nome_escritorio: string | null } | null
+  return c?.nome_escritorio || ctx.conta.nome
+}
+
+/**
+ * Saudação de quem acabou de assumir (texto padrão marcado como saudação), com os marcadores
+ * preenchidos. Modo autônomo: já envia. Modo manual: volta o texto para a tela pôr no campo.
+ */
+async function saudacaoAoAssumir(ctx: Contexto, id: string) {
+  const texto = checar(
+    await ctx.supabase
+      .from('texto_padrao')
+      .select('texto')
+      .eq('usuario_id', ctx.usuario.id)
+      .eq('saudacao', true)
+      .maybeSingle(),
+  ) as { texto: string } | null
+  if (!texto) return null
+  const [modo, escritorio, conv] = await Promise.all([
+    modoDe(ctx),
+    nomeEscritorio(ctx),
+    resumo(ctx, id) as Promise<{ contato_nome?: string }>,
+  ])
+  const preenchido = preencherTexto(texto.texto, {
+    nome: conv.contato_nome ?? '',
+    meuNome: ctx.usuario.nome,
+    escritorio,
+  })
+  if (modo === 'manual') return { modo, texto: preenchido, enviada: false }
+  try {
+    await enviarDaEquipe(ctx, id, preenchido)
+    return { modo, texto: preenchido, enviada: true }
+  } catch (e) {
+    return { modo, texto: preenchido, enviada: false, erro: (e as Error).message }
+  }
+}
 
 const respostaSchema = z.object({ texto: textoObrigatorio(4000) })
 
@@ -175,10 +232,11 @@ const respostaSchema = z.object({ texto: textoObrigatorio(4000) })
  * pessoa na conversa, 409. Instagram e Facebook: até 24 h da última mensagem do cliente
  * responde normal; até 7 dias, com a marcação de atendente humano; depois disso, 422.
  */
-export const responder = rota<{ id: string }>(async ({ req, params, ctx }) => {
-  await exigirModulo(ctx)
-  const id = idDaRota(params.id, RECURSO)
-  const { texto: conteudo } = await lerCorpo(req, respostaSchema)
+/**
+ * Manda uma mensagem da equipe pela rede da conversa e grava. Regras de quem pode e da janela da
+ * Meta (ver `responder`). Usada na resposta e na saudação automática ao assumir.
+ */
+async function enviarDaEquipe(ctx: Contexto, id: string, conteudo: string) {
   const conv = checar(
     await ctx.supabase
       .from('conversa')
@@ -265,5 +323,13 @@ export const responder = rota<{ id: string }>(async ({ req, params, ctx }) => {
       .select('id, autor, tipo, conteudo, midia_caminho, autor_usuario_id, criado_em')
       .single(),
   )
+  return linha
+}
+
+export const responder = rota<{ id: string }>(async ({ req, params, ctx }) => {
+  await exigirModulo(ctx)
+  const id = idDaRota(params.id, RECURSO)
+  const { texto: conteudo } = await lerCorpo(req, respostaSchema)
+  const linha = await enviarDaEquipe(ctx, id, conteudo)
   return json(camelizar(linha), 201)
 })

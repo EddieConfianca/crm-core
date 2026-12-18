@@ -866,6 +866,21 @@ Erros:
 
 ## 18. Integrações
 
+### Textos padrão e modo de atendimento (módulo Atendimento)
+
+PR #43, 18/12. Usuário logado, sob RLS; módulo Atendimento ativo.
+
+| Método | Rota | Permissão |
+| --- | --- | --- |
+| GET | `/atendimento/textos` | membro: os da equipe e os seus (saudação primeiro) |
+| POST | `/atendimento/textos` | membro: `{ titulo, texto, saudacao? }`; `daEquipe: true` só admin |
+| PATCH | `/atendimento/textos/:id` | o dono do texto; da equipe, só admin |
+| DELETE | `/atendimento/textos/:id` | o dono do texto; da equipe, só admin |
+| GET / PUT | `/atendimento/modo` | cada um o seu: `{ modo: "manual" \| "autonomo" }` |
+
+`POST /atendimento/conversas/:id/assumir` passa a devolver `saudacao`: `null` (sem saudação) ou
+`{ modo, texto, enviada, erro? }` (manual: texto para o campo; autônomo: já enviado).
+
 ### Google Agenda
 
 Implementado em 16/12 (E12, PR #40) em `/agenda`, não em `/integracoes/google`: `/integracoes/*` é

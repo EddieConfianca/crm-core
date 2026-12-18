@@ -11,6 +11,7 @@ import {
   integer,
   index,
   uniqueIndex,
+  boolean,
 } from 'drizzle-orm/pg-core'
 import { conta } from '../conta'
 import { contato } from '../contato'
@@ -180,6 +181,45 @@ export const estadoBot = pgTable('estado_bot', {
     .references(() => conversa.id, { onDelete: 'cascade' }),
   estado: jsonb('estado').$type<Record<string, unknown>>().notNull(),
   processadoAte: timestamp('processado_ate', { withTimezone: true }),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// Textos padrão da equipe (18/12): respostas prontas para a conversa. `usuario_id` nulo = da
+// equipe toda (só admin cria); preenchido = só da pessoa. Uma "saudação ao assumir" por pessoa
+// (índice parcial na migration de SQL). Marcadores {primeiro_nome}, {nome}, {meu_nome},
+// {escritorio} são trocados na hora de usar (apps/web/lib/atendimento/textos.ts).
+export const textoPadrao = pgTable(
+  'texto_padrao',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => conta.id, { onDelete: 'cascade' }),
+    usuarioId: uuid('usuario_id').references(() => usuario.id, { onDelete: 'cascade' }),
+    titulo: text('titulo').notNull(),
+    texto: text('texto').notNull(),
+    saudacao: boolean('saudacao').notNull().default(false),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_texto_padrao_conta').on(table.contaId)],
+)
+
+// Modo de cada pessoa no Atendimento (18/12): manual (o CRM prepara, a pessoa envia) ou
+// autônomo (o CRM faz sozinho; hoje: manda a saudação ao assumir uma conversa).
+export const modoAtendimentoEnum = pgEnum('modo_atendimento', ['manual', 'autonomo'])
+
+export const preferenciaAtendimento = pgTable('preferencia_atendimento', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  usuarioId: uuid('usuario_id')
+    .notNull()
+    .unique()
+    .references(() => usuario.id, { onDelete: 'cascade' }),
+  contaId: uuid('conta_id')
+    .notNull()
+    .references(() => conta.id, { onDelete: 'cascade' }),
+  modo: modoAtendimentoEnum('modo').notNull().default('manual'),
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
 })
