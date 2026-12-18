@@ -61,7 +61,7 @@ function novoBot(desloca = 0) {
 
 let seq = 0
 const novoNumero = () =>
-  `55968${String(Date.now()).slice(-4)}${String(seq++ % 10000).padStart(4, '0')}`
+  `55969${String(Date.now()).slice(-3)}8${String(seq++ % 10000).padStart(4, '0')}`
 
 async function conversar(bot: Bot, numero: string, ...textos: string[]) {
   let conversaId = ''
