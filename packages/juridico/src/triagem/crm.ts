@@ -277,7 +277,8 @@ const RESULTADO_DO_DESFECHO = {
 } as const satisfies Record<string, ResultadoCrm>
 
 const NOME_RESULTADO: Record<ResultadoCrm, string> = {
-  reuniao: 'Reunião',
+  // Desfecho "marcar reunião" = qualificado; reunião marcada só quando a pessoa escolhe horário.
+  reuniao: 'Qualificado',
   desqualificado: 'Desqualificado',
   humano: 'Encaminhada à equipe',
 }

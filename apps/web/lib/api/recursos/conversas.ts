@@ -16,7 +16,7 @@ import { clienteMeta, JANELA_HUMANO_MS, JANELA_MS } from '../../bot/meta'
 
 const RECURSO = 'Conversa'
 const COLUNAS_RESUMO =
-  'id, contato_id, numero_whatsapp, status, assumida_por, assumida_em, encerrada_em, criado_em, atualizado_em, contato_nome, assumida_por_nome, ultima_conteudo, ultima_tipo, ultima_autor, ultima_em, triagem_id, triagem_roteiro, triagem_etapa, triagem_desfecho, canal, ultima_do_cliente_em'
+  'id, contato_id, numero_whatsapp, status, assumida_por, assumida_em, encerrada_em, criado_em, atualizado_em, contato_nome, assumida_por_nome, ultima_conteudo, ultima_tipo, ultima_autor, ultima_em, triagem_id, triagem_roteiro, triagem_etapa, triagem_desfecho, canal, ultima_do_cliente_em, reuniao_em'
 const COLUNAS_TRIAGEM =
   'id, roteiro, versao_regras, etapa_atual, campos, desfecho, motivo_desfecho, concluida_em, negocio_id, servico_id, criado_em, atualizado_em, servico:servico_id(id, nome, cor)'
 
@@ -66,6 +66,28 @@ export const listar = rota(async ({ req, ctx }) => {
   if (p.busca) q = q.ilike('contato_nome', `%${p.busca.replace(/[%_\\]/g, '\\$&')}%`)
   const r = await q.order(p.orderBy, { ascending: p.order === 'asc' }).range(...faixa(p))
   return json(pagina(p, camelizar<unknown[]>(checar(r)), r.count))
+})
+
+/**
+ * GET /atendimento/conversas/contagem: por rede, quantas conversas abertas esperam resposta
+ * (a última mensagem é do cliente). Números do seletor de rede.
+ */
+export const contagem = rota(async ({ ctx }) => {
+  await exigirModulo(ctx)
+  const canais = ['whatsapp', 'instagram', 'facebook'] as const
+  const contagens = await Promise.all(
+    canais.map(async (canal) => {
+      const r = await ctx.supabase
+        .from('conversa_resumo')
+        .select('id', { count: 'exact', head: true })
+        .eq('canal', canal)
+        .neq('status', 'encerrada')
+        .eq('ultima_autor', 'cliente')
+      checar(r)
+      return [canal, r.count ?? 0] as const
+    }),
+  )
+  return json({ aguardando: Object.fromEntries(contagens) })
 })
 
 export const obter = rota<{ id: string }>(async ({ params, ctx }) => {

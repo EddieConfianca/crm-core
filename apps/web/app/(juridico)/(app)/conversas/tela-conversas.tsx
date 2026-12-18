@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ExternalLink, Send } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -48,12 +49,7 @@ const ABAS: { valor: StatusConversa | 'todas'; rotulo: string }[] = [
   { valor: 'encerrada', rotulo: 'Encerradas' },
 ]
 
-const CANAIS: { valor: CanalConversa | 'todos'; rotulo: string }[] = [
-  { valor: 'todos', rotulo: 'Todos' },
-  { valor: 'whatsapp', rotulo: 'WhatsApp' },
-  { valor: 'instagram', rotulo: 'Instagram' },
-  { valor: 'facebook', rotulo: 'Facebook' },
-]
+const CANAIS: CanalConversa[] = ['whatsapp', 'instagram', 'facebook']
 
 const NOME_CANAL: Record<CanalConversa, string> = {
   whatsapp: 'WhatsApp',
@@ -61,12 +57,83 @@ const NOME_CANAL: Record<CanalConversa, string> = {
   facebook: 'Facebook',
 }
 
-// Rede da conversa em texto (por enquanto sem cor nem ícone).
-function SeloCanal({ canal }: { canal: CanalConversa }) {
+/** Ícone oficial da rede (arquivos de marca enviados pelo dono, em public/redes). */
+function IconeRede({ canal, tamanho = 16 }: { canal: CanalConversa; tamanho?: number }) {
   return (
-    <span className="shrink-0 rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-      {NOME_CANAL[canal]}
-    </span>
+    <Image
+      src={`/redes/${canal}.png`}
+      alt={NOME_CANAL[canal]}
+      width={tamanho}
+      height={tamanho}
+      className="shrink-0"
+      unoptimized
+    />
+  )
+}
+
+/**
+ * Seletor de rede: "Todas" e um botão redondo por rede, só com o ícone (nome ao passar o mouse),
+ * anel azul no ativo e, embaixo, quantas conversas da rede esperam resposta. Diferente do
+ * seletor de quem atende (lente de vidro), para não confundir os dois.
+ */
+function SeletorRede({
+  ativa,
+  aguardando,
+  aoEscolher,
+}: {
+  ativa: CanalConversa | 'todos'
+  aguardando: Partial<Record<CanalConversa, number>>
+  aoEscolher: (v: CanalConversa | 'todos') => void
+}) {
+  return (
+    <div role="radiogroup" aria-label="Rede" className="flex items-start gap-2 px-1">
+      <button
+        type="button"
+        role="radio"
+        aria-checked={ativa === 'todos'}
+        onClick={() => aoEscolher('todos')}
+        className={cn(
+          'mola h-9 rounded-full px-3.5 text-[13px] font-medium',
+          ativa === 'todos'
+            ? 'bg-white text-foreground ring-2 ring-primary shadow-[var(--saltado-pequeno)]'
+            : 'text-slate-600 hover:bg-white/60',
+        )}
+      >
+        Todas
+      </button>
+      {CANAIS.map((c) => {
+        const n = aguardando[c] ?? 0
+        return (
+          <div key={c} className="flex flex-col items-center gap-0.5">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={ativa === c}
+              aria-label={n ? `${NOME_CANAL[c]}: ${n} esperando resposta` : NOME_CANAL[c]}
+              title={NOME_CANAL[c]}
+              onClick={() => aoEscolher(c)}
+              className={cn(
+                'mola grid size-9 place-items-center rounded-full bg-white/70',
+                ativa === c
+                  ? 'ring-2 ring-primary shadow-[var(--saltado-pequeno)]'
+                  : 'opacity-75 hover:opacity-100',
+              )}
+            >
+              <IconeRede canal={c} tamanho={20} />
+            </button>
+            <span
+              aria-hidden
+              className={cn(
+                'min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold',
+                n ? 'bg-amber-100 text-amber-900' : 'invisible',
+              )}
+            >
+              {n || 0}
+            </span>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -97,18 +164,29 @@ const COR_TEXTO = {
 } as const
 
 /** Linha de situação da lista: quem conduz ou, se a triagem acabou, o resultado. */
-function situacao(c: ConversaResumo): { texto: string; cor: string } {
+function situacao(c: ConversaResumo, fuso?: string): { texto: string; cor: string } {
   if (c.status === 'encerrada') return { texto: 'Encerrada', cor: 'text-slate-500' }
   if (c.status === 'humano' && !c.assumidaPor)
     return { texto: 'Precisa de humano', cor: 'font-semibold text-orange-800' }
   if (c.status === 'humano') {
-    const reuniao = c.triagemDesfecho === 'reuniao' ? ' · reunião marcada' : ''
+    // "Reunião marcada" só com reunião de verdade no atendimento (Deyzi ou equipe).
+    const reuniao = c.reuniaoEm
+      ? ` · reunião ${diaRelativo(c.reuniaoEm, fuso)} ${hora(c.reuniaoEm, fuso)}`
+      : c.triagemDesfecho === 'reuniao'
+        ? ' · qualificado'
+        : ''
     return {
       texto: `Com ${primeiroNome(c.assumidaPorNome ?? 'a equipe')}${reuniao}`,
       cor: 'text-emerald-800',
     }
   }
   const roteiro = c.triagemRoteiro ? ` · ${nomeRoteiro(c.triagemRoteiro, true)}` : ''
+  if (c.reuniaoEm) {
+    return {
+      texto: `Reunião marcada · ${diaRelativo(c.reuniaoEm, fuso)} ${hora(c.reuniaoEm, fuso)}`,
+      cor: COR_TEXTO.reuniao,
+    }
+  }
   if (triagemConcluida(c.triagemDesfecho)) {
     return {
       texto: `${DESFECHOS[c.triagemDesfecho]}${roteiro}`,
@@ -125,9 +203,9 @@ export function TelaConversas() {
   const eu = useEu()
   const fuso = eu.data?.conta.fusoHorario
   const aba = (ABAS.find((a) => a.valor === busca.get('status'))?.valor ?? 'todas') as
-    StatusConversa | 'todas'
-  const canal = (CANAIS.find((a) => a.valor === busca.get('canal'))?.valor ?? 'todos') as
-    CanalConversa | 'todos'
+    | StatusConversa
+    | 'todas'
+  const canal: CanalConversa | 'todos' = CANAIS.find((c) => c === busca.get('canal')) ?? 'todos'
   const id = busca.get('id')
 
   const ir = (mudar: Record<string, string | null>) => {
@@ -153,6 +231,15 @@ export function TelaConversas() {
     refetchInterval: ATUALIZAR_MS,
   })
 
+  const contagem = useQuery({
+    queryKey: ['conversas', 'contagem'],
+    queryFn: () =>
+      api<{ aguardando: Partial<Record<CanalConversa, number>> }>(
+        '/atendimento/conversas/contagem',
+      ),
+    refetchInterval: ATUALIZAR_MS,
+  })
+
   const semModulo = lista.error instanceof ErroApi && lista.error.status === 403
 
   return (
@@ -165,13 +252,10 @@ export function TelaConversas() {
         )}
       >
         <h1 className="px-1 pt-0.5 text-lg font-semibold">Conversas</h1>
-        <AbasVidro
-          rotulo="Rede"
-          compacta
-          cheia
+        <SeletorRede
           ativa={canal}
+          aguardando={contagem.data?.aguardando ?? {}}
           aoEscolher={(v) => ir({ canal: v === 'todos' ? null : v })}
-          abas={CANAIS.map((a) => ({ id: a.valor, conteudo: a.rotulo }))}
         />
         <AbasVidro
           rotulo="Filtro"
@@ -194,7 +278,7 @@ export function TelaConversas() {
             </Vazio>
           ) : (
             lista.data.data.map((c) => {
-              const s = situacao(c)
+              const s = situacao(c, fuso)
               const hojeOuNao = diaRelativo(c.ultimaEm, fuso)
               return (
                 <Link
@@ -222,7 +306,7 @@ export function TelaConversas() {
                   </span>
                   <span className="flex items-center justify-between gap-2">
                     <span className={cn('truncate text-[11px] font-medium', s.cor)}>{s.texto}</span>
-                    <SeloCanal canal={c.canal} />
+                    <IconeRede canal={c.canal} tamanho={14} />
                   </span>
                 </Link>
               )
@@ -556,9 +640,10 @@ function Balao({ m, fuso }: { m: Mensagem; fuso?: string }) {
     <div
       className={cn(
         'flex max-w-[70%] flex-col gap-0.5 px-3 py-2 text-sm leading-snug',
+        // Lead à esquerda; Deyzi e equipe à direita (como no WhatsApp de quem atende).
         doCliente
-          ? 'self-end rounded-[14px_14px_4px_14px] bg-accent'
-          : 'self-start rounded-[14px_14px_14px_4px] border border-slate-900/[0.06] bg-white',
+          ? 'self-start rounded-[14px_14px_14px_4px] border border-slate-900/[0.06] bg-white'
+          : 'self-end rounded-[14px_14px_4px_14px] bg-accent',
       )}
     >
       {m.autor === 'humano' && (
