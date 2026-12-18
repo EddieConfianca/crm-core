@@ -809,6 +809,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** seletor de rede em ícones (dono, 18/12).
 - **Pendências:** PRs #43 (textos padrão e modo Autônomo/Manual), #44 (follow-up), #45 (agenda em calendário).
 
+### 18/12 — PR #43: textos padrão e modo Autônomo/Manual (E8)
+
+- **O que mudou:** pedido do dono. **Configurações › Textos padrão**: respostas prontas com título e texto, pessoais ou da equipe (só admin), com marcadores `{primeiro_nome}`, `{nome}`, `{meu_nome}`, `{escritorio}`; cada pessoa marca um texto seu como **saudação ao assumir**. Na conversa, botão de textos ao lado do Enviar: escolhe e o texto entra no campo já preenchido. **Modo** de cada pessoa no topo de Conversas: **Manual** (ao assumir, a saudação fica no campo para revisar e enviar) ou **Autônomo** (a saudação sai sozinha; se o envio falhar, avisa e deixa no campo). Banco: `texto_padrao` (RLS: vê os da equipe e os seus; uma saudação por pessoa; saudação só pessoal) e `preferencia_atendimento` (modo, cada um o seu), auditadas. API: `/atendimento/textos` (GET, POST, PATCH, DELETE), `/atendimento/modo` (GET, PUT); `assumir` devolve `saudacao`. Envio da equipe extraído para `enviarDaEquipe` (mesmas regras de janela da Meta). Testes em `apps/web/tests/textos.test.ts`.
+- **Decisões:** modo Autônomo/Manual por pessoa; no Autônomo o CRM executa tarefas sozinho, começando pela saudação ao assumir (dono, 18/12).
+- **Pendências:** PRs #44 (follow-up) e #45 (agenda em calendário).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -895,3 +901,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 16/12 | Instagram e Facebook na caixa de Conversas por app da Meta no portfólio do cliente (sem Tech Provider); Deyzi nas três redes; equipe responde pelo CRM | Dono | `apps/web/lib/bot/meta.ts`, `supabase/migrations/20261216120100_conversa_redes.sql`; PR #37 |
 | 16/12 | Planejamento previdenciário: Deyzi faz 3 perguntas informais (idade, tempo estimado, servidor público), sem preço nem estimativa; ninguém é descartado; a equipe vende o relatório (R$ 300 / R$ 2.000) | Dono | `packages/regras/src/planejamento.ts`, `docs/roteiros.md`; PR #39 |
 | 16/12 | Agenda (E12) antecipada para a F1: Deyzi oferece 3 horários livres do Google Agenda do advogado e marca reunião online e gratuita (Google Meet); cliente convidado pelo e-mail que dá à Deyzi; para o Google só nomes e texto genérico | Dono | `packages/juridico/src/agenda/horarios.ts`, `apps/web/lib/agenda/`; PR #40 |
+| 18/12 | Modo de atendimento por pessoa: Manual (CRM prepara, pessoa envia) ou Autônomo (CRM faz sozinho, começando pela saudação ao assumir); textos padrão pessoais ou da equipe | Dono | `apps/web/lib/api/recursos/textos.ts`; PR #43 |

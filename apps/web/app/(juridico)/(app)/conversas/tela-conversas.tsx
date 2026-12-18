@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ExternalLink, Send } from 'lucide-react'
+import { ArrowLeft, ExternalLink, MessageSquareText, Send } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { preencherTexto } from '@/lib/atendimento/textos'
 import { AbasVidro } from '../../_componentes/abas-vidro'
 import { Avatar, Carregando, LinkTexto, SeloBeneficio, Vazio } from '../../_componentes/ui'
 import { CamposTriagem, SeloDesfecho } from '../../_componentes/triagem'
@@ -250,7 +251,10 @@ export function TelaConversas() {
           id && 'hidden md:flex',
         )}
       >
-        <h1 className="px-1 pt-0.5 text-lg font-semibold">Conversas</h1>
+        <div className="flex items-center gap-2 px-1 pt-0.5">
+          <h1 className="text-lg font-semibold">Conversas</h1>
+          <SeletorModo />
+        </div>
         <SeletorRede
           ativa={canal}
           aguardando={contagem.data?.aguardando ?? {}}
@@ -357,10 +361,21 @@ function DetalheConversa({
   })
   const assumir = useMutation({
     mutationFn: () =>
-      api<ConversaResumo>(`/atendimento/conversas/${id}/assumir`, { method: 'POST' }),
-    onSuccess: (r) => {
+      api<ConversaResumo & { saudacao: Saudacao | null }>(`/atendimento/conversas/${id}/assumir`, {
+        method: 'POST',
+      }),
+    onSuccess: ({ saudacao, ...r }) => {
       qc.setQueryData<Conversa>([...chaves.conversas, id], (c) => (c ? { ...c, ...r } : c))
-      toast.success('Conversa assumida. O bot parou de responder.')
+      if (saudacao?.enviada) {
+        toast.success('Conversa assumida. Sua saudação já foi enviada.')
+      } else if (saudacao) {
+        // Modo manual (ou falha no envio): a saudação fica no campo para revisar e enviar.
+        setRascunho(saudacao.texto)
+        if (saudacao.erro) toast.error(`Saudação não enviada: ${saudacao.erro}`)
+        else toast.success('Conversa assumida. Sua saudação está no campo, pronta para enviar.')
+      } else {
+        toast.success('Conversa assumida. O bot parou de responder.')
+      }
     },
     onError: (e) => toast.error(mensagemDeErro(e)),
     onSettled: () => qc.invalidateQueries({ queryKey: chaves.conversas }),
@@ -528,6 +543,15 @@ function DetalheConversa({
               mandar()
             }}
           >
+            <MenuTextos
+              desativado={!podeResponder || enviar.isPending}
+              variaveis={{
+                nome: c.contatoNome,
+                meuNome: eu.data?.usuario.nome ?? '',
+                escritorio: eu.data?.conta.nome ?? '',
+              }}
+              aoEscolher={(t) => setRascunho((atual) => (atual.trim() ? `${atual}\n${t}` : t))}
+            />
             <label className="flex flex-1 rounded-xl border border-slate-900/[0.08] bg-white/70 px-3.5 py-2.5">
               <span className="sr-only">Mensagem</span>
               <textarea
@@ -650,6 +674,155 @@ function Balao({ m, fuso }: { m: Mensagem; fuso?: string }) {
       )}
       <span className="break-words whitespace-pre-wrap">{textoMensagem(m.tipo, m.conteudo)}</span>
       <span className="self-end text-[10px] text-muted-foreground">{hora(m.criadoEm, fuso)}</span>
+    </div>
+  )
+}
+
+interface Saudacao {
+  modo: 'manual' | 'autonomo'
+  texto: string
+  enviada: boolean
+  erro?: string
+}
+
+interface TextoPadrao {
+  id: string
+  titulo: string
+  texto: string
+  saudacao: boolean
+  daEquipe: boolean
+}
+
+/** Manual: o CRM prepara (saudação no campo). Autônomo: o CRM faz sozinho (envia a saudação). */
+function SeletorModo() {
+  const qc = useQueryClient()
+  const modo = useQuery({
+    queryKey: ['atendimento', 'modo'],
+    queryFn: () => api<{ modo: 'manual' | 'autonomo' }>('/atendimento/modo'),
+  })
+  const mudar = useMutation({
+    mutationFn: (m: 'manual' | 'autonomo') =>
+      api('/atendimento/modo', { method: 'PUT', body: { modo: m } }),
+    onSuccess: (_, m) => {
+      qc.setQueryData(['atendimento', 'modo'], { modo: m })
+      toast.success(
+        m === 'autonomo'
+          ? 'Modo autônomo: ao assumir, sua saudação sai sozinha.'
+          : 'Modo manual: ao assumir, sua saudação fica no campo para você enviar.',
+      )
+    },
+    onError: (e) => toast.error(mensagemDeErro(e)),
+  })
+  if (!modo.data) return null
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Modo de atendimento"
+      className="ml-auto flex rounded-full bg-slate-900/[0.05] p-0.5"
+    >
+      {(['manual', 'autonomo'] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={modo.data.modo === m}
+          disabled={mudar.isPending}
+          onClick={() => modo.data.modo !== m && mudar.mutate(m)}
+          title={
+            m === 'manual'
+              ? 'O CRM prepara (ex.: saudação no campo) e você envia'
+              : 'O CRM faz sozinho (ex.: envia sua saudação ao assumir)'
+          }
+          className={cn(
+            'h-6 rounded-full px-2.5 text-[11px] font-medium',
+            modo.data.modo === m
+              ? 'bg-white text-foreground shadow-[var(--saltado-pequeno)]'
+              : 'text-slate-600',
+          )}
+        >
+          {m === 'manual' ? 'Manual' : 'Autônomo'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Botão "Textos": escolhe um texto padrão, já com o nome do lead, e põe no campo. */
+function MenuTextos({
+  desativado,
+  variaveis,
+  aoEscolher,
+}: {
+  desativado: boolean
+  variaveis: { nome: string; meuNome: string; escritorio: string }
+  aoEscolher: (texto: string) => void
+}) {
+  const [aberto, setAberto] = useState(false)
+  const textos = useQuery({
+    queryKey: ['atendimento', 'textos'],
+    queryFn: () => api<{ data: TextoPadrao[] }>('/atendimento/textos'),
+    enabled: aberto,
+  })
+  return (
+    <div className="relative">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label="Textos padrão"
+        title="Textos padrão"
+        aria-expanded={aberto}
+        disabled={desativado}
+        onClick={() => setAberto((a) => !a)}
+      >
+        <MessageSquareText />
+      </Button>
+      {aberto && (
+        <div
+          role="menu"
+          aria-label="Textos padrão"
+          className="vidro-forte absolute bottom-12 left-0 z-20 flex max-h-80 w-80 flex-col gap-1 overflow-y-auto rounded-2xl p-2"
+          onKeyDown={(e) => e.key === 'Escape' && setAberto(false)}
+        >
+          {textos.isPending ? (
+            <Carregando linhas={2} />
+          ) : !textos.data?.data.length ? (
+            <p className="p-2 text-[13px] text-muted-foreground">
+              Nenhum texto ainda. Crie em{' '}
+              <LinkTexto href="/configuracoes?secao=textos">
+                Configurações › Textos padrão
+              </LinkTexto>
+              .
+            </p>
+          ) : (
+            textos.data.data.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  aoEscolher(preencherTexto(t.texto, variaveis))
+                  setAberto(false)
+                }}
+                className="flex flex-col gap-0.5 rounded-xl px-2.5 py-2 text-left hover:bg-white/80"
+              >
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  {t.titulo}
+                  {t.saudacao && (
+                    <span className="text-[10px] font-medium text-emerald-800">saudação</span>
+                  )}
+                  {t.daEquipe && (
+                    <span className="text-[10px] font-medium text-muted-foreground">equipe</span>
+                  )}
+                </span>
+                <span className="line-clamp-2 text-[12px] text-muted-foreground">
+                  {preencherTexto(t.texto, variaveis)}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
     </div>
   )
 }
