@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ExternalLink, MessageSquareText, Send } from 'lucide-react'
+import { ArrowLeft, Bot, ExternalLink, MessageSquareText, Send } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -359,6 +359,22 @@ function DetalheConversa({
     onError: (e) => toast.error(mensagemDeErro(e)),
     onSettled: () => qc.invalidateQueries({ queryKey: chaves.conversas }),
   })
+  const devolver = useMutation({
+    mutationFn: () =>
+      api<ConversaResumo & { followUp: { proximoEm: string } | null }>(
+        `/atendimento/conversas/${id}/devolver`,
+        { method: 'POST' },
+      ),
+    onSuccess: (r) => {
+      toast.success(
+        r.followUp
+          ? `Conversa com a Deyzi. Sem resposta, o 1º lembrete sai ${diaRelativo(r.followUp.proximoEm, fuso)} às ${hora(r.followUp.proximoEm, fuso)}.`
+          : 'Conversa com a Deyzi (lembretes desligados neste funil).',
+      )
+    },
+    onError: (e) => toast.error(mensagemDeErro(e)),
+    onSettled: () => qc.invalidateQueries({ queryKey: chaves.conversas }),
+  })
   const assumir = useMutation({
     mutationFn: () =>
       api<ConversaResumo & { saudacao: Saudacao | null }>(`/atendimento/conversas/${id}/assumir`, {
@@ -421,6 +437,7 @@ function DetalheConversa({
 
   const c = conversa.data
   const meu = c.assumidaPor === eu.data?.usuario.id
+  const admin = eu.data?.usuario.papel === 'dono' || eu.data?.usuario.papel === 'admin'
   const deOutro = c.status === 'humano' && !!c.assumidaPor && !meu
   const podeAssumir = c.status !== 'encerrada' && !meu && !deOutro
   const whatsapp =
@@ -491,6 +508,16 @@ function DetalheConversa({
             {podeAssumir && (
               <Button onClick={() => assumir.mutate()} disabled={assumir.isPending}>
                 {assumir.isPending ? 'Assumindo…' : 'Assumir conversa'}
+              </Button>
+            )}
+            {c.status === 'humano' && (meu || (!c.assumidaPor && admin)) && (
+              <Button
+                variant="outline"
+                onClick={() => devolver.mutate()}
+                disabled={devolver.isPending}
+                title="A Deyzi volta a atender; sem resposta, ela manda os lembretes do funil"
+              >
+                <Bot /> {devolver.isPending ? 'Devolvendo…' : 'Devolver ao bot'}
               </Button>
             )}
             {meu && whatsapp && (
@@ -596,6 +623,16 @@ function DetalheConversa({
         aria-label="Triagem"
         className="glass flex flex-col gap-3 rounded-2xl p-4 md:w-[300px] md:shrink-0 md:overflow-y-auto"
       >
+        {c.followUp && (
+          <div className="rounded-xl bg-accent/60 px-3 py-2 text-[13px] text-accent-foreground">
+            <div className="font-semibold">Com a Deyzi: lembretes</div>
+            <div>
+              {c.followUp.enviados} de {c.followUp.total} enviados ·{' '}
+              {c.followUp.enviados < c.followUp.total ? 'próximo' : 'encerra'}{' '}
+              {diaRelativo(c.followUp.proximoEm, fuso)} às {hora(c.followUp.proximoEm, fuso)}
+            </div>
+          </div>
+        )}
         {c.triagem ? (
           <>
             <div>

@@ -16,6 +16,7 @@ import {
 import { conta } from '../conta'
 import { contato } from '../contato'
 import { negocio } from '../negocio'
+import { pipeline } from '../pipeline'
 import { servico } from '../servico'
 import { usuario } from '../usuario'
 
@@ -223,3 +224,50 @@ export const preferenciaAtendimento = pgTable('preferencia_atendimento', {
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
 })
+
+// Lembretes (follow-up) quando a equipe devolve a conversa ao bot (18/12). Um por funil; sem
+// linha, vale o padrão do app (3 lembretes, 24 h entre eles). `lembretes`: [{ horas, texto }].
+export const followUpFunil = pgTable('follow_up_funil', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  contaId: uuid('conta_id')
+    .notNull()
+    .references(() => conta.id, { onDelete: 'cascade' }),
+  pipelineId: uuid('pipeline_id')
+    .notNull()
+    .unique()
+    .references(() => pipeline.id, { onDelete: 'cascade' }),
+  ativo: boolean('ativo').notNull().default(true),
+  lembretes: jsonb('lembretes').$type<{ horas: number; texto: string }[]>().notNull(),
+  criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const statusFollowUpEnum = pgEnum('status_follow_up', [
+  'ativo',
+  'respondido',
+  'esgotado',
+  'cancelado',
+])
+
+// Conversa devolvida ao bot: lembretes copiados do funil na hora de devolver, quantos já foram
+// e quando sai o próximo. Uma ativa por conversa (índice parcial na migration de SQL).
+export const followUp = pgTable(
+  'follow_up',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => conta.id, { onDelete: 'cascade' }),
+    conversaId: uuid('conversa_id')
+      .notNull()
+      .references(() => conversa.id, { onDelete: 'cascade' }),
+    devolvidoPor: uuid('devolvido_por').references(() => usuario.id, { onDelete: 'set null' }),
+    lembretes: jsonb('lembretes').$type<{ horas: number; texto: string }[]>().notNull(),
+    enviados: integer('enviados').notNull().default(0),
+    proximoEm: timestamp('proximo_em', { withTimezone: true }).notNull(),
+    status: statusFollowUpEnum('status').notNull().default('ativo'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_follow_up_vencidos').on(table.contaId, table.status, table.proximoEm)],
+)

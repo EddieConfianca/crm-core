@@ -46,7 +46,9 @@ import type { AgendaDaDeyzi } from '../agenda/deyzi'
 import type { ConfigBot } from './config'
 import { lerWebhook, numeroMascarado, tempoDigitando, type Evolution } from './evolution'
 import type { Ia } from './groq'
-import { lerWebhookMeta, type CanalRede, type Meta } from './meta'
+import { JANELA_MS, lerWebhookMeta, type CanalRede, type Meta } from './meta'
+import { proximoEm, type Lembrete } from '../atendimento/follow-up'
+import { preencherTexto } from '../atendimento/textos'
 
 export interface Dependencias {
   db: Supabase
@@ -335,12 +337,200 @@ export class Bot {
     const guardado = linha?.estado ?? null
 
     const destino = destinoDa(conversa)
+    // Conversa devolvida pela equipe (follow-up): só conta o que a pessoa disse depois.
+    const fu = await this.followUpAtivo(ctx, conversaId)
+    if (fu) {
+      const novas = msgs.filter((m) => Date.parse(m.criado_em) > Date.parse(fu.criado_em))
+      if (!novas.length) {
+        if (guardado) await this.salvar(ctx, conversaId, guardado, ate)
+        return
+      }
+      try {
+        await this.fimFollowUp(ctx, fu.id, 'respondido')
+        await this.retomar(ctx, conversaId, destino, guardado, novas, ate)
+      } catch (e) {
+        this.log.error(`[bot] erro ao retomar a conversa ${conversaId}: ${(e as Error).message}`)
+        await this.falhar(ctx, conversaId, destino, guardado, ate)
+      }
+      return
+    }
     try {
       await this.responder(ctx, conversaId, destino, guardado, msgs, ate)
     } catch (e) {
       this.log.error(`[bot] erro na conversa ${conversaId}: ${(e as Error).message}`)
       await this.falhar(ctx, conversaId, destino, guardado, ate)
     }
+  }
+
+  /* ------------------------------ Follow-up ------------------------------ */
+
+  private async followUpAtivo(ctx: ContextoConta, conversaId: string) {
+    return checar(
+      await this.d.db
+        .from('follow_up')
+        .select('id, criado_em')
+        .eq('conta_id', ctx.contaId)
+        .eq('conversa_id', conversaId)
+        .eq('status', 'ativo')
+        .maybeSingle(),
+    ) as { id: string; criado_em: string } | null
+  }
+
+  private async fimFollowUp(
+    ctx: ContextoConta,
+    id: string,
+    motivo: 'esgotado' | 'sem_janela' | 'respondido' | 'cancelado',
+  ) {
+    checar(
+      await this.d.db.rpc('bot_follow_up_fim', {
+        p_conta_id: ctx.contaId,
+        p_usuario_id: ctx.usuarioId,
+        p_follow_up_id: id,
+        p_motivo: motivo,
+      }),
+    )
+  }
+
+  /**
+   * Lembretes vencidos (chamado a cada minuto pelo agendador): manda o próximo lembrete ou, se
+   * acabaram, encerra. Assumida por alguém no meio do caminho: cancela. Instagram/Facebook fora
+   * das 24 h da Meta: volta para a equipe com tarefa. Devolve quantos tratou.
+   */
+  async followUps(): Promise<number> {
+    if (!this.d.config.botAtivo) return 0
+    const ctx = await this.ctx()
+    const agora = this.agora()
+    const vencidos = checar(
+      await this.d.db
+        .from('follow_up')
+        .select('id, conversa_id, lembretes, enviados')
+        .eq('conta_id', ctx.contaId)
+        .eq('status', 'ativo')
+        .lte('proximo_em', agora.toISOString())
+        .order('proximo_em')
+        .limit(20),
+    ) as { id: string; conversa_id: string; lembretes: Lembrete[]; enviados: number }[]
+    for (const f of vencidos) {
+      try {
+        await this.lembrar(ctx, f, agora)
+      } catch (e) {
+        this.log.warn(`[bot] lembrete da conversa ${f.conversa_id}: ${(e as Error).message}`)
+      }
+    }
+    return vencidos.length
+  }
+
+  private async lembrar(
+    ctx: ContextoConta,
+    f: { id: string; conversa_id: string; lembretes: Lembrete[]; enviados: number },
+    agora: Date,
+  ) {
+    const conv = await this.statusDa(ctx, f.conversa_id)
+    if (!conv || conv.status !== 'bot') return this.fimFollowUp(ctx, f.id, 'cancelado')
+    if (f.enviados >= f.lembretes.length) return this.fimFollowUp(ctx, f.id, 'esgotado')
+    if (conv.canal !== 'whatsapp') {
+      const ultima = checar(
+        await this.d.db
+          .from('mensagem')
+          .select('criado_em')
+          .eq('conversa_id', f.conversa_id)
+          .eq('autor', 'cliente')
+          .order('criado_em', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ) as { criado_em: string } | null
+      if (!ultima || agora.getTime() - Date.parse(ultima.criado_em) > JANELA_MS) {
+        return this.fimFollowUp(ctx, f.id, 'sem_janela')
+      }
+    }
+    const contato = checar(
+      await this.d.db
+        .from('conversa_resumo')
+        .select('contato_nome')
+        .eq('id', f.conversa_id)
+        .maybeSingle(),
+    ) as { contato_nome: string } | null
+    const texto = preencherTexto(f.lembretes[f.enviados]!.texto, {
+      nome: contato?.contato_nome ?? '',
+      meuNome: 'Deyzi',
+      escritorio: ctx.nomeEscritorio || ctx.nomeConta,
+    })
+    await this.enviar(ctx, f.conversa_id, destinoDa(conv), [texto])
+    checar(
+      await this.d.db.rpc('bot_follow_up_enviado', {
+        p_conta_id: ctx.contaId,
+        p_usuario_id: ctx.usuarioId,
+        p_follow_up_id: f.id,
+        p_proximo_em: proximoEm(f.lembretes, f.enviados + 1, agora).toISOString(),
+      }),
+    )
+  }
+
+  /**
+   * A pessoa respondeu a um lembrete: a Deyzi retoma. Triagem pela metade (ou escolhendo horário):
+   * segue de onde parou. Qualificada sem reunião e com agenda: oferece horários de novo. Senão,
+   * passa para a fila da equipe.
+   */
+  private async retomar(
+    ctx: ContextoConta,
+    conversaId: string,
+    destino: Destino,
+    guardado: EstadoGuardado | null,
+    msgs: LinhaMensagem[],
+    ate: string,
+  ) {
+    const bot = guardado?.bot
+    const pelaMetade =
+      !bot ||
+      bot.etapa === 'nome' ||
+      bot.etapa === 'agenda' ||
+      (bot.etapa === 'triagem' && !!bot.dialogo && !bot.dialogo.encerrada)
+    if (pelaMetade || !bot) return this.responder(ctx, conversaId, destino, guardado, msgs, ate)
+
+    const primeiro = bot.nome?.trim().split(/\s+/)[0]
+    const ola = `Que bom ter você de volta${primeiro ? `, ${primeiro}` : ''}!`
+    const base: PassoBot = {
+      estado: { ...bot, etapa: 'triagem' },
+      baloes: [ola],
+      entendeu: true,
+      pergunta: null,
+      leitura: null,
+      eventos: {},
+    }
+    let passo: PassoBot | null = null
+    const fluxo = bot.dialogo?.fluxo
+    if (this.d.agenda && fluxo) {
+      const r = checar(
+        await this.d.db
+          .from('conversa_resumo')
+          .select('triagem_desfecho, reuniao_em')
+          .eq('id', conversaId)
+          .maybeSingle(),
+      ) as { triagem_desfecho: string | null; reuniao_em: string | null } | null
+      if (r?.triagem_desfecho === 'reuniao' && !r.reuniao_em) {
+        try {
+          const oferta = await this.d.agenda.livres(ctx.contaId, ctx.fusoHorario)
+          if (oferta) {
+            passo = oferecerAgenda(base, fluxo, {
+              horarios: oferta.horarios,
+              fuso: ctx.fusoHorario,
+              nomeAdvogado: oferta.nomeAdvogado,
+            })
+          }
+        } catch (e) {
+          this.log.warn(`[agenda] sem horários ao retomar ${conversaId}: ${(e as Error).message}`)
+        }
+      }
+    }
+    passo ??= {
+      ...base,
+      estado: { ...bot, etapa: 'equipe' },
+      baloes: [ola, 'Vou avisar a equipe para continuar seu atendimento por aqui.'],
+      eventos: { passouParaEquipe: true },
+    }
+    await this.enviar(ctx, conversaId, destino, passo.baloes)
+    const novo = await this.gravarNoCrm(ctx, conversaId, guardado, passo)
+    await this.salvar(ctx, conversaId, novo, ate)
   }
 
   private async responder(

@@ -10,6 +10,7 @@ import { destinoDa, enviarPara } from '../../bot/bot'
 import { clienteEvolution } from '../../bot/evolution'
 import { clienteMeta, JANELA_HUMANO_MS, JANELA_MS } from '../../bot/meta'
 import { preencherTexto } from '../../atendimento/textos'
+import { LEMBRETES_PADRAO, proximoEm, type Lembrete } from '../../atendimento/follow-up'
 
 // Caixa de conversas do módulo Atendimento (E10, passo 6), para o usuário logado e sob RLS.
 // Rotas próprias do módulo (CLAUDE.md, regra 3): /atendimento/conversas. Lista pela view
@@ -95,7 +96,7 @@ export const obter = rota<{ id: string }>(async ({ params, ctx }) => {
   await exigirModulo(ctx)
   const id = idDaRota(params.id, RECURSO)
   const conversa = await resumo(ctx, id)
-  const [triagem, consentimento] = await Promise.all([
+  const [triagem, consentimento, followUp] = await Promise.all([
     ctx.supabase
       .from('triagem')
       .select(COLUNAS_TRIAGEM)
@@ -110,12 +111,28 @@ export const obter = rota<{ id: string }>(async ({ params, ctx }) => {
       .order('aceito_em', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    ctx.supabase
+      .from('follow_up')
+      .select('id, enviados, proximo_em, lembretes, criado_em')
+      .eq('conversa_id', id)
+      .eq('status', 'ativo')
+      .maybeSingle(),
   ])
   return json(
     camelizar({
       ...conversa,
       triagem: checar(triagem),
       consentimento: checar(consentimento),
+      followUp: (() => {
+        const f = checar(followUp) as {
+          enviados: number
+          proximo_em: string
+          lembretes: Lembrete[]
+        } | null
+        return f
+          ? { enviados: f.enviados, total: f.lembretes.length, proximo_em: f.proximo_em }
+          : null
+      })(),
     }),
   )
 })
@@ -164,6 +181,14 @@ export const assumir = rota<{ id: string }>(async ({ params, ctx }) => {
       .maybeSingle(),
   )
   if (!linha) throw new ApiError('CONFLITO', 'Outra pessoa já assumiu esta conversa.')
+  // Lembretes do bot param quando alguém assume.
+  checar(
+    await ctx.supabase
+      .from('follow_up')
+      .update({ status: 'cancelado' })
+      .eq('conversa_id', id)
+      .eq('status', 'ativo'),
+  )
   const saudacao = await saudacaoAoAssumir(ctx, id)
   return json({ ...camelizar<Record<string, unknown>>(await resumo(ctx, id)), saudacao })
 })
@@ -332,4 +357,82 @@ export const responder = rota<{ id: string }>(async ({ req, params, ctx }) => {
   const { texto: conteudo } = await lerCorpo(req, respostaSchema)
   const linha = await enviarDaEquipe(ctx, id, conteudo)
   return json(camelizar(linha), 201)
+})
+
+/** Lembretes do funil do atendimento desta conversa (sem configuração: o padrão). */
+async function lembretesDaConversa(ctx: Contexto, id: string): Promise<Lembrete[] | null> {
+  const t = checar(
+    await ctx.supabase
+      .from('triagem')
+      .select('negocio:negocio_id(pipeline_id)')
+      .eq('conversa_id', id)
+      .order('criado_em', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ) as { negocio: { pipeline_id: string } | null } | null
+  const pipelineId = t?.negocio?.pipeline_id
+  if (!pipelineId) return LEMBRETES_PADRAO
+  const cfg = checar(
+    await ctx.supabase
+      .from('follow_up_funil')
+      .select('ativo, lembretes')
+      .eq('pipeline_id', pipelineId)
+      .maybeSingle(),
+  ) as { ativo: boolean; lembretes: Lembrete[] } | null
+  if (!cfg) return LEMBRETES_PADRAO
+  return cfg.ativo ? cfg.lembretes : null
+}
+
+/**
+ * POST /atendimento/conversas/:id/devolver: a equipe devolve a conversa ao bot. Com lembretes
+ * no funil, a Deyzi manda o 1º depois do intervalo se a pessoa não responder (follow-up).
+ * Só quem assumiu (ou admin).
+ */
+export const devolver = rota<{ id: string }>(async ({ params, ctx }) => {
+  await exigirModulo(ctx)
+  const id = idDaRota(params.id, RECURSO)
+  const atual = await resumo(ctx, id)
+  if (atual.status !== 'humano') {
+    throw new ApiError('CONFLITO', 'Só dá para devolver ao bot uma conversa com a equipe.')
+  }
+  const admin = ctx.usuario.papel === 'dono' || ctx.usuario.papel === 'admin'
+  if (atual.assumida_por && atual.assumida_por !== ctx.usuario.id && !admin) {
+    throw new ApiError('SEM_PERMISSAO', 'Só quem assumiu a conversa pode devolver ao bot.')
+  }
+  const lembretes = await lembretesDaConversa(ctx, id)
+  checar(
+    await ctx.supabase
+      .from('conversa')
+      .update({ status: 'bot', assumida_por: null, assumida_em: null })
+      .eq('id', id)
+      .eq('status', 'humano'),
+  )
+  checar(
+    await ctx.supabase
+      .from('follow_up')
+      .update({ status: 'cancelado' })
+      .eq('conversa_id', id)
+      .eq('status', 'ativo'),
+  )
+  let followUp = null
+  if (lembretes) {
+    const agora = new Date()
+    followUp = checar(
+      await ctx.supabase
+        .from('follow_up')
+        .insert({
+          conta_id: ctx.conta.id,
+          conversa_id: id,
+          devolvido_por: ctx.usuario.id,
+          lembretes,
+          proximo_em: proximoEm(lembretes, 0, agora).toISOString(),
+        })
+        .select('id, enviados, proximo_em')
+        .single(),
+    )
+  }
+  return json({
+    ...camelizar<Record<string, unknown>>(await resumo(ctx, id)),
+    followUp: followUp ? camelizar(followUp) : null,
+  })
 })

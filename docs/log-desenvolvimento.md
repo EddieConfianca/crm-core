@@ -815,6 +815,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** modo Autônomo/Manual por pessoa; no Autônomo o CRM executa tarefas sozinho, começando pela saudação ao assumir (dono, 18/12).
 - **Pendências:** PRs #44 (follow-up) e #45 (agenda em calendário).
 
+### 18/12 — PR #44: follow-up — devolver ao bot e lembretes (E8)
+
+- **O que mudou:** pedido do dono. Na conversa assumida, botão **Devolver ao bot** (quem assumiu ou admin): a conversa volta para a Deyzi e começa o follow-up. Sem resposta, a Deyzi manda os lembretes do funil (padrão: 3, a cada 24 h, com `{primeiro_nome}`); sem resposta 24 h depois do último, encerra a conversa e o atendimento vai para Perdido ("Sem resposta aos lembretes"). A pessoa respondeu: a Deyzi **retoma** — triagem pela metade segue de onde parou; qualificada sem reunião e com agenda conectada, oferece horários de novo; senão, passa para a fila da equipe. Alguém assumiu no meio: lembretes cancelados. Instagram/Facebook fora das 24 h da Meta: volta para a equipe com tarefa. Agendador interno a cada minuto (`instrumentation.ts` → `lib/bot/agendador.ts` → `Bot.followUps()`). **Configurações › Lembretes (follow-up)**: por funil, ligar/desligar, intervalos e textos (até 6), só admin. Na conversa, quadro "Com a Deyzi: lembretes — 1 de 3 enviados · próximo …". Banco: `follow_up_funil` e `follow_up` (um ativo por conversa; lembretes copiados na hora de devolver), funções `bot_follow_up_enviado` e `bot_follow_up_fim` (esgotado, sem janela, respondido, cancelado). API: `POST /atendimento/conversas/:id/devolver`, `GET /atendimento/follow-up`, `PUT /atendimento/follow-up/:pipelineId`. Testes em `apps/web/tests/follow-up.test.ts`.
+- **Decisões:** respondeu ao lembrete, a Deyzi retoma; 3 lembretes e encerra (Perdido); intervalos por funil (dono, 18/12).
+- **Pendências:** PR #45 (agenda em calendário).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -902,3 +908,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 16/12 | Planejamento previdenciário: Deyzi faz 3 perguntas informais (idade, tempo estimado, servidor público), sem preço nem estimativa; ninguém é descartado; a equipe vende o relatório (R$ 300 / R$ 2.000) | Dono | `packages/regras/src/planejamento.ts`, `docs/roteiros.md`; PR #39 |
 | 16/12 | Agenda (E12) antecipada para a F1: Deyzi oferece 3 horários livres do Google Agenda do advogado e marca reunião online e gratuita (Google Meet); cliente convidado pelo e-mail que dá à Deyzi; para o Google só nomes e texto genérico | Dono | `packages/juridico/src/agenda/horarios.ts`, `apps/web/lib/agenda/`; PR #40 |
 | 18/12 | Modo de atendimento por pessoa: Manual (CRM prepara, pessoa envia) ou Autônomo (CRM faz sozinho, começando pela saudação ao assumir); textos padrão pessoais ou da equipe | Dono | `apps/web/lib/api/recursos/textos.ts`; PR #43 |
+| 18/12 | Follow-up: devolver ao bot; 3 lembretes de 24 h por padrão, configuráveis por funil; sem resposta, encerra e atendimento Perdido; respondeu, a Deyzi retoma | Dono | `apps/web/lib/atendimento/follow-up.ts`, `Bot.followUps`; PR #44 |

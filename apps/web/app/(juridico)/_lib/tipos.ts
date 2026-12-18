@@ -180,6 +180,8 @@ export interface Triagem {
 
 export interface Conversa extends ConversaResumo {
   triagem: Triagem | null
+  /** Lembretes da Deyzi depois de devolver ao bot (follow-up ativo). */
+  followUp: { enviados: number; total: number; proximoEm: string } | null
   consentimento: {
     id: string
     finalidade: string
