@@ -7,8 +7,9 @@ import { exigirAlgumCampo, lerCorpo, textoObrigatorio, z } from '../validacao'
 // GET/PATCH /conta: dados do escritório na tela de Configurações (E10, passo 7). Sob RLS:
 // todos da conta leem; só o dono altera (policy update_conta). Auditoria pelo trigger
 // trg_conta_auditoria. Slug e plano não mudam por aqui. Logo: data URL (null remove).
+// Cor da marca (Kit de Marca): #rrggbb; null volta à cor padrão.
 
-const COLUNAS = 'id, nome, slug, plano, fuso_horario, logo, criado_em'
+const COLUNAS = 'id, nome, slug, plano, fuso_horario, logo, cor_marca, criado_em'
 
 // Mesma regra da constraint conta_logo_formato: data URL de PNG, JPEG ou WebP.
 const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/
@@ -41,6 +42,13 @@ const atualizarSchema = z.strictObject({
     .regex(LOGO, 'Logo inválida: use PNG, JPG ou WebP.')
     .nullable()
     .optional(),
+  corMarca: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^#[0-9a-f]{6}$/, 'Cor inválida: use o formato #7c3aed.')
+    .nullable()
+    .optional(),
 })
 
 export const atualizar = rota(async ({ req, ctx }) => {
@@ -52,6 +60,7 @@ export const atualizar = rota(async ({ req, ctx }) => {
   if (b.nome !== undefined) mudar.nome = b.nome
   if (b.fusoHorario !== undefined) mudar.fuso_horario = b.fusoHorario
   if (b.logo !== undefined) mudar.logo = b.logo
+  if (b.corMarca !== undefined) mudar.cor_marca = b.corMarca
   const linha = checar(
     await ctx.supabase
       .from('conta')

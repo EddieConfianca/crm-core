@@ -1,0 +1,1 @@
+ALTER TABLE "conta" ADD COLUMN "cor_marca" text;

@@ -11,7 +11,6 @@ import { Campo, Selecao, Texto } from '../../_componentes/campos'
 import { Carregando } from '../../_componentes/ui'
 import { api, mensagemDeErro } from '../../_lib/api'
 import { chaves, useConta, useEu, type Conta } from '../../_lib/consultas'
-import { LogoConta } from './logo-conta'
 import { TituloSecao } from './titulo-secao'
 
 // Fusos do Brasil (IANA). O fuso da conta decide o "hoje" das tarefas e as horas da tela.
@@ -74,7 +73,6 @@ export function SecaoConta() {
       noValidate
     >
       <TituloSecao titulo="Conta" sub="Dados do escritório." />
-      <LogoConta logo={conta.data?.logo ?? null} dono={dono} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo rotulo="Nome" htmlFor="conta-nome" erro={form.formState.errors.nome?.message}>
           <Texto

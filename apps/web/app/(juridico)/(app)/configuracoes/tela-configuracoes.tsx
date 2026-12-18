@@ -6,6 +6,7 @@ import { Cabecalho } from '../../_componentes/ui'
 import { SecaoAgenda } from './secao-agenda'
 import { SecaoBeneficios } from './secao-beneficios'
 import { SecaoLembretes } from './secao-lembretes'
+import { SecaoMarca } from './secao-marca'
 import { SecaoTextos } from './secao-textos'
 import { SecaoConta } from './secao-conta'
 import { SecaoFunis } from './secao-funis'
@@ -25,6 +26,7 @@ const SECOES = [
   { id: 'campos', nome: 'Campos do escritório' },
   { id: 'nomes', nome: 'Nomes no sistema' },
   { id: 'chaves', nome: 'Integrações e chaves' },
+  { id: 'marca', nome: 'Kit de Marca', Componente: SecaoMarca },
   { id: 'conta', nome: 'Conta', Componente: SecaoConta },
   { id: 'seguranca', nome: 'Segurança', Componente: SecaoSeguranca },
 ] as const
@@ -42,7 +44,7 @@ export function TelaConfiguracoes() {
       <div className="flex flex-col items-start gap-3.5 md:flex-row">
         <nav
           aria-label="Seções"
-          className="glass flex w-full flex-col gap-0.5 rounded-2xl p-2 md:w-60 md:shrink-0"
+          className="glass flex w-full flex-col gap-0.5 rounded-[24px] p-2.5 md:w-60 md:shrink-0"
         >
           {SECOES.map((s) => {
             const pronta = 'Componente' in s
@@ -55,8 +57,8 @@ export function TelaConfiguracoes() {
                 aria-current={ativa ? 'page' : undefined}
                 onClick={() => router.replace(`${caminho}?secao=${s.id}`, { scroll: false })}
                 className={cn(
-                  'flex h-9 items-center rounded-lg px-2.5 text-left whitespace-nowrap text-sm font-medium text-foreground/80',
-                  ativa ? 'bg-accent text-accent-foreground' : 'hover:bg-slate-900/[0.04]',
+                  'flex h-10 items-center rounded-[14px] px-3 text-left whitespace-nowrap text-sm font-medium text-foreground/80',
+                  ativa ? 'bg-foreground !text-background' : 'hover:bg-secondary',
                   !pronta && 'cursor-not-allowed text-[#8a8995] hover:bg-transparent',
                 )}
               >
@@ -70,7 +72,7 @@ export function TelaConfiguracoes() {
             )
           })}
         </nav>
-        <section className="glass flex w-full min-w-0 flex-1 flex-col gap-4 rounded-2xl p-5">
+        <section className="glass flex w-full min-w-0 flex-1 flex-col gap-4 rounded-[24px] p-6">
           <Componente />
         </section>
       </div>

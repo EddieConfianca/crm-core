@@ -20,7 +20,7 @@ describe('GET /conta', () => {
     expect(r.status).toBe(200)
     expect(r.body).toMatchObject({ id: dono.contaId, plano: expect.any(String) })
     expect(Object.keys(r.body).sort()).toEqual(
-      ['criadoEm', 'fusoHorario', 'id', 'logo', 'nome', 'plano', 'slug'].sort(),
+      ['corMarca', 'criadoEm', 'fusoHorario', 'id', 'logo', 'nome', 'plano', 'slug'].sort(),
     )
     const o = await chamar(obter, { token: outra.token })
     expect(o.body.id).toBe(outra.contaId)
@@ -122,5 +122,48 @@ describe('logo da conta', () => {
     await expect(
       sql`update conta set logo = 'data:image/svg+xml;base64,PHN2Zy8+' where id = ${dono.contaId}`,
     ).rejects.toThrow(/conta_logo_formato/)
+  })
+})
+
+describe('cor da marca (Kit de Marca)', () => {
+  it('dono grava a cor (vira minúscula), todos leem, auditoria registra; null volta ao padrão', async () => {
+    const r = await chamar(atualizar, {
+      token: dono.token,
+      method: 'PATCH',
+      body: { corMarca: '#2563EB' },
+    })
+    expect(r.status).toBe(200)
+    expect(r.body.corMarca).toBe('#2563eb')
+    const lida = await chamar(obter, { token: membro.token })
+    expect(lida.body.corMarca).toBe('#2563eb')
+    const aud = await auditoriaDe(dono.contaId)
+    expect(aud.some((a) => a.campo === 'cor_marca')).toBe(true)
+
+    const padrao = await chamar(atualizar, {
+      token: dono.token,
+      method: 'PATCH',
+      body: { corMarca: null },
+    })
+    expect(padrao.status).toBe(200)
+    expect(padrao.body.corMarca).toBeNull()
+  })
+
+  it('membro não troca a cor', async () => {
+    const r = await chamar(atualizar, {
+      token: membro.token,
+      method: 'PATCH',
+      body: { corMarca: '#047857' },
+    })
+    expect(r.status).toBe(403)
+  })
+
+  it('formato inválido: 400 na API e recusa no banco', async () => {
+    for (const corMarca of ['azul', '#12345', '#1234567', 'rgb(0,0,0)', '#gg0000']) {
+      const r = await chamar(atualizar, { token: dono.token, method: 'PATCH', body: { corMarca } })
+      expect(r.status, corMarca).toBe(400)
+    }
+    await expect(
+      sql`update conta set cor_marca = 'red' where id = ${dono.contaId}`,
+    ).rejects.toThrow(/conta_cor_marca_formato/)
   })
 })
