@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useConversasAguardando, useTarefas } from '../_lib/consultas'
 import { BarraLateralJuridico } from './barra-lateral'
+import { TemaDaConta } from './tema-da-conta'
 
 export function Moldura({ children }: { children: React.ReactNode }) {
   const caminho = usePathname()
@@ -17,15 +18,16 @@ export function Moldura({ children }: { children: React.ReactNode }) {
   useEffect(() => setMenu(false), [caminho])
 
   return (
-    <div className="flex min-h-screen flex-col gap-4 p-4 md:flex-row">
-      <div className="sticky top-4 hidden h-[calc(100vh-2rem)] w-64 shrink-0 md:block">
+    <div className="flex min-h-screen flex-col gap-5 p-4 md:flex-row md:p-5">
+      <TemaDaConta />
+      <div className="sticky top-5 hidden h-[calc(100vh-2.5rem)] w-[264px] shrink-0 md:block">
         <BarraLateralJuridico contadores={contadores} />
       </div>
-      <div className="glass flex items-center gap-3 rounded-2xl px-3 py-2 md:hidden">
+      <div className="glass flex items-center gap-3 rounded-full px-3 py-2 md:hidden">
         <Sheet open={menu} onOpenChange={setMenu}>
           <SheetTrigger
             aria-label="Abrir menu"
-            className="flex size-9 items-center justify-center rounded-lg hover:bg-secondary"
+            className="flex size-9 items-center justify-center rounded-full hover:bg-secondary"
           >
             <Menu className="size-5" />
           </SheetTrigger>
@@ -36,7 +38,7 @@ export function Moldura({ children }: { children: React.ReactNode }) {
         </Sheet>
         <span className="font-semibold">CRM Jurídico</span>
       </div>
-      <main className="flex min-w-0 flex-1 flex-col gap-3.5">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col gap-5">{children}</main>
     </div>
   )
 }

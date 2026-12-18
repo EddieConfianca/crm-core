@@ -42,10 +42,10 @@ const EM_BREVE: { rotulo: string; icone: Item['icone']; fase: string }[] = [
 ]
 
 const base =
-  'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0'
+  'flex h-10 items-center gap-3 rounded-[14px] px-3 text-sm whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-[18px] [&_svg]:shrink-0'
 
-// Item do menu como na prancha "Proposta Liquid Glass": ícone numa caixinha saltada (soft UI);
-// no item ativo, a caixinha fica translúcida sobre o vidro azul.
+// Item do menu (visual grafite + violeta, 18/12): ícone de linha e texto; o item ativo vira uma
+// pílula grafite. Contador à direita.
 function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
   const Icone = item.icone
   return (
@@ -53,25 +53,49 @@ function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
       href={item.href}
       aria-current={ativo ? 'page' : undefined}
       className={cn(
-        'flex h-11 items-center gap-3 rounded-[14px] px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        ativo
-          ? 'vidro-marca rounded-[16px]'
-          : 'text-muted-foreground hover:text-foreground dark:text-slate-300',
+        base,
+        'h-11 font-medium',
+        ativo ? 'bg-foreground text-background' : 'text-foreground/80 hover:bg-secondary',
       )}
     >
-      <span
-        className={cn(
-          'grid size-7 shrink-0 place-items-center rounded-[9px] [&_svg]:size-[15px]',
-          ativo
-            ? 'bg-white/[0.22]'
-            : 'bg-[var(--glass-bg)] text-foreground/80 shadow-[var(--saltado-pequeno)]',
-        )}
-      >
-        <Icone />
-      </span>
+      <Icone />
       <span className="truncate">{item.rotulo}</span>
       {item.contador}
     </Link>
+  )
+}
+
+function Contador({
+  valor,
+  destaque,
+  ativo,
+}: {
+  valor?: number
+  destaque?: boolean
+  ativo?: boolean
+}) {
+  if (!valor) return null
+  return (
+    <span
+      className={cn(
+        'ml-auto min-w-[22px] rounded-full px-1.5 py-0.5 text-center text-[11px] leading-none font-semibold',
+        destaque
+          ? 'bg-primary text-primary-foreground'
+          : ativo
+            ? 'bg-white/15 text-background'
+            : 'bg-secondary text-muted-foreground',
+      )}
+    >
+      {valor}
+    </span>
+  )
+}
+
+function Secao({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="px-3 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+      {children}
+    </div>
   )
 }
 
@@ -84,28 +108,25 @@ export function BarraLateralJuridico({
   const router = useRouter()
   const eu = useEu()
   const [saindo, setSaindo] = useState(false)
+  const ativo = (href: string) => caminho.startsWith(href)
 
-  const itens: Item[] = [
+  const atendimento: Item[] = [
     { href: '/inicio', rotulo: 'Início', icone: House },
     {
       href: '/conversas',
       rotulo: 'Conversas',
       icone: MessageCircle,
-      contador: contadores?.conversas ? (
-        <span className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-[11px] leading-none font-semibold text-white">
-          {contadores.conversas}
-        </span>
-      ) : null,
+      contador: <Contador valor={contadores?.conversas} destaque />,
     },
     { href: '/atendimentos', rotulo: 'Jornada', icone: SquareKanban },
+  ]
+  const escritorio: Item[] = [
     { href: '/clientes', rotulo: 'Clientes', icone: Users },
     {
       href: '/tarefas',
       rotulo: 'Tarefas',
       icone: SquareCheck,
-      contador: contadores?.tarefas ? (
-        <span className="ml-auto text-[11px] text-muted-foreground">{contadores.tarefas}</span>
-      ) : null,
+      contador: <Contador valor={contadores?.tarefas} ativo={ativo('/tarefas')} />,
     },
     { href: '/agenda', rotulo: 'Agenda', icone: Calendar },
   ]
@@ -125,46 +146,49 @@ export function BarraLateralJuridico({
   const usuario = eu.data?.usuario
   const conta = eu.data?.conta
   const logo = useConta().data?.logo
+  const esperando = contadores?.conversas ?? 0
 
   return (
     <nav
       aria-label="Menu principal"
-      className="glass flex h-full flex-col gap-0.5 rounded-[22px] px-2.5 py-3.5 text-sidebar-foreground"
+      className="flex h-full flex-col gap-0.5 overflow-y-auto rounded-[28px] border border-sidebar-border bg-sidebar px-3.5 py-4 text-sidebar-foreground"
     >
-      <div className="flex items-center gap-2.5 px-2 pb-3.5">
+      <div className="flex items-center gap-3 px-1.5 pb-3">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- data URL do banco, sem otimização
           <img
             src={logo}
             alt=""
-            className="size-9 shrink-0 rounded-[10px] bg-white object-contain p-0.5 shadow-[var(--glass-shadow)]"
+            className="size-10 shrink-0 rounded-xl border bg-white object-contain p-0.5"
           />
         ) : (
-          <div className="gradiente-marca flex size-8 items-center justify-center rounded-[10px] text-sm font-bold">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-sm font-bold text-background">
             {(conta?.nome ?? 'C').charAt(0).toUpperCase()}
           </div>
         )}
         <div className="flex min-w-0 flex-col">
-          <span className="text-[15px] font-semibold">CRM Jurídico</span>
-          <span className="truncate text-xs text-muted-foreground">{conta?.nome ?? ' '}</span>
+          <span className="truncate font-display text-[17px] font-semibold">
+            {conta?.nome ?? ' '}
+          </span>
+          <span className="text-xs text-muted-foreground">CRM Jurídico</span>
         </div>
       </div>
 
-      {itens.map((item) => (
-        <ItemMenu key={item.href} item={item} ativo={caminho.startsWith(item.href)} />
+      <Secao>Atendimento</Secao>
+      {atendimento.map((item) => (
+        <ItemMenu key={item.href} item={item} ativo={ativo(item.href)} />
+      ))}
+      <Secao>Escritório</Secao>
+      {escritorio.map((item) => (
+        <ItemMenu key={item.href} item={item} ativo={ativo(item.href)} />
       ))}
 
-      <div className="px-2.5 pt-3.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase dark:text-slate-400">
-        Em breve
-      </div>
+      <Secao>Em breve</Secao>
       {EM_BREVE.map(({ rotulo, icone: Icone, fase }) => (
         <span
           key={rotulo}
           aria-disabled="true"
-          className={cn(
-            base,
-            'h-[34px] cursor-not-allowed text-muted-foreground dark:text-slate-400',
-          )}
+          className={cn(base, 'h-9 cursor-not-allowed text-muted-foreground')}
         >
           <Icone />
           <span className="truncate">{rotulo}</span>
@@ -172,20 +196,37 @@ export function BarraLateralJuridico({
         </span>
       ))}
 
-      <div className="mx-1.5 my-2 h-px bg-border" />
+      <Link
+        href="/conversas"
+        className="mt-auto mb-1 flex items-center gap-3 rounded-[20px] bg-gradient-to-br from-accent to-accent-2 p-3.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <span className="gradiente-marca relative flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold">
+          D
+          <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-white bg-emerald-500" />
+        </span>
+        <span className="min-w-0 text-[13px]">
+          <span className="block font-semibold">Deyzi</span>
+          <span className="block truncate text-accent-foreground">
+            {esperando === 0
+              ? 'Triagem no ar'
+              : `${esperando} ${esperando === 1 ? 'espera' : 'esperam'} a equipe`}
+          </span>
+        </span>
+      </Link>
+
       <ItemMenu
         item={{ href: '/configuracoes', rotulo: 'Configurações', icone: SlidersHorizontal }}
-        ativo={caminho.startsWith('/configuracoes')}
+        ativo={ativo('/configuracoes')}
       />
 
-      <div className="mt-auto flex items-center gap-2.5 border-t px-2 pt-3 pb-1">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+      <div className="mt-1.5 flex items-center gap-2.5 border-t px-1.5 pt-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
           {usuario ? iniciais(usuario.nome) : ''}
         </div>
         <div className="min-w-0 flex-1 text-[13px]">
           <div className="truncate font-semibold">{usuario ? primeiroNome(usuario.nome) : ' '}</div>
           <div className="truncate text-muted-foreground">
-            {usuario ? `${PAPEIS[usuario.papel]} · ${conta?.nome ?? ''}` : ' '}
+            {usuario ? PAPEIS[usuario.papel] : ' '}
           </div>
         </div>
         <Tooltip>
@@ -195,7 +236,7 @@ export function BarraLateralJuridico({
               onClick={sair}
               disabled={saindo}
               aria-label="Sair"
-              className="flex size-8 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4"
+              className="flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4"
             >
               <LogOut />
             </button>
