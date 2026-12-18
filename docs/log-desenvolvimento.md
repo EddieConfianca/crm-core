@@ -827,6 +827,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** visão de mês como padrão da Agenda (dono, 18/12).
 - **Pendências:** compromisso de teste na produção depois da atualização, para o dono ver (apagar depois); remarcar/cancelar pelo WhatsApp; lembrete no dia; feriados.
 
+### 18/12 — PR #46: build do servidor quebrado pelo agendador (correção)
+
+- **O que mudou:** depois do #44, o `setup.ps1` falhou no `next build` da imagem: o `instrumentation.ts` importava o agendador com um `return` antecipado, e o build do runtime edge tentou empacotar `node:crypto` (via `lib/bot/meta.ts`). Agora segue o padrão da documentação do Next: `if (process.env.NEXT_RUNTIME === 'nodejs') await import('./instrumentation-node')`, e o `instrumentation-node.ts` liga o agendador. O CI passa a rodar `pnpm --filter web build` (o mesmo da imagem) no job de lint e tipos, para esse tipo de erro aparecer no PR e não no servidor.
+- **Decisões:** build do Next no CI (18/12).
+- **Pendências:** nenhuma.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
