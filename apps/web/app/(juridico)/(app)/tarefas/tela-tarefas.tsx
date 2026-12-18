@@ -84,8 +84,10 @@ export function TelaTarefas() {
 
   return (
     <>
-      <header className="glass flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
-        <h1 className="text-[22px] font-semibold">Tarefas</h1>
+      <header className="flex flex-wrap items-center gap-3 px-1 pt-1">
+        <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
+          Tarefas
+        </h1>
         <AbasVidro
           rotulo="Filtrar tarefas"
           ativa={aba}
@@ -132,7 +134,10 @@ export function TelaTarefas() {
 
       {nova && <NovaTarefa aoFechar={() => irPara({ nova: null })} />}
 
-      <section aria-label="Lista de tarefas" className="glass flex flex-col gap-2 rounded-2xl p-4">
+      <section
+        aria-label="Lista de tarefas"
+        className="glass flex flex-col gap-2 rounded-[24px] p-4"
+      >
         {carregando ? (
           <Carregando linhas={5} />
         ) : lista.length === 0 ? (

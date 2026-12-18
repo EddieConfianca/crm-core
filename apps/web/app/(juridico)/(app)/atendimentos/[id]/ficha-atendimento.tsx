@@ -111,7 +111,7 @@ export function FichaAtendimento({ id }: { id: string }) {
 
   return (
     <>
-      <header className="glass flex flex-col gap-3 rounded-2xl px-5 py-4">
+      <header className="glass flex flex-col gap-3 rounded-[24px] px-5 py-4">
         <Link
           href={`/atendimentos?funil=${a.pipelineId}`}
           className="flex items-center gap-1 self-start text-[13px] font-medium text-primary hover:text-primary-hover"
@@ -121,7 +121,7 @@ export function FichaAtendimento({ id }: { id: string }) {
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-[22px] font-semibold">
+            <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
               {a.contato ? (
                 <Link href={`/clientes/${a.contato.id}`} className="hover:text-primary">
                   {a.contato.nome}

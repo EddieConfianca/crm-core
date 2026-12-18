@@ -75,7 +75,10 @@ export function NovaTarefa({
   }
 
   return (
-    <section aria-labelledby="t-nova-tarefa" className="glass flex flex-col gap-3 rounded-2xl p-4">
+    <section
+      aria-labelledby="t-nova-tarefa"
+      className="glass flex flex-col gap-3 rounded-[24px] p-4"
+    >
       <div className="flex items-center">
         <h2 id="t-nova-tarefa" className="text-base font-semibold">
           Nova tarefa

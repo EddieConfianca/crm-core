@@ -82,9 +82,11 @@ export function TelaClientes() {
 
   return (
     <>
-      <header className="glass flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
+      <header className="flex flex-wrap items-center gap-3 px-1 pt-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-[22px] font-semibold">Clientes</h1>
+          <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
+            Clientes
+          </h1>
           {meta && <Selo>{meta.total}</Selo>}
         </div>
         <label className="vidro flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded-full px-3.5 focus-within:ring-[3px] focus-within:ring-ring/50">
@@ -137,7 +139,10 @@ export function TelaClientes() {
         </Button>
       </header>
 
-      <section aria-label="Lista de clientes" className="glass flex flex-col gap-3 rounded-2xl p-4">
+      <section
+        aria-label="Lista de clientes"
+        className="glass flex flex-col gap-3 rounded-[24px] p-4"
+      >
         {lista.isPending ? (
           <Carregando linhas={6} />
         ) : !lista.data?.data.length ? (

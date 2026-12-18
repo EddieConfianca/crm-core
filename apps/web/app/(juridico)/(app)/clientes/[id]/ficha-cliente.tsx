@@ -83,7 +83,7 @@ export function FichaCliente({ id }: { id: string }) {
 
   return (
     <>
-      <header className="glass flex flex-col gap-3 rounded-2xl px-5 py-4">
+      <header className="glass flex flex-col gap-3 rounded-[24px] px-5 py-4">
         <Link
           href="/clientes"
           className="flex items-center gap-1 self-start text-[13px] font-medium text-primary hover:text-primary-hover"
@@ -94,7 +94,9 @@ export function FichaCliente({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-3">
           <Avatar nome={c.nome} className="size-11 text-sm" />
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-[22px] font-semibold">{c.nome}</h1>
+            <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
+              {c.nome}
+            </h1>
             <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
               {c.servicos.map((s) => (
                 <SeloBeneficio key={s.id} nome={s.nome} cor={s.cor} />

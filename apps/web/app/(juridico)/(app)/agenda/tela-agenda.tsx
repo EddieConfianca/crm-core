@@ -168,8 +168,10 @@ export function TelaAgenda() {
 
   return (
     <>
-      <header className="glass flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
-        <h1 className="text-[22px] font-semibold">Agenda</h1>
+      <header className="flex flex-wrap items-center gap-3 px-1 pt-1">
+        <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
+          Agenda
+        </h1>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
@@ -258,7 +260,7 @@ export function TelaAgenda() {
                 key={d}
                 aria-label={`${NOMES_DIA[i]}, ${ddmm(d)}`}
                 className={cn(
-                  'glass flex min-h-32 flex-col gap-2 rounded-2xl p-3.5',
+                  'glass flex min-h-32 flex-col gap-2 rounded-[24px] p-3.5',
                   d === hoje && 'ring-2 ring-primary/40',
                 )}
               >
@@ -317,7 +319,7 @@ function GradeMes({
   aoNovaNoDia: (d: string) => void
 }) {
   return (
-    <div className="glass overflow-visible rounded-2xl p-2">
+    <div className="glass overflow-visible rounded-[24px] p-2">
       <div className="grid grid-cols-7 gap-1 px-1 pb-1" aria-hidden>
         {SIGLAS_DIA.map((d) => (
           <div key={d} className="px-1.5 text-[11px] font-semibold text-muted-foreground uppercase">
@@ -428,7 +430,7 @@ function Compromisso({ item, fuso }: { item: Item; fuso: string }) {
       </button>
       {aberto && (
         <div role="tooltip" className="absolute top-full left-0 z-30 w-64 pt-1">
-          <div className="vidro-forte rounded-2xl p-2">
+          <div className="vidro-forte rounded-[20px] p-2">
             {crm ? (
               <CartaoReuniao r={item.r} fuso={fuso} />
             ) : (
@@ -465,7 +467,7 @@ function CardDoDia({
       data-compromisso
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        'vidro-forte absolute animate-[entrada-mola_.35s_var(--mola)] top-0 z-20 flex w-72 cursor-default flex-col gap-2 rounded-2xl p-3',
+        'vidro-forte absolute animate-[entrada-mola_.35s_var(--mola)] top-0 z-20 flex w-72 cursor-default flex-col gap-2 rounded-[20px] p-3',
         ladoDireito ? 'right-0' : 'left-0',
       )}
     >
@@ -519,7 +521,7 @@ function CartaoReuniao({ r, fuso }: { r: Reuniao; fuso: string }) {
   return (
     <article
       className={cn(
-        'flex flex-col gap-1 rounded-xl bg-card p-2.5 shadow-[var(--saltado-pequeno)]',
+        'flex flex-col gap-1 rounded-xl bg-card p-2.5 border',
         r.concluida && 'opacity-60',
       )}
     >
@@ -629,7 +631,10 @@ function NovaReuniao({
   }
 
   return (
-    <section aria-labelledby="t-nova-reuniao" className="glass flex flex-col gap-3 rounded-2xl p-4">
+    <section
+      aria-labelledby="t-nova-reuniao"
+      className="glass flex flex-col gap-3 rounded-[24px] p-4"
+    >
       <div className="flex items-center">
         <h2 id="t-nova-reuniao" className="text-base font-semibold">
           Nova reunião
