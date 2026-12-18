@@ -56,7 +56,7 @@ function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
         'flex h-11 items-center gap-3 rounded-[14px] px-2.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
         ativo
           ? 'vidro-marca rounded-[16px]'
-          : 'text-slate-600 hover:text-foreground dark:text-slate-300',
+          : 'text-muted-foreground hover:text-foreground dark:text-slate-300',
       )}
     >
       <span
@@ -64,7 +64,7 @@ function ItemMenu({ item, ativo }: { item: Item; ativo: boolean }) {
           'grid size-7 shrink-0 place-items-center rounded-[9px] [&_svg]:size-[15px]',
           ativo
             ? 'bg-white/[0.22]'
-            : 'bg-[var(--glass-bg)] text-slate-700 shadow-[var(--saltado-pequeno)]',
+            : 'bg-[var(--glass-bg)] text-foreground/80 shadow-[var(--saltado-pequeno)]',
         )}
       >
         <Icone />
@@ -154,14 +154,17 @@ export function BarraLateralJuridico({
         <ItemMenu key={item.href} item={item} ativo={caminho.startsWith(item.href)} />
       ))}
 
-      <div className="px-2.5 pt-3.5 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+      <div className="px-2.5 pt-3.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase dark:text-slate-400">
         Em breve
       </div>
       {EM_BREVE.map(({ rotulo, icone: Icone, fase }) => (
         <span
           key={rotulo}
           aria-disabled="true"
-          className={cn(base, 'h-[34px] cursor-not-allowed text-slate-500 dark:text-slate-400')}
+          className={cn(
+            base,
+            'h-[34px] cursor-not-allowed text-muted-foreground dark:text-slate-400',
+          )}
         >
           <Icone />
           <span className="truncate">{rotulo}</span>
@@ -192,7 +195,7 @@ export function BarraLateralJuridico({
               onClick={sair}
               disabled={saindo}
               aria-label="Sair"
-              className="flex size-8 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-white/70 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4"
+              className="flex size-8 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4"
             >
               <LogOut />
             </button>

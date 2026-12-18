@@ -130,7 +130,7 @@ export function TelaInicio() {
           titulo={
             <span className="flex items-center gap-2">
               Tarefas de hoje
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-foreground/80">
                 {pendentes} pendentes
               </span>
             </span>
@@ -172,7 +172,7 @@ export function TelaInicio() {
               <Link
                 key={c.id}
                 href={`/clientes/${c.id}`}
-                className={cn(linha, 'text-foreground hover:bg-white/60')}
+                className={cn(linha, 'text-foreground hover:bg-secondary')}
               >
                 <Avatar nome={c.nome} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">

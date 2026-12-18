@@ -85,7 +85,7 @@ export function SecaoTextos() {
         Marcadores que o CRM preenche:{' '}
         {MARCADORES.map((m, i) => (
           <span key={m.chave}>
-            <code className="rounded bg-slate-900/[0.05] px-1">{m.chave}</code> ({m.descricao})
+            <code className="rounded bg-secondary px-1">{m.chave}</code> ({m.descricao})
             {i < MARCADORES.length - 1 ? ', ' : '.'}
           </span>
         ))}
@@ -128,10 +128,7 @@ export function SecaoTextos() {
                 />
               </li>
             ) : (
-              <li
-                key={t.id}
-                className="flex items-start gap-3 rounded-xl border border-slate-900/[0.08] p-3"
-              >
+              <li key={t.id} className="flex items-start gap-3 rounded-xl border border-border p-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                     {t.titulo}
@@ -141,7 +138,7 @@ export function SecaoTextos() {
                       </span>
                     )}
                     {t.daEquipe && (
-                      <span className="rounded-md bg-slate-900/[0.05] px-1.5 text-[11px] font-medium text-slate-600">
+                      <span className="rounded-md bg-secondary px-1.5 text-[11px] font-medium text-muted-foreground">
                         Equipe
                       </span>
                     )}
@@ -190,7 +187,7 @@ function FormTexto({
   const [r, setR] = useState<Rascunho>(inicial)
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-white/60 p-3"
+      className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-card p-3"
       onSubmit={(e) => {
         e.preventDefault()
         if (!r.titulo.trim() || !r.texto.trim()) {
@@ -216,7 +213,7 @@ function FormTexto({
           maxLength={4000}
           value={r.texto}
           onChange={(e) => setR({ ...r, texto: e.target.value })}
-          className="rounded-xl border border-slate-900/[0.08] bg-white/70 px-3.5 py-2.5 text-sm outline-none focus:border-primary/40"
+          className="rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm outline-none focus:border-primary/40"
         />
       </Campo>
       <div className="flex flex-wrap gap-4 text-[13px]">

@@ -116,7 +116,7 @@ export function EditarCliente({
           </Campo>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-[13px] font-medium text-slate-700">Telefones</legend>
+            <legend className="mb-1.5 text-[13px] font-medium text-foreground/80">Telefones</legend>
             {cliente.telefones.map((t) => (
               <div
                 key={t.id}
@@ -217,7 +217,7 @@ export function EditarCliente({
             <AreaTexto id="e-obs" rows={4} {...form.register('observacoes')} />
           </Campo>
         </form>
-        <div className="flex justify-end gap-2 border-t border-slate-900/[0.06] px-5 py-3">
+        <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
           <Button variant="outline" onClick={aoFechar}>
             Cancelar
           </Button>

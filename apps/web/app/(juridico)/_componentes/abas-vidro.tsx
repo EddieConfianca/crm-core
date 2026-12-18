@@ -9,8 +9,8 @@ export interface Aba<T extends string | number> {
 }
 
 /**
- * Abas com lente de vidro líquido (E10): a lente desliza até a aba escolhida com mola e
- * estica um pouco durante o trajeto, como uma gota.
+ * Abas em pílula: a pílula escura desliza até a aba escolhida com mola e estica um pouco
+ * durante o trajeto (o nome AbasVidro ficou do visual de vidro de 11/12).
  */
 export function AbasVidro<T extends string | number>({
   rotulo,
@@ -50,17 +50,14 @@ export function AbasVidro<T extends string | number>({
     <div
       role="tablist"
       aria-label={rotulo}
-      className={cn(
-        'relative flex gap-0.5 rounded-full bg-slate-900/[0.05] p-[3px] shadow-[var(--afundado-shadow)]',
-        cheia && 'w-full',
-      )}
+      className={cn('relative flex gap-0.5 rounded-full bg-secondary p-[3px]', cheia && 'w-full')}
     >
       {lente && (
         <span
           aria-hidden
           onTransitionEnd={() => setEsticando(false)}
           className={cn(
-            'vidro-marca mola absolute top-[3px] bottom-[3px] left-0 rounded-full transition-[translate,width,scale]',
+            'mola absolute top-[3px] bottom-[3px] left-0 rounded-full bg-foreground transition-[translate,width,scale]',
             esticando && 'scale-x-110 scale-y-90',
           )}
           style={{ translate: `${lente.x}px 0`, width: lente.w }}
@@ -87,7 +84,7 @@ export function AbasVidro<T extends string | number>({
             // Largura pelo texto (não partes iguais): "Encerradas" não vaza da trilha.
             cheia && 'min-w-0 flex-auto px-1.5 whitespace-nowrap',
             a.id === ativa
-              ? 'text-primary-foreground [&_*]:!text-primary-foreground/85'
+              ? 'text-background [&_*]:!text-background/85'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >

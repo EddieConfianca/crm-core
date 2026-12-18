@@ -197,7 +197,7 @@ function CartaoAgenda({
       setH({ ...h, [campo]: Number(e.target.value) })
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-slate-900/[0.08] p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0">
           <div className="font-semibold">{a.nome}</div>
@@ -220,7 +220,7 @@ function CartaoAgenda({
 
       {a.daDeyzi && (
         <fieldset disabled={!podeEditar} className="flex flex-col gap-3">
-          <legend className="mb-1 text-[13px] font-semibold text-slate-700">
+          <legend className="mb-1 text-[13px] font-semibold text-foreground/80">
             Horários que a Deyzi oferece
           </legend>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dias da semana">
@@ -242,7 +242,7 @@ function CartaoAgenda({
                   className={
                     ativo
                       ? 'h-8 rounded-lg bg-accent px-3 text-[13px] font-medium text-accent-foreground'
-                      : 'h-8 rounded-lg px-3 text-[13px] text-slate-600 hover:bg-slate-900/[0.04]'
+                      : 'h-8 rounded-lg px-3 text-[13px] text-muted-foreground hover:bg-slate-900/[0.04]'
                   }
                 >
                   {d.nome}

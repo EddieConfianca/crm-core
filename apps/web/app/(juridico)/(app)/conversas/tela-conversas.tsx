@@ -97,7 +97,7 @@ function SeletorRede({
           'mola h-9 rounded-full px-3.5 text-[13px] font-medium',
           ativa === 'todos'
             ? 'bg-white text-foreground ring-2 ring-primary shadow-[var(--saltado-pequeno)]'
-            : 'text-slate-600 hover:bg-white/60',
+            : 'text-muted-foreground hover:bg-secondary',
         )}
       >
         Todas
@@ -114,7 +114,7 @@ function SeletorRede({
               title={NOME_CANAL[c]}
               onClick={() => aoEscolher(c)}
               className={cn(
-                'mola grid size-9 place-items-center rounded-full bg-white/70',
+                'mola grid size-9 place-items-center rounded-full bg-card',
                 ativa === c
                   ? 'ring-2 ring-primary shadow-[var(--saltado-pequeno)]'
                   : 'opacity-75 hover:opacity-100',
@@ -166,7 +166,7 @@ const COR_TEXTO = {
 
 /** Linha de situação da lista: quem conduz ou, se a triagem acabou, o resultado. */
 function situacao(c: ConversaResumo, fuso?: string): { texto: string; cor: string } {
-  if (c.status === 'encerrada') return { texto: 'Encerrada', cor: 'text-slate-500' }
+  if (c.status === 'encerrada') return { texto: 'Encerrada', cor: 'text-muted-foreground' }
   if (c.status === 'humano' && !c.assumidaPor)
     return { texto: 'Precisa de humano', cor: 'font-semibold text-orange-800' }
   if (c.status === 'humano') {
@@ -204,7 +204,8 @@ export function TelaConversas() {
   const eu = useEu()
   const fuso = eu.data?.conta.fusoHorario
   const aba = (ABAS.find((a) => a.valor === busca.get('status'))?.valor ?? 'todas') as
-    StatusConversa | 'todas'
+    | StatusConversa
+    | 'todas'
   const canal: CanalConversa | 'todos' = CANAIS.find((c) => c === busca.get('canal')) ?? 'todos'
   const id = busca.get('id')
 
@@ -294,8 +295,8 @@ export function TelaConversas() {
                   scroll={false}
                   aria-current={c.id === id ? 'true' : undefined}
                   className={cn(
-                    'flex flex-col gap-1 rounded-xl border border-transparent p-3 text-foreground hover:bg-white/70',
-                    c.id === id && 'border-primary/35 bg-white/95',
+                    'flex flex-col gap-1 rounded-xl border border-transparent p-3 text-foreground hover:bg-secondary',
+                    c.id === id && 'border-primary/35 bg-card',
                   )}
                 >
                   <span className="flex justify-between gap-2">
@@ -470,7 +471,7 @@ function DetalheConversa({
         ? 'bg-orange-50 text-orange-800'
         : c.status === 'humano'
           ? 'bg-emerald-50 text-emerald-800'
-          : 'bg-slate-100 text-slate-600'
+          : 'bg-secondary text-muted-foreground'
 
   return (
     <>
@@ -478,12 +479,12 @@ function DetalheConversa({
         aria-label="Conversa"
         className="glass flex min-h-[60vh] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl md:min-h-0"
       >
-        <header className="flex flex-wrap items-center gap-3 border-b border-slate-900/[0.06] px-4 py-3.5">
+        <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5">
           <button
             type="button"
             onClick={aoVoltar}
             aria-label="Voltar à lista"
-            className="flex size-8 items-center justify-center rounded-lg hover:bg-white/70 md:hidden"
+            className="flex size-8 items-center justify-center rounded-lg hover:bg-secondary md:hidden"
           >
             <ArrowLeft className="size-4" />
           </button>
@@ -534,7 +535,7 @@ function DetalheConversa({
         </header>
 
         <div
-          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-slate-50/60 p-4"
+          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-secondary p-4"
           aria-live="polite"
         >
           {mensagens.isPending ? (
@@ -544,7 +545,7 @@ function DetalheConversa({
           ) : (
             blocos.map((b) => (
               <div key={b.dia} className="flex flex-col gap-2">
-                <div className="self-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                <div className="self-center rounded-full bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground">
                   {b.rotulo}
                 </div>
                 {b.itens.map((m) => (
@@ -556,7 +557,7 @@ function DetalheConversa({
           <div ref={fim} />
         </div>
 
-        <div className="border-t border-slate-900/[0.06] px-4 py-3">
+        <div className="border-t border-border px-4 py-3">
           {foraDe24h && podeResponder && (
             <p className="mb-2 text-xs text-orange-800">
               Passou de 24 h da última mensagem: a resposta vai como atendimento humano (vale até 7
@@ -579,7 +580,7 @@ function DetalheConversa({
               }}
               aoEscolher={(t) => setRascunho((atual) => (atual.trim() ? `${atual}\n${t}` : t))}
             />
-            <label className="flex flex-1 rounded-xl border border-slate-900/[0.08] bg-white/70 px-3.5 py-2.5">
+            <label className="flex flex-1 rounded-xl border border-border bg-card px-3.5 py-2.5">
               <span className="sr-only">Mensagem</span>
               <textarea
                 rows={1}
@@ -658,7 +659,7 @@ function DetalheConversa({
         ) : (
           <Vazio>Sem triagem nesta conversa.</Vazio>
         )}
-        <div className="flex flex-col gap-1.5 rounded-xl border border-slate-900/[0.06] bg-white/80 px-3 py-2.5 text-[13px]">
+        <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 text-[13px]">
           {c.triagem?.servico && (
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Benefício</span>
@@ -702,7 +703,7 @@ function Balao({ m, fuso }: { m: Mensagem; fuso?: string }) {
         'flex max-w-[70%] flex-col gap-0.5 px-3 py-2 text-sm leading-snug',
         // Lead à esquerda; Deyzi e equipe à direita (como no WhatsApp de quem atende).
         doCliente
-          ? 'self-start rounded-[14px_14px_14px_4px] border border-slate-900/[0.06] bg-white'
+          ? 'self-start rounded-[14px_14px_14px_4px] border border-border bg-white'
           : 'self-end rounded-[14px_14px_4px_14px] bg-accent',
       )}
     >
@@ -755,7 +756,7 @@ function SeletorModo() {
     <div
       role="radiogroup"
       aria-label="Modo de atendimento"
-      className="ml-auto flex rounded-full bg-slate-900/[0.05] p-0.5"
+      className="ml-auto flex rounded-full bg-secondary p-0.5"
     >
       {(['manual', 'autonomo'] as const).map((m) => (
         <button
@@ -774,7 +775,7 @@ function SeletorModo() {
             'h-6 rounded-full px-2.5 text-[11px] font-medium',
             modo.data.modo === m
               ? 'bg-white text-foreground shadow-[var(--saltado-pequeno)]'
-              : 'text-slate-600',
+              : 'text-muted-foreground',
           )}
         >
           {m === 'manual' ? 'Manual' : 'Autônomo'}
@@ -841,7 +842,7 @@ function MenuTextos({
                   aoEscolher(preencherTexto(t.texto, variaveis))
                   setAberto(false)
                 }}
-                className="flex flex-col gap-0.5 rounded-xl px-2.5 py-2 text-left hover:bg-white/80"
+                className="flex flex-col gap-0.5 rounded-xl px-2.5 py-2 text-left hover:bg-secondary"
               >
                 <span className="flex items-center gap-1.5 text-[13px] font-semibold">
                   {t.titulo}

@@ -14,7 +14,7 @@ import { LinkTexto, Painel, Selo } from './ui'
 const COR_DESFECHO: Record<Triagem['desfecho'], string> = {
   em_andamento: 'bg-accent text-accent-foreground',
   reuniao: 'bg-emerald-50 text-emerald-800',
-  desqualificado: 'bg-slate-100 text-slate-700',
+  desqualificado: 'bg-secondary text-foreground/80',
   humano: 'bg-orange-50 text-orange-800',
 }
 
@@ -31,7 +31,7 @@ export function CamposTriagem({ campos }: { campos: Record<string, unknown> }) {
       {itens.map(([k, v]) => (
         <div
           key={k}
-          className="flex justify-between gap-3 border-b border-slate-900/[0.06] py-[7px] text-[13px] last:border-0"
+          className="flex justify-between gap-3 border-b border-border py-[7px] text-[13px] last:border-0"
         >
           <dt className="text-muted-foreground">{humanizar(k)}</dt>
           <dd className="text-right font-semibold">{valorCampo(v)}</dd>
@@ -77,7 +77,7 @@ export function PainelTriagemCliente({ contatoId, fuso }: { contatoId: string; f
           {motivoLegivel(t.motivoDesfecho)}
         </p>
       )}
-      <div className="rounded-[10px] border border-slate-900/[0.06] bg-field px-3 py-1">
+      <div className="rounded-[10px] border border-border bg-field px-3 py-1">
         <CamposTriagem campos={t.campos} />
       </div>
       <p className="px-1 text-xs text-muted-foreground">

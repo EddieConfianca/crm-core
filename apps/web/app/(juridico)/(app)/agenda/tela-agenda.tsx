@@ -352,15 +352,15 @@ function GradeMes({
                     if (e.key === 'Escape') aoAbrirDia(null)
                   }}
                   className={cn(
-                    'relative flex min-h-24 cursor-pointer flex-col gap-1 rounded-xl p-1.5 text-left outline-none hover:bg-white/50 focus-visible:ring-2 focus-visible:ring-primary/50',
-                    doMes ? 'bg-white/35' : 'bg-transparent opacity-55',
-                    aberto && 'bg-white/80',
+                    'relative flex min-h-24 cursor-pointer flex-col gap-1 rounded-xl p-1.5 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-primary/50',
+                    doMes ? 'bg-card' : 'bg-transparent opacity-55',
+                    aberto && 'bg-card',
                   )}
                 >
                   <span
                     className={cn(
                       'grid size-6 place-items-center rounded-full text-[12px] font-semibold',
-                      d === hoje ? 'bg-primary text-primary-foreground' : 'text-slate-700',
+                      d === hoje ? 'bg-primary text-primary-foreground' : 'text-foreground/80',
                     )}
                   >
                     {Number(d.slice(8, 10))}
@@ -419,7 +419,7 @@ function Compromisso({ item, fuso }: { item: Item; fuso: string }) {
           'flex w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[11px]',
           crm
             ? 'bg-accent text-accent-foreground'
-            : 'border border-dashed border-slate-900/[0.15] text-slate-700',
+            : 'border border-dashed border-border text-foreground/80',
           crm && item.r.concluida && 'opacity-60',
         )}
       >
@@ -519,7 +519,7 @@ function CartaoReuniao({ r, fuso }: { r: Reuniao; fuso: string }) {
   return (
     <article
       className={cn(
-        'flex flex-col gap-1 rounded-xl bg-white/50 p-2.5 shadow-[var(--saltado-pequeno)]',
+        'flex flex-col gap-1 rounded-xl bg-card p-2.5 shadow-[var(--saltado-pequeno)]',
         r.concluida && 'opacity-60',
       )}
     >
@@ -545,7 +545,7 @@ function CartaoReuniao({ r, fuso }: { r: Reuniao; fuso: string }) {
 
 function CartaoGoogle({ e, fuso }: { e: EventoGoogle; fuso: string }) {
   return (
-    <article className="flex flex-col gap-1 rounded-xl border border-dashed border-slate-900/[0.12] p-2.5">
+    <article className="flex flex-col gap-1 rounded-xl border border-dashed border-border p-2.5">
       <div className="flex items-baseline gap-2">
         <span className="text-[13px] font-semibold tabular-nums">
           {e.diaInteiro ? 'dia todo' : hora(e.inicio, fuso)}

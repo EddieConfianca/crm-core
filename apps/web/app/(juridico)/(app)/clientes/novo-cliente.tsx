@@ -168,7 +168,7 @@ export function NovoCliente({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
           </Campo>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-[13px] font-medium text-slate-700">
+            <legend className="mb-1.5 text-[13px] font-medium text-foreground/80">
               Telefones <span className="text-red-700">*</span>
             </legend>
             {tels.fields.map((f, i) => (
@@ -180,7 +180,7 @@ export function NovoCliente({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
                   aria-invalid={!!errors.telefones?.[i]?.numero}
                   {...form.register(`telefones.${i}.numero`)}
                 />
-                <label className="flex items-center gap-1.5 text-[13px] whitespace-nowrap text-slate-700">
+                <label className="flex items-center gap-1.5 text-[13px] whitespace-nowrap text-foreground/80">
                   <input
                     type="radio"
                     name="principal"
@@ -272,7 +272,7 @@ export function NovoCliente({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
             />
           </Campo>
 
-          <div className="flex flex-col gap-3 rounded-xl border border-slate-900/[0.06] bg-field p-3">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-field p-3">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input
                 type="checkbox"
@@ -284,7 +284,7 @@ export function NovoCliente({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
             {abrir && (
               <>
                 <fieldset className="flex flex-col gap-1.5">
-                  <legend className="mb-1.5 text-[13px] font-medium text-slate-700">
+                  <legend className="mb-1.5 text-[13px] font-medium text-foreground/80">
                     Benefícios de interesse
                   </legend>
                   <Controller
@@ -309,7 +309,7 @@ export function NovoCliente({ aberto, aoFechar }: { aberto: boolean; aoFechar: (
             )}
           </div>
         </form>
-        <div className="flex justify-end gap-2 border-t border-slate-900/[0.06] px-5 py-3">
+        <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
           <Button variant="outline" onClick={fechar}>
             Cancelar
           </Button>

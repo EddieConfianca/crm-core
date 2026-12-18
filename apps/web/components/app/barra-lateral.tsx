@@ -38,7 +38,7 @@ function BarraLateralItem({
         'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0',
         ativo
           ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-          : 'text-muted-foreground hover:bg-white/70 hover:text-foreground',
+          : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
         className,
       )}
       {...props}

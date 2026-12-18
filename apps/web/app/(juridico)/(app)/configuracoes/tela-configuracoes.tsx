@@ -55,9 +55,9 @@ export function TelaConfiguracoes() {
                 aria-current={ativa ? 'page' : undefined}
                 onClick={() => router.replace(`${caminho}?secao=${s.id}`, { scroll: false })}
                 className={cn(
-                  'flex h-9 items-center rounded-lg px-2.5 text-left whitespace-nowrap text-sm font-medium text-slate-700',
+                  'flex h-9 items-center rounded-lg px-2.5 text-left whitespace-nowrap text-sm font-medium text-foreground/80',
                   ativa ? 'bg-accent text-accent-foreground' : 'hover:bg-slate-900/[0.04]',
-                  !pronta && 'cursor-not-allowed text-slate-400 hover:bg-transparent',
+                  !pronta && 'cursor-not-allowed text-[#8a8995] hover:bg-transparent',
                 )}
               >
                 {s.nome}

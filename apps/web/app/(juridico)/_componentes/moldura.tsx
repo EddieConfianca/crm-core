@@ -25,7 +25,7 @@ export function Moldura({ children }: { children: React.ReactNode }) {
         <Sheet open={menu} onOpenChange={setMenu}>
           <SheetTrigger
             aria-label="Abrir menu"
-            className="flex size-9 items-center justify-center rounded-lg hover:bg-white/70"
+            className="flex size-9 items-center justify-center rounded-lg hover:bg-secondary"
           >
             <Menu className="size-5" />
           </SheetTrigger>

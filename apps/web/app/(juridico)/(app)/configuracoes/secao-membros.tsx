@@ -9,8 +9,8 @@ import { TituloSecao } from './titulo-secao'
 
 const COR_PAPEL = {
   dono: 'bg-accent text-accent-foreground',
-  admin: 'bg-slate-100 text-slate-700',
-  membro: 'bg-slate-100 text-slate-700',
+  admin: 'bg-secondary text-foreground/80',
+  membro: 'bg-secondary text-foreground/80',
 }
 
 export function SecaoMembros() {
@@ -28,21 +28,19 @@ export function SecaoMembros() {
           <table className="w-full min-w-[520px] border-collapse text-sm">
             <thead>
               <tr className="text-left text-xs font-semibold text-muted-foreground">
-                <th className="border-b border-slate-900/[0.08] px-3 py-2">Nome</th>
-                <th className="border-b border-slate-900/[0.08] px-3 py-2">E-mail</th>
-                <th className="border-b border-slate-900/[0.08] px-3 py-2">Papel</th>
+                <th className="border-b border-border px-3 py-2">Nome</th>
+                <th className="border-b border-border px-3 py-2">E-mail</th>
+                <th className="border-b border-border px-3 py-2">Papel</th>
               </tr>
             </thead>
             <tbody>
               {membros.data?.map((m) => (
                 <tr key={m.id} className={m.ativo ? undefined : 'opacity-60'}>
-                  <td className="border-b border-slate-900/[0.06] px-3 py-2.5 font-semibold">
-                    {m.nome}
-                  </td>
-                  <td className="border-b border-slate-900/[0.06] px-3 py-2.5 text-muted-foreground">
+                  <td className="border-b border-border px-3 py-2.5 font-semibold">{m.nome}</td>
+                  <td className="border-b border-border px-3 py-2.5 text-muted-foreground">
                     {m.sistema ? 'usuário do sistema' : m.email}
                   </td>
-                  <td className="border-b border-slate-900/[0.06] px-3 py-2.5">
+                  <td className="border-b border-border px-3 py-2.5">
                     {m.sistema ? (
                       <Selo className="bg-violet-50 text-violet-800">Sistema</Selo>
                     ) : (

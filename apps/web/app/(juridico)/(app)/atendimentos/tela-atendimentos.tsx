@@ -54,7 +54,7 @@ function Cartao({ a, etapas, fuso, arrastando, aoArrastar, aoMover }: PropsCarta
       }}
       onDragEnd={() => aoArrastar(null)}
       className={cn(
-        'flex cursor-grab flex-col gap-1.5 rounded-[10px] border border-slate-900/[0.06] bg-field p-2.5 shadow-xs active:cursor-grabbing',
+        'flex cursor-grab flex-col gap-1.5 rounded-[10px] border border-border bg-field p-2.5 shadow-xs active:cursor-grabbing',
         arrastando && 'opacity-50',
       )}
     >
@@ -340,7 +340,7 @@ export function TelaAtendimentos() {
               </thead>
               <tbody>
                 {filtrados.map((a) => (
-                  <tr key={a.id} className="border-t border-slate-900/[0.06]">
+                  <tr key={a.id} className="border-t border-border">
                     <td className="px-3 py-2">
                       <Link href={`/atendimentos/${a.id}`} className="font-medium text-primary">
                         {a.contato?.nome ?? '—'}
@@ -429,7 +429,7 @@ export function TelaAtendimentos() {
                   onClick={() => setAbertas((x) => [...x, e.id])}
                   aria-label={`${e.nome}, ${porEtapa(e.id).length} atendimentos, coluna recolhida`}
                   className={cn(
-                    'glass rounded-2xl px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-white/80',
+                    'glass rounded-2xl px-4 py-3 text-left text-sm font-medium text-foreground/80 hover:bg-secondary',
                     sobre === e.id && 'ring-2 ring-red-600',
                   )}
                 >

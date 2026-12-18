@@ -102,7 +102,7 @@ export function FichaCliente({ id }: { id: string }) {
               <button
                 type="button"
                 onClick={() => setNovoAtendimento(true)}
-                className="rounded-md border border-dashed border-slate-900/20 px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-accent"
+                className="rounded-md border border-dashed border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
               >
                 + benefício
               </button>
@@ -208,14 +208,14 @@ export function FichaCliente({ id }: { id: string }) {
                 <Link
                   key={a.id}
                   href={`/atendimentos/${a.id}`}
-                  className={cn(linha, 'flex-wrap text-sm text-foreground hover:bg-white/60')}
+                  className={cn(linha, 'flex-wrap text-sm text-foreground hover:bg-secondary')}
                 >
                   {a.servico ? (
                     <SeloBeneficio nome={a.servico.nome} cor={a.servico.cor} />
                   ) : (
                     <Selo>Sem benefício</Selo>
                   )}
-                  <span className="text-slate-700">{a.etapa?.nome ?? '—'}</span>
+                  <span className="text-foreground/80">{a.etapa?.nome ?? '—'}</span>
                   {a.status !== 'aberto' && (
                     <Selo
                       className={
