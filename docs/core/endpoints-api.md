@@ -881,6 +881,18 @@ PR #43, 18/12. Usuário logado, sob RLS; módulo Atendimento ativo.
 `POST /atendimento/conversas/:id/assumir` passa a devolver `saudacao`: `null` (sem saudação) ou
 `{ modo, texto, enviada, erro? }` (manual: texto para o campo; autônomo: já enviado).
 
+### Follow-up (módulo Atendimento)
+
+PR #44, 18/12.
+
+| Método | Rota | Permissão |
+| --- | --- | --- |
+| POST | `/atendimento/conversas/:id/devolver` | quem assumiu a conversa (ou admin): volta para o bot e começa o follow-up; devolve `followUp` (ou `null` com lembretes desligados) |
+| GET | `/atendimento/follow-up` | membro: lembretes de cada funil (`personalizado: false` = padrão) |
+| PUT | `/atendimento/follow-up/:pipelineId` | admin: `{ ativo, lembretes: [{ horas, texto }] }` (1 a 6) |
+
+`GET /atendimento/conversas/:id` traz `followUp: { enviados, total, proximoEm } | null`.
+
 ### Google Agenda
 
 Implementado em 16/12 (E12, PR #40) em `/agenda`, não em `/integracoes/google`: `/integracoes/*` é

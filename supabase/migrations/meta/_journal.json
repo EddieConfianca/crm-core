@@ -64,6 +64,13 @@
       "when": 1797598800000,
       "tag": "20261218130000_textos_padrao",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797602400000,
+      "tag": "20261218140000_follow_up",
+      "breakpoints": true
     }
   ]
 }

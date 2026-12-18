@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Cabecalho } from '../../_componentes/ui'
 import { SecaoAgenda } from './secao-agenda'
 import { SecaoBeneficios } from './secao-beneficios'
+import { SecaoLembretes } from './secao-lembretes'
 import { SecaoTextos } from './secao-textos'
 import { SecaoConta } from './secao-conta'
 import { SecaoFunis } from './secao-funis'
@@ -20,6 +21,7 @@ const SECOES = [
   { id: 'beneficios', nome: 'Benefícios', Componente: SecaoBeneficios },
   { id: 'agenda', nome: 'Agenda', Componente: SecaoAgenda },
   { id: 'textos', nome: 'Textos padrão', Componente: SecaoTextos },
+  { id: 'lembretes', nome: 'Lembretes (follow-up)', Componente: SecaoLembretes },
   { id: 'campos', nome: 'Campos do escritório' },
   { id: 'nomes', nome: 'Nomes no sistema' },
   { id: 'chaves', nome: 'Integrações e chaves' },
