@@ -284,7 +284,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Objetivo:** reuniões marcadas pelo bot na agenda da equipe.
 - **Fase:** F1 (antecipado da F2 pelo dono em 16/12).
 - **Status:** em andamento: Deyzi oferece horários e marca a reunião com Google Meet (#40); aba Agenda (#41). Falta: remarcar/cancelar pelo WhatsApp, lembrete no dia, feriados.
-- **PRs:** #40, #41
+- **PRs:** #40, #41, #45
 - **Entregas previstas:** Google Agenda OAuth por usuário, reuniões criadas pelo bot, aba Agenda. Infra: Google Cloud OAuth (Agenda), README passo 14. Depois: remarcar/cancelar pelo WhatsApp, lembrete no dia, feriados.
 
 ### E13 — Processos e intimações
@@ -820,6 +820,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **O que mudou:** pedido do dono. Na conversa assumida, botão **Devolver ao bot** (quem assumiu ou admin): a conversa volta para a Deyzi e começa o follow-up. Sem resposta, a Deyzi manda os lembretes do funil (padrão: 3, a cada 24 h, com `{primeiro_nome}`); sem resposta 24 h depois do último, encerra a conversa e o atendimento vai para Perdido ("Sem resposta aos lembretes"). A pessoa respondeu: a Deyzi **retoma** — triagem pela metade segue de onde parou; qualificada sem reunião e com agenda conectada, oferece horários de novo; senão, passa para a fila da equipe. Alguém assumiu no meio: lembretes cancelados. Instagram/Facebook fora das 24 h da Meta: volta para a equipe com tarefa. Agendador interno a cada minuto (`instrumentation.ts` → `lib/bot/agendador.ts` → `Bot.followUps()`). **Configurações › Lembretes (follow-up)**: por funil, ligar/desligar, intervalos e textos (até 6), só admin. Na conversa, quadro "Com a Deyzi: lembretes — 1 de 3 enviados · próximo …". Banco: `follow_up_funil` e `follow_up` (um ativo por conversa; lembretes copiados na hora de devolver), funções `bot_follow_up_enviado` e `bot_follow_up_fim` (esgotado, sem janela, respondido, cancelado). API: `POST /atendimento/conversas/:id/devolver`, `GET /atendimento/follow-up`, `PUT /atendimento/follow-up/:pipelineId`. Testes em `apps/web/tests/follow-up.test.ts`.
 - **Decisões:** respondeu ao lembrete, a Deyzi retoma; 3 lembretes e encerra (Perdido); intervalos por funil (dono, 18/12).
 - **Pendências:** PR #45 (agenda em calendário).
+
+### 18/12 — PR #45: Agenda em calendário (E12)
+
+- **O que mudou:** pedido do dono. A aba Agenda abre no **mês** (calendário de segunda a domingo, 5 ou 6 semanas, dias de outros meses apagados, hoje em destaque), com ‹ Hoje ›, nome do mês e troca **Mês | Semana** (a semana continua como era). Cada dia mostra até 3 compromissos (hora + cliente; tracejado = Google) e "+ N mais". **Clique no espaço vazio do dia**: abre o card do dia com todos os compromissos e "Nova reunião neste dia" (formulário já com a data, às 9h). **Mouse ou foco num compromisso**: card com cliente, horário, benefício, quem marcou, "Abrir" e "Entrar no Meet". Navegação na URL (`?vista=semana&data=AAAA-MM-DD`).
+- **Decisões:** visão de mês como padrão da Agenda (dono, 18/12).
+- **Pendências:** compromisso de teste na produção depois da atualização, para o dono ver (apagar depois); remarcar/cancelar pelo WhatsApp; lembrete no dia; feriados.
 
 ## 5. Índice de decisões
 
