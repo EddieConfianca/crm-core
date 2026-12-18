@@ -833,6 +833,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** build do Next no CI (18/12).
 - **Pendências:** nenhuma.
 
+### 18/12 — PR #47: Agenda — sombra dupla no card do compromisso (correção)
+
+- **O que mudou:** apontado pelo dono no servidor. O card que abre ao passar o mouse num compromisso tinha um cartão (fundo e sombra) dentro do painel de vidro, com duas sombras e duas bordas. Os cartões da Agenda ganharam variantes: `cartao` (solto, na semana), `lista` (dentro do card do dia: só fundo, sem sombra) e `plano` (sozinho no painel do mouse: o painel é o cartão). Título do mês: "Dezembro de 2026" (antes "Dezembro De 2026").
+- **Decisões:** nenhuma.
+- **Pendências:** apagar o compromisso de teste de 22/12 quando o dono aprovar.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |

@@ -163,7 +163,7 @@ export function TelaAgenda() {
     vista === 'mes' ? somarMeses(primeiro, n) : somarDias(segundaDe(referencia), 7 * n)
   const titulo =
     vista === 'mes'
-      ? `${MESES[Number(primeiro.slice(5, 7)) - 1]} de ${primeiro.slice(0, 4)}`
+      ? `${MESES[Number(primeiro.slice(5, 7)) - 1]!.replace(/^./, (c) => c.toUpperCase())} de ${primeiro.slice(0, 4)}`
       : `${ddmm(dias[0]!)} a ${ddmm(dias[6]!)}`
 
   return (
@@ -190,7 +190,7 @@ export function TelaAgenda() {
           >
             <ChevronRight />
           </Button>
-          <span className="ml-1 text-sm font-medium capitalize">{titulo}</span>
+          <span className="ml-1 text-sm font-medium">{titulo}</span>
         </div>
         <AbasVidro
           rotulo="Visualização"
@@ -428,11 +428,11 @@ function Compromisso({ item, fuso }: { item: Item; fuso: string }) {
       </button>
       {aberto && (
         <div role="tooltip" className="absolute top-full left-0 z-30 w-64 pt-1">
-          <div className="vidro-forte rounded-2xl p-2">
+          <div className="vidro-forte rounded-2xl p-2.5">
             {crm ? (
-              <CartaoReuniao r={item.r} fuso={fuso} />
+              <CartaoReuniao r={item.r} fuso={fuso} variante="plano" />
             ) : (
-              <CartaoGoogle e={item.e} fuso={fuso} />
+              <CartaoGoogle e={item.e} fuso={fuso} variante="plano" />
             )}
           </div>
         </div>
@@ -485,9 +485,9 @@ function CardDoDia({
         <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
           {itens.map((it) =>
             it.origem === 'crm' ? (
-              <CartaoReuniao key={it.r.id} r={it.r} fuso={fuso} />
+              <CartaoReuniao key={it.r.id} r={it.r} fuso={fuso} variante="lista" />
             ) : (
-              <CartaoGoogle key={it.e.id} e={it.e} fuso={fuso} />
+              <CartaoGoogle key={it.e.id} e={it.e} fuso={fuso} variante="lista" />
             ),
           )}
         </div>
@@ -514,14 +514,32 @@ function BotaoMeet({ link }: { link: string }) {
   )
 }
 
-function CartaoReuniao({ r, fuso }: { r: Reuniao; fuso: string }) {
+/**
+ * Como o cartão aparece: `cartao` solto na semana (fundo e sombra próprios); `lista` dentro de
+ * um painel de vidro (só fundo, sem sombra: evita sombra dentro de sombra); `plano` sozinho num
+ * painel (sem fundo nem sombra: o painel já é o cartão).
+ */
+type Variante = 'cartao' | 'lista' | 'plano'
+
+const ESTILO_VARIANTE: Record<Variante, string> = {
+  cartao: 'rounded-xl bg-white/50 p-2.5 shadow-[var(--saltado-pequeno)]',
+  lista: 'rounded-xl bg-white/55 p-2.5',
+  plano: 'p-0.5',
+}
+
+function CartaoReuniao({
+  r,
+  fuso,
+  variante = 'cartao',
+}: {
+  r: Reuniao
+  fuso: string
+  variante?: Variante
+}) {
   const link = r.descricao?.match(RE_MEET)?.[0]
   return (
     <article
-      className={cn(
-        'flex flex-col gap-1 rounded-xl bg-white/50 p-2.5 shadow-[var(--saltado-pequeno)]',
-        r.concluida && 'opacity-60',
-      )}
+      className={cn('flex flex-col gap-1', ESTILO_VARIANTE[variante], r.concluida && 'opacity-60')}
     >
       <div className="flex items-baseline gap-2">
         <span className="text-[13px] font-semibold tabular-nums">
@@ -543,9 +561,24 @@ function CartaoReuniao({ r, fuso }: { r: Reuniao; fuso: string }) {
   )
 }
 
-function CartaoGoogle({ e, fuso }: { e: EventoGoogle; fuso: string }) {
+function CartaoGoogle({
+  e,
+  fuso,
+  variante = 'cartao',
+}: {
+  e: EventoGoogle
+  fuso: string
+  variante?: Variante
+}) {
   return (
-    <article className="flex flex-col gap-1 rounded-xl border border-dashed border-slate-900/[0.12] p-2.5">
+    <article
+      className={cn(
+        'flex flex-col gap-1',
+        variante === 'plano'
+          ? 'p-0.5'
+          : 'rounded-xl border border-dashed border-slate-900/[0.12] p-2.5',
+      )}
+    >
       <div className="flex items-baseline gap-2">
         <span className="text-[13px] font-semibold tabular-nums">
           {e.diaInteiro ? 'dia todo' : hora(e.inicio, fuso)}
