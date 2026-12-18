@@ -52,6 +52,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
+      # O mesmo build da imagem do servidor (apps/web/Dockerfile): pega erro que só o webpack vê.
+      - run: pnpm --filter web build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
 
   regras:
     name: Testes de packages/regras, packages/juridico e da demo da triagem
