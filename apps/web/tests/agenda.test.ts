@@ -5,6 +5,7 @@ import { DELETE as desconectar, PATCH as atualizarAgenda } from '@/app/api/v1/ag
 import { GET as conectar } from '@/app/api/v1/agenda/google/conectar/route'
 import { GET as retorno } from '@/app/api/v1/agenda/google/retorno/route'
 import { GET as eventosDaSemana } from '@/app/api/v1/agenda/eventos/route'
+import { GET as contagemConversas } from '@/app/api/v1/atendimento/conversas/contagem/route'
 import { POST as novaReuniao } from '@/app/api/v1/agenda/reunioes/route'
 import { GET as listarAgendas } from '@/app/api/v1/agenda/route'
 import { AgendaDaDeyzi } from '@/lib/agenda/deyzi'
@@ -217,6 +218,11 @@ describe('Deyzi oferece horários e marca a reunião', () => {
 
     const a = await atendimentoDe(conversaId)
     expect(a.etapa).toBe('Reunião agendada')
+    // A lista de Conversas só diz "reunião marcada" com reunião de verdade.
+    const [resumo] = await sql<{ reuniao_em: Date | null }[]>`
+      select reuniao_em from conversa_resumo where id = ${conversaId}
+    `
+    expect(resumo!.reuniao_em?.toISOString()).toBe('2026-12-16T13:00:00.000Z')
     const reuniao = a.atividades.find((x) => x.tipo === 'reuniao')
     expect(reuniao).toMatchObject({
       titulo: 'Reunião online: quarta, 16/12, às 9h',
@@ -236,6 +242,16 @@ describe('Deyzi oferece horários e marca a reunião', () => {
     const a = await atendimentoDe(conversaId)
     expect(a.etapa).toBe('Qualificado')
     expect(a.atividades.map((x) => x.titulo)).toContain('Combinar horário de reunião')
+    // Qualificado sem reunião: nada de "reunião marcada" na lista.
+    const [resumo] = await sql<{ reuniao_em: Date | null; triagem_desfecho: string }[]>`
+      select reuniao_em, triagem_desfecho from conversa_resumo where id = ${conversaId}
+    `
+    expect(resumo).toMatchObject({ reuniao_em: null, triagem_desfecho: 'reuniao' })
+
+    const c = await chamar(contagemConversas, { token: dono.token })
+    expect(c.status).toBe(200)
+    expect(c.body.aguardando).toMatchObject({ instagram: 0, facebook: 0 })
+    expect(typeof c.body.aguardando.whatsapp).toBe('number')
   })
 
   it('horário ocupado no meio do caminho: oferece os livres de novo', async () => {

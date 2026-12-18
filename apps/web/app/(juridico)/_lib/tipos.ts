@@ -145,6 +145,8 @@ export interface ConversaResumo {
   numeroWhatsapp: string | null
   /** Última mensagem do cliente (janela de resposta do Instagram e do Facebook). */
   ultimaDoClienteEm: string | null
+  /** Reunião no atendimento (Deyzi ou equipe): a próxima em aberto ou a última. */
+  reuniaoEm: string | null
   status: StatusConversa
   assumidaPor: string | null
   assumidaEm: string | null

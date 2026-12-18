@@ -803,6 +803,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** a equipe vê as reuniões do CRM de todos; os compromissos pessoais do Google aparecem só para o dono da agenda (dono, 16/12).
 - **Pendências:** remarcar/cancelar pelo WhatsApp e pela tela; lembrete no dia; feriados nos horários da Deyzi.
 
+### 18/12 — PR #42: correções em Conversas (E8)
+
+- **O que mudou:** pedidos do dono. (1) Balões: lead à esquerda, Deyzi e equipe à direita. (2) "Reunião marcada" só com reunião de verdade: a lista dizia "· reunião marcada" para todo lead qualificado (desfecho "reuniao"); agora `conversa_resumo` traz `reuniao_em` (atividade "reunião" do atendimento) e a lista mostra "Reunião marcada · qui 9:00" só com ela, senão "Qualificado"; a nota da triagem diz "Resultado: Qualificado". (3) Seletor Todas · Bot · Humano · Encerradas: abas com largura pelo texto (`flex-auto`), "Encerradas" não vaza. (4) Seletor de rede novo, diferente do de quem atende: "Todas" + botões redondos com os ícones oficiais (arquivos de marca enviados pelo dono, `public/redes/`), anel azul no ativo, nome ao passar o mouse e, embaixo, quantas conversas da rede esperam resposta (`GET /atendimento/conversas/contagem`); ícone da rede também em cada conversa da lista.
+- **Decisões:** seletor de rede em ícones (dono, 18/12).
+- **Pendências:** PRs #43 (textos padrão e modo Autônomo/Manual), #44 (follow-up), #45 (agenda em calendário).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
