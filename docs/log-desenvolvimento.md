@@ -845,6 +845,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** fechamento do planejamento em um balão que já pergunta o dia e o horário (dono, 18/12).
 - **Pendências:** resposta de formulário do anúncio (WhatsApp Flows, "Participar agora") ainda chega como "arquivo"; conectar a agenda do Google do advogado (README, passo 14).
 
+### 18/12 — PR #50: telas fiéis ao canvas e menu no topo (E10)
+
+- **O que mudou:** o dono viu no PC que o #48 tinha refeito de verdade só o Início e o menu lateral; Conversas, Agenda, Jornada e ficha tinham só cores novas, longe das pranchas. Agora cada tela segue a prancha do canvas: **menu no topo** (logo, páginas numa pílula com a ativa em grafite, contadores, busca, avisos, configurações e menu da conta; o menu lateral saiu); **Conversas** com busca por nome ou número, avatares com o ícone da rede, etiquetas de situação (reunião, espera a equipe, com a Deyzi), abas Todas/Bot/Equipe/Encerradas sublinhadas, cabeçalho com "Abrir atendimento", campo arredondado e o painel da triagem fixo só em telas muito largas (botão "Triagem" nas outras); **Agenda** com título do mês, Mês/Semana em pílula, dias com fundo (fim de semana mais escuro, hoje com contorno da marca), compromissos por cor (Deyzi, equipe, Google) com legenda, e ao lado o dia escolhido (a próxima reunião em grafite com Meet) e os próximos horários livres que a Deyzi ofereceria pela agenda dela; **Jornada** com colunas abertas e cartões brancos; **ficha do cliente** em 3 colunas (perfil, jornada/triagem/atendimentos/histórico, próxima reunião e tarefas); **Início** com as tarefas em cartões com círculo (a atrasada em grafite); **Kit de Marca** em cartões (Logo, Cor principal, Prévia). Campos de formulário e listas de seleção no estilo novo. Conferência antes do PR: prévia local com dados de exemplo e comparação lado a lado com as pranchas.
+- **Decisões:** só menu no topo (dono, 18/12); toda mudança visual passa por comparação lado a lado com o canvas antes do merge (dono, 18/12).
+- **Pendências:** Contratos sem a troca Semana/Mês/Ano e sem a linha de meta da prancha (falta o dado de meta); documentos na ficha (F2).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -935,3 +941,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 18/12 | Follow-up: devolver ao bot; 3 lembretes de 24 h por padrão, configuráveis por funil; sem resposta, encerra e atendimento Perdido; respondeu, a Deyzi retoma | Dono | `apps/web/lib/atendimento/follow-up.ts`, `Bot.followUps`; PR #44 |
 | 18/12 | Visual grafite + violeta no lugar do vidro; menu lateral; Kit de Marca com cor por conta aplicada em todas as telas; Início com números reais (`GET /inicio/resumo`), card sem dado zerado | Dono | `apps/web/app/globals.css`, `apps/web/lib/tema.ts`, `secao-marca.tsx`, `lib/api/recursos/inicio.ts`; PR #48 |
 | 18/12 | Fim do planejamento sem agenda: um balão curto com o nome que já pergunta o dia e o horário; "Anotado!" quando a pessoa responde | Dono | `packages/juridico/src/triagem/mensagens.ts` (`DESFECHO_PLANEJAMENTO`, `depoisDoPlanejamento`); PR #49 |
+| 18/12 | Só menu no topo; telas seguem as pranchas do canvas; mudança visual só com comparação lado a lado antes do merge | Dono | `menu-superior.tsx`, telas de `(juridico)/(app)`; PR #50 |

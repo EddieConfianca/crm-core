@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bot, ExternalLink, MessageSquareText, Send } from 'lucide-react'
+import { ArrowLeft, Bot, ExternalLink, MessageSquareText, Search, Send } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -10,8 +10,7 @@ import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { preencherTexto } from '@/lib/atendimento/textos'
-import { AbasVidro } from '../../_componentes/abas-vidro'
-import { Avatar, Carregando, LinkTexto, SeloBeneficio, Vazio } from '../../_componentes/ui'
+import { Carregando, LinkTexto, SeloBeneficio, Vazio } from '../../_componentes/ui'
 import { CamposTriagem, SeloDesfecho } from '../../_componentes/triagem'
 import { api, ErroApi, mensagemDeErro, type Pagina } from '../../_lib/api'
 import { chaves, useEu } from '../../_lib/consultas'
@@ -19,6 +18,7 @@ import {
   chaveDia,
   diaRelativo,
   hora,
+  iniciais,
   linkWhatsapp,
   primeiroNome,
   quando,
@@ -39,14 +39,14 @@ import type {
   StatusConversa,
 } from '../../_lib/tipos'
 
-// Caixa de conversas do bot (protótipo Conversas.dc.html): lista à esquerda, mensagens no
-// meio e a triagem à direita. WhatsApp, Instagram e Facebook na mesma caixa, com seletor de
+// Caixa de conversas (prancha Conversas do canvas de 18/12): lista à esquerda, mensagens no
+// meio e a triagem à direita (telas largas). WhatsApp, Instagram e Facebook na mesma caixa, com seletor de
 // rede. Assumir faz o bot parar de responder; a equipe responde pelo CRM, pela rede da conversa.
 
 const ABAS: { valor: StatusConversa | 'todas'; rotulo: string }[] = [
   { valor: 'todas', rotulo: 'Todas' },
   { valor: 'bot', rotulo: 'Bot' },
-  { valor: 'humano', rotulo: 'Humano' },
+  { valor: 'humano', rotulo: 'Equipe' },
   { valor: 'encerrada', rotulo: 'Encerradas' },
 ]
 
@@ -87,17 +87,17 @@ function SeletorRede({
   aoEscolher: (v: CanalConversa | 'todos') => void
 }) {
   return (
-    <div role="radiogroup" aria-label="Rede" className="flex items-start gap-2 px-1">
+    <div role="radiogroup" aria-label="Rede" className="flex items-start gap-2.5">
       <button
         type="button"
         role="radio"
         aria-checked={ativa === 'todos'}
         onClick={() => aoEscolher('todos')}
         className={cn(
-          'mola h-9 rounded-full px-3.5 text-[13px] font-medium',
+          'mola h-10 rounded-full px-4 text-[13px] font-medium',
           ativa === 'todos'
             ? 'bg-foreground text-background'
-            : 'text-muted-foreground hover:bg-secondary',
+            : 'border bg-card text-foreground/80 hover:bg-secondary',
         )}
       >
         Todas
@@ -105,7 +105,7 @@ function SeletorRede({
       {CANAIS.map((c) => {
         const n = aguardando[c] ?? 0
         return (
-          <div key={c} className="flex flex-col items-center gap-0.5">
+          <div key={c} className="flex flex-col items-center gap-[3px]">
             <button
               type="button"
               role="radio"
@@ -115,9 +115,7 @@ function SeletorRede({
               onClick={() => aoEscolher(c)}
               className={cn(
                 'mola grid size-10 place-items-center rounded-full border bg-card',
-                ativa === c
-                  ? 'border-foreground ring-2 ring-foreground'
-                  : 'opacity-80 hover:opacity-100',
+                ativa === c ? 'border-foreground ring-1 ring-foreground' : 'hover:bg-secondary',
               )}
             >
               <IconeRede canal={c} tamanho={20} />
@@ -125,8 +123,8 @@ function SeletorRede({
             <span
               aria-hidden
               className={cn(
-                'min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold',
-                n ? 'bg-accent text-accent-foreground' : 'invisible',
+                'rounded-full px-1.5 text-center text-[11px] leading-4 font-semibold',
+                n ? 'bg-accent text-accent-foreground' : 'hidden',
               )}
             >
               {n || 0}
@@ -158,43 +156,48 @@ function numeroMascarado(numero: string | null): string {
   return `(${t.ddd}) ${t.telefone.slice(0, 1)}••••-${t.telefone.slice(-4)}`
 }
 
-const COR_TEXTO = {
-  reuniao: 'font-semibold text-emerald-800',
-  desqualificado: 'text-red-800',
-  humano: 'font-semibold text-orange-800',
-} as const
+type Tom = 'marca' | 'alerta' | 'neutro' | 'equipe'
 
-/** Linha de situação da lista: quem conduz ou, se a triagem acabou, o resultado. */
-function situacao(c: ConversaResumo, fuso?: string): { texto: string; cor: string } {
-  if (c.status === 'encerrada') return { texto: 'Encerrada', cor: 'text-muted-foreground' }
-  if (c.status === 'humano' && !c.assumidaPor)
-    return { texto: 'Precisa de humano', cor: 'font-semibold text-orange-800' }
-  if (c.status === 'humano') {
-    // "Reunião marcada" só com reunião de verdade no atendimento (Deyzi ou equipe).
-    const reuniao = c.reuniaoEm
-      ? ` · reunião ${diaRelativo(c.reuniaoEm, fuso)} ${hora(c.reuniaoEm, fuso)}`
-      : c.triagemDesfecho === 'reuniao'
-        ? ' · qualificado'
-        : ''
+const TOM: Record<Tom, string> = {
+  marca: 'bg-accent text-accent-foreground',
+  alerta: 'bg-amber-100 text-amber-900',
+  neutro: 'bg-secondary text-foreground/75',
+  equipe: 'bg-emerald-50 text-emerald-800',
+}
+
+/** Etiqueta da lista: quem conduz ou, se a triagem acabou, o resultado. */
+function situacao(c: ConversaResumo, fuso?: string): { texto: string; tom: Tom } {
+  if (c.status === 'encerrada') return { texto: 'Encerrada', tom: 'neutro' }
+  if (c.status === 'humano' && !c.assumidaPor) {
+    const h = Math.max(1, Math.round((Date.now() - new Date(c.ultimaEm).getTime()) / HORA_MS))
     return {
-      texto: `Com ${primeiroNome(c.assumidaPorNome ?? 'a equipe')}${reuniao}`,
-      cor: 'text-emerald-800',
+      texto: `Espera a equipe · ${h < 24 ? `${h} h` : diaRelativo(c.ultimaEm, fuso)}`,
+      tom: 'alerta',
     }
   }
-  const roteiro = c.triagemRoteiro ? ` · ${nomeRoteiro(c.triagemRoteiro, true)}` : ''
-  if (c.reuniaoEm) {
+  // "Reunião marcada" só com reunião de verdade no atendimento (Deyzi ou equipe).
+  if (c.reuniaoEm)
     return {
       texto: `Reunião marcada · ${diaRelativo(c.reuniaoEm, fuso)} ${hora(c.reuniaoEm, fuso)}`,
-      cor: COR_TEXTO.reuniao,
+      tom: 'marca',
     }
-  }
-  if (triagemConcluida(c.triagemDesfecho)) {
+  if (c.status === 'humano')
+    return {
+      texto: `Com ${primeiroNome(c.assumidaPorNome ?? 'a equipe')}${c.triagemDesfecho === 'reuniao' ? ' · qualificado' : ''}`,
+      tom: 'equipe',
+    }
+  const roteiro = c.triagemRoteiro ? ` · ${nomeRoteiro(c.triagemRoteiro, true)}` : ''
+  if (triagemConcluida(c.triagemDesfecho))
     return {
       texto: `${DESFECHOS[c.triagemDesfecho]}${roteiro}`,
-      cor: COR_TEXTO[c.triagemDesfecho],
+      tom:
+        c.triagemDesfecho === 'desqualificado'
+          ? 'neutro'
+          : c.triagemDesfecho === 'humano'
+            ? 'alerta'
+            : 'marca',
     }
-  }
-  return { texto: `Bot${roteiro}`, cor: 'text-accent-foreground' }
+  return { texto: `Com a Deyzi${roteiro}`, tom: 'neutro' }
 }
 
 export function TelaConversas() {
@@ -241,87 +244,148 @@ export function TelaConversas() {
   })
 
   const semModulo = lista.error instanceof ErroApi && lista.error.status === 403
+  const [filtro, setFiltro] = useState('')
+  const termo = filtro.trim().toLowerCase()
+  const digitos = termo.replace(/\D/g, '')
+  const itens = (lista.data?.data ?? []).filter(
+    (c) =>
+      !termo ||
+      c.contatoNome.toLowerCase().includes(termo) ||
+      (digitos.length >= 3 && (c.numeroWhatsapp ?? '').includes(digitos)),
+  )
 
   return (
-    <div className="flex flex-col gap-4 md:h-[calc(100vh-2rem)] md:flex-row">
+    <div className="flex flex-col gap-5 md:h-[calc(100vh-9.5rem)] md:min-h-[600px] md:flex-row">
       <section
         aria-label="Lista de conversas"
         className={cn(
-          'glass flex min-h-0 flex-col gap-2.5 rounded-[24px] p-3.5 md:w-80 md:shrink-0',
+          'glass flex min-h-0 flex-col gap-3.5 rounded-[24px] p-[18px] md:w-[360px] md:shrink-0',
           id && 'hidden md:flex',
         )}
       >
-        <div className="flex items-center gap-2 px-1 pt-0.5">
-          <h1 className="text-lg font-semibold">Conversas</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="font-display text-2xl font-medium">Conversas</h1>
           <SeletorModo />
         </div>
+        <label className="flex h-[42px] items-center gap-2 rounded-[14px] bg-secondary px-3 focus-within:ring-[3px] focus-within:ring-ring/50">
+          <Search className="size-4 text-muted-foreground" />
+          <span className="sr-only">Buscar</span>
+          <input
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+            placeholder="Buscar nome ou número"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </label>
         <SeletorRede
           ativa={canal}
           aguardando={contagem.data?.aguardando ?? {}}
           aoEscolher={(v) => ir({ canal: v === 'todos' ? null : v })}
         />
-        <AbasVidro
-          rotulo="Filtro"
-          compacta
-          cheia
-          ativa={aba}
-          aoEscolher={(v) => ir({ status: v === 'todas' ? null : v })}
-          abas={ABAS.map((a) => ({ id: a.valor, conteudo: a.rotulo }))}
-        />
-        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
+        <div role="tablist" aria-label="Filtro" className="flex gap-4 border-b text-[13px]">
+          {ABAS.map((a) => (
+            <button
+              key={a.valor}
+              type="button"
+              role="tab"
+              aria-selected={aba === a.valor}
+              onClick={() => ir({ status: a.valor === 'todas' ? null : a.valor })}
+              className={cn(
+                '-mb-px border-b-2 py-1.5 outline-none focus-visible:text-foreground',
+                aba === a.valor
+                  ? 'border-primary font-semibold text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {a.rotulo}
+            </button>
+          ))}
+        </div>
+        <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-1">
           {lista.isPending ? (
             <Carregando linhas={4} />
           ) : semModulo ? (
             <Vazio>O módulo Atendimento não está ativo nesta conta.</Vazio>
           ) : lista.isError ? (
             <Vazio>{mensagemDeErro(lista.error)}</Vazio>
-          ) : !lista.data.data.length ? (
+          ) : !itens.length ? (
             <Vazio>
-              Nenhuma conversa {aba === 'todas' && canal === 'todos' ? 'ainda' : 'neste filtro'}.
+              {termo
+                ? 'Ninguém com esse nome ou número.'
+                : `Nenhuma conversa ${aba === 'todas' && canal === 'todos' ? 'ainda' : 'neste filtro'}.`}
             </Vazio>
           ) : (
-            lista.data.data.map((c) => {
+            itens.map((c) => {
               const s = situacao(c, fuso)
               const hojeOuNao = diaRelativo(c.ultimaEm, fuso)
+              const aberta = c.id === id
               return (
-                <Link
-                  key={c.id}
-                  href={`/conversas?${new URLSearchParams({
-                    ...(aba !== 'todas' && { status: aba }),
-                    ...(canal !== 'todos' && { canal }),
-                    id: c.id,
-                  })}`}
-                  scroll={false}
-                  aria-current={c.id === id ? 'true' : undefined}
-                  className={cn(
-                    'flex flex-col gap-1 rounded-xl border border-transparent p-3 text-foreground hover:bg-secondary',
-                    c.id === id && 'border-primary/35 bg-card',
-                  )}
-                >
-                  <span className="flex justify-between gap-2">
-                    <strong className="truncate text-sm">{c.contatoNome}</strong>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {hojeOuNao === 'hoje' ? hora(c.ultimaEm, fuso) : hojeOuNao}
+                <li key={c.id}>
+                  <Link
+                    href={`/conversas?${new URLSearchParams({
+                      ...(aba !== 'todas' && { status: aba }),
+                      ...(canal !== 'todos' && { canal }),
+                      id: c.id,
+                    })}`}
+                    scroll={false}
+                    aria-current={aberta ? 'true' : undefined}
+                    className={cn(
+                      'flex gap-3 rounded-2xl p-3 text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      aberta ? 'bg-accent' : 'hover:bg-secondary',
+                    )}
+                  >
+                    <span className="relative block size-10 shrink-0">
+                      <span
+                        className={cn(
+                          'flex size-10 items-center justify-center rounded-full text-[13px] font-semibold',
+                          aberta ? 'bg-foreground text-background' : 'bg-secondary',
+                        )}
+                      >
+                        {iniciais(c.contatoNome)}
+                      </span>
+                      <span className="absolute -right-1 -bottom-1 flex rounded-full bg-card p-0.5">
+                        <IconeRede canal={c.canal} tamanho={13} />
+                      </span>
                     </span>
-                  </span>
-                  <span className="truncate text-[13px] text-muted-foreground">
-                    {textoMensagem(c.ultimaTipo, c.ultimaConteudo) || 'Sem mensagens'}
-                  </span>
-                  <span className="flex items-center justify-between gap-2">
-                    <span className={cn('truncate text-[11px] font-medium', s.cor)}>{s.texto}</span>
-                    <IconeRede canal={c.canal} tamanho={14} />
-                  </span>
-                </Link>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex gap-1.5">
+                        <strong className="truncate text-sm font-semibold">{c.contatoNome}</strong>
+                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                          {hojeOuNao === 'hoje' ? hora(c.ultimaEm, fuso) : hojeOuNao}
+                        </span>
+                      </span>
+                      <span className="block truncate text-[13px] text-foreground/70">
+                        {c.ultimaAutor === 'bot'
+                          ? 'Deyzi: '
+                          : c.ultimaAutor === 'humano'
+                            ? 'Você: '
+                            : ''}
+                        {textoMensagem(c.ultimaTipo, c.ultimaConteudo) || 'Sem mensagens'}
+                      </span>
+                      <span
+                        className={cn(
+                          'mt-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                          aberta && s.tom === 'marca'
+                            ? 'bg-card text-accent-foreground'
+                            : TOM[s.tom],
+                        )}
+                      >
+                        {s.texto}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
               )
             })
           )}
-        </div>
+        </ul>
       </section>
 
       {id ? (
         <DetalheConversa id={id} fuso={fuso} aoVoltar={() => ir({ id: null })} />
       ) : (
-        <section className="glass hidden flex-1 items-center justify-center rounded-[24px] md:flex">
+        <section className="glass hidden flex-1 flex-col items-center justify-center gap-2 rounded-[24px] md:flex">
+          <MessageSquareText className="size-8 text-muted-foreground/60" />
           <Vazio>Escolha uma conversa na lista.</Vazio>
         </section>
       )}
@@ -352,6 +416,7 @@ function DetalheConversa({
     refetchInterval: ATUALIZAR_MS,
   })
   const [rascunho, setRascunho] = useState('')
+  const [verTriagem, setVerTriagem] = useState(false)
   const enviar = useMutation({
     mutationFn: (texto: string) =>
       api<Mensagem>(`/atendimento/conversas/${id}/mensagens`, { method: 'POST', body: { texto } }),
@@ -478,7 +543,7 @@ function DetalheConversa({
         aria-label="Conversa"
         className="glass flex min-h-[60vh] min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] md:min-h-0"
       >
-        <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5">
+        <header className="flex flex-wrap items-center gap-3 border-b px-5 py-4">
           <button
             type="button"
             onClick={aoVoltar}
@@ -487,9 +552,11 @@ function DetalheConversa({
           >
             <ArrowLeft className="size-4" />
           </button>
-          <Avatar nome={c.contatoNome} className="size-10 text-sm" />
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background">
+            {iniciais(c.contatoNome)}
+          </span>
           <div className="min-w-0">
-            <div className="truncate text-[15px] font-semibold">{c.contatoNome}</div>
+            <div className="truncate text-base font-semibold">{c.contatoNome}</div>
             <div className="text-xs text-muted-foreground">
               {c.canal === 'whatsapp' ? numeroMascarado(c.numeroWhatsapp) : NOME_CANAL[c.canal]} ·
               desde {quando(c.criadoEm, fuso)}
@@ -497,22 +564,35 @@ function DetalheConversa({
           </div>
           <span
             className={cn(
-              'flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold',
+              'flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold',
               corChip,
             )}
           >
             <span aria-hidden="true" className="size-[7px] rounded-full bg-current" />
             {chip}
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              className="h-10 text-[13px] 2xl:hidden"
+              aria-expanded={verTriagem}
+              onClick={() => setVerTriagem((v) => !v)}
+            >
+              Triagem
+            </Button>
             {podeAssumir && (
-              <Button onClick={() => assumir.mutate()} disabled={assumir.isPending}>
+              <Button
+                onClick={() => assumir.mutate()}
+                disabled={assumir.isPending}
+                className="h-10 text-[13px]"
+              >
                 {assumir.isPending ? 'Assumindo…' : 'Assumir conversa'}
               </Button>
             )}
             {c.status === 'humano' && (meu || (!c.assumidaPor && admin)) && (
               <Button
                 variant="outline"
+                className="h-10 text-[13px]"
                 onClick={() => devolver.mutate()}
                 disabled={devolver.isPending}
                 title="A Deyzi volta a atender; sem resposta, ela manda os lembretes do funil"
@@ -525,16 +605,24 @@ function DetalheConversa({
                 href={whatsapp}
                 target="_blank"
                 rel="noreferrer"
-                className={buttonVariants({ variant: 'outline' })}
+                className={cn(buttonVariants({ variant: 'outline' }), 'h-10 text-[13px]')}
               >
-                Abrir no WhatsApp <ExternalLink className="size-3.5" />
+                WhatsApp <ExternalLink className="size-3.5" />
               </a>
+            )}
+            {c.triagem?.negocioId && (
+              <Link
+                href={`/atendimentos/${c.triagem.negocioId}`}
+                className={cn(buttonVariants({ variant: 'secondary' }), 'h-10 text-[13px]')}
+              >
+                Abrir atendimento
+              </Link>
             )}
           </div>
         </header>
 
         <div
-          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-secondary p-4"
+          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto bg-[#fbfbfd] p-5 dark:bg-background"
           aria-live="polite"
         >
           {mensagens.isPending ? (
@@ -543,8 +631,8 @@ function DetalheConversa({
             <Vazio>Nenhuma mensagem.</Vazio>
           ) : (
             blocos.map((b) => (
-              <div key={b.dia} className="flex flex-col gap-2">
-                <div className="self-center rounded-full bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground">
+              <div key={b.dia} className="flex flex-col gap-2.5">
+                <div className="mb-1.5 self-center rounded-full bg-[#f1f0f5] px-2.5 py-1 text-[11px] text-muted-foreground dark:bg-secondary">
                   {b.rotulo}
                 </div>
                 {b.itens.map((m) => (
@@ -556,7 +644,7 @@ function DetalheConversa({
           <div ref={fim} />
         </div>
 
-        <div className="border-t border-border px-4 py-3">
+        <div className="border-t px-4 py-3.5">
           {foraDe24h && podeResponder && (
             <p className="mb-2 text-xs text-orange-800">
               Passou de 24 h da última mensagem: a resposta vai como atendimento humano (vale até 7
@@ -564,7 +652,7 @@ function DetalheConversa({
             </p>
           )}
           <form
-            className="flex items-end gap-2"
+            className="flex items-end gap-2.5"
             onSubmit={(e) => {
               e.preventDefault()
               mandar()
@@ -579,7 +667,7 @@ function DetalheConversa({
               }}
               aoEscolher={(t) => setRascunho((atual) => (atual.trim() ? `${atual}\n${t}` : t))}
             />
-            <label className="flex flex-1 rounded-xl border border-border bg-card px-3.5 py-2.5">
+            <label className="flex min-h-11 flex-1 items-center rounded-[22px] bg-secondary px-[18px] py-2.5 focus-within:ring-[3px] focus-within:ring-ring/50">
               <span className="sr-only">Mensagem</span>
               <textarea
                 rows={1}
@@ -611,7 +699,11 @@ function DetalheConversa({
                 }
               />
             </label>
-            <Button type="submit" disabled={!podeResponder || !rascunho.trim() || enviar.isPending}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={!podeResponder || !rascunho.trim() || enviar.isPending}
+            >
               <Send />
               {enviar.isPending ? 'Enviando…' : 'Enviar'}
             </Button>
@@ -621,7 +713,10 @@ function DetalheConversa({
 
       <aside
         aria-label="Triagem"
-        className="glass flex flex-col gap-3 rounded-[24px] p-4 md:w-[300px] md:shrink-0 md:overflow-y-auto"
+        className={cn(
+          'glass flex-col gap-3 rounded-[24px] p-5 md:w-[300px] md:shrink-0 md:overflow-y-auto 2xl:flex',
+          verTriagem ? 'flex' : 'hidden',
+        )}
       >
         {c.followUp && (
           <div className="rounded-xl bg-accent/60 px-3 py-2 text-[13px] text-accent-foreground">
@@ -699,10 +794,10 @@ function Balao({ m, fuso }: { m: Mensagem; fuso?: string }) {
   return (
     <div
       className={cn(
-        'flex max-w-[70%] flex-col gap-0.5 px-3.5 py-2.5 text-sm leading-snug',
+        'flex max-w-[70%] flex-col gap-0.5 px-3.5 py-2.5 text-sm leading-[1.45]',
         // Lead à esquerda; Deyzi (tom claro da marca) e equipe (grafite) à direita.
         doCliente
-          ? 'self-start rounded-[18px_18px_18px_6px] border border-border bg-card'
+          ? 'self-start rounded-[18px_18px_18px_6px] border border-[#ecebf1] bg-card'
           : m.autor === 'humano'
             ? 'self-end rounded-[18px_18px_6px_18px] bg-[#121216] text-white'
             : 'self-end rounded-[18px_18px_6px_18px] bg-accent',
@@ -767,7 +862,7 @@ function SeletorModo() {
     <div
       role="radiogroup"
       aria-label="Modo de atendimento"
-      className="ml-auto flex rounded-full bg-secondary p-0.5"
+      className="ml-auto flex rounded-full bg-secondary p-[3px]"
     >
       {(['manual', 'autonomo'] as const).map((m) => (
         <button
@@ -783,9 +878,9 @@ function SeletorModo() {
               : 'O CRM faz sozinho (ex.: envia sua saudação ao assumir)'
           }
           className={cn(
-            'h-6 rounded-full px-2.5 text-[11px] font-medium',
+            'rounded-full px-2.5 py-[5px] text-xs',
             modo.data.modo === m
-              ? 'bg-card text-foreground shadow-[0_1px_2px_rgb(16_16_24/0.08)]'
+              ? 'bg-card font-semibold text-foreground shadow-[0_1px_2px_rgb(16_16_24/0.08)]'
               : 'text-muted-foreground',
           )}
         >
@@ -818,6 +913,7 @@ function MenuTextos({
         type="button"
         variant="outline"
         size="icon"
+        className="size-11"
         aria-label="Textos padrão"
         title="Textos padrão"
         aria-expanded={aberto}

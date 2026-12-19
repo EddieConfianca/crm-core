@@ -1,15 +1,15 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Plus } from 'lucide-react'
+import { ArrowUpRight, Check, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { paraUtc } from '@crmcore/juridico'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { LinhaTarefa } from '../../_componentes/linha-tarefa'
 import { Carregando, LinkTexto, Vazio } from '../../_componentes/ui'
 import { api } from '../../_lib/api'
-import { useConversasAguardando, useEu, useTarefas } from '../../_lib/consultas'
+import { useAlternarTarefa, useConversasAguardando, useEu, useTarefas } from '../../_lib/consultas'
+import type { Tarefa } from '../../_lib/tipos'
 import { chaveDia, hora, primeiroNome, saudacao } from '../../_lib/formato'
 
 // Início (visual grafite + violeta, 18/12): leads da semana, triagem da Deyzi, agenda de hoje,
@@ -461,6 +461,15 @@ function CardTarefas({ fuso }: { fuso?: string }) {
     (t) => t.dataVencimento && chaveDia(new Date(t.dataVencimento), fuso) < diaDeHoje,
   ).length
   const abertas = tarefas.filter((t) => !t.concluida).length
+  const agora = new Date().toISOString()
+  const ordenadas = [...tarefas].sort(
+    (x, y) =>
+      Number(x.concluida) - Number(y.concluida) ||
+      (x.dataVencimento ?? '').localeCompare(y.dataVencimento ?? ''),
+  )
+  const primeiraAtrasada = ordenadas.find(
+    (t) => !t.concluida && t.dataVencimento && t.dataVencimento < agora,
+  )
 
   return (
     <section aria-labelledby="t-tarefas" className={cn(cartao, 'gap-3 lg:col-span-4')}>
@@ -492,11 +501,11 @@ function CardTarefas({ fuso }: { fuso?: string }) {
       ) : tarefas.length === 0 ? (
         <Vazio>Nenhuma tarefa para hoje.</Vazio>
       ) : (
-        <div className="flex flex-col">
-          {tarefas.map((t) => (
-            <LinhaTarefa key={t.id} tarefa={t} fuso={fuso} compacta soHora />
+        <ul className="flex flex-col gap-2.5">
+          {ordenadas.map((t) => (
+            <CartaoTarefa key={t.id} t={t} fuso={fuso} destaque={t.id === primeiraAtrasada?.id} />
           ))}
-        </div>
+        </ul>
       )}
       <Link
         href="/tarefas?nova=1"
@@ -506,6 +515,70 @@ function CardTarefas({ fuso }: { fuso?: string }) {
         Nova tarefa
       </Link>
     </section>
+  )
+}
+
+/** Tarefa no estilo da Agenda de hoje: círculo para concluir; a atrasada em grafite. */
+function CartaoTarefa({ t, fuso, destaque }: { t: Tarefa; fuso?: string; destaque: boolean }) {
+  const alternar = useAlternarTarefa()
+  const atrasoH =
+    !t.concluida && t.dataVencimento
+      ? Math.floor((Date.now() - new Date(t.dataVencimento).getTime()) / 3_600_000)
+      : -1
+  const meta = [
+    t.concluida
+      ? `Feita às ${hora(t.concluidaEm ?? t.atualizadoEm, fuso)}`
+      : atrasoH >= 1
+        ? `Atrasada ${atrasoH} h`
+        : t.dataVencimento
+          ? `Até ${hora(t.dataVencimento, fuso)}`
+          : 'Sem horário',
+    t.contato?.nome,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <li
+      className={cn(
+        'flex items-center gap-3 rounded-2xl p-3',
+        destaque ? 'bg-foreground text-background' : t.concluida ? '' : 'bg-secondary/70',
+      )}
+    >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={t.concluida}
+        aria-label={t.concluida ? `Reabrir: ${t.titulo}` : `Concluir: ${t.titulo}`}
+        disabled={alternar.isPending}
+        onClick={() => alternar.mutate({ id: t.id, concluida: t.concluida })}
+        className={cn(
+          'flex size-[22px] shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          t.concluida
+            ? 'bg-primary text-primary-foreground'
+            : destaque
+              ? 'border-2 border-white/50'
+              : 'border-2 border-[#c9c7d2] bg-card',
+        )}
+      >
+        {t.concluida && <Check className="size-3" strokeWidth={3.2} />}
+      </button>
+      <Link
+        href={t.contato ? `/clientes/${t.contato.id}` : '/tarefas'}
+        className={cn('min-w-0 flex-1', t.concluida && 'text-muted-foreground')}
+      >
+        <span className={cn('block truncate text-sm font-medium', t.concluida && 'line-through')}>
+          {t.titulo}
+        </span>
+        <span
+          className={cn(
+            'block truncate text-xs',
+            destaque ? 'text-amber-300' : 'text-muted-foreground',
+          )}
+        >
+          {meta}
+        </span>
+      </Link>
+    </li>
   )
 }
 

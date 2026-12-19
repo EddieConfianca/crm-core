@@ -11,7 +11,6 @@ import { Carregando } from '../../_componentes/ui'
 import { api, mensagemDeErro } from '../../_lib/api'
 import { chaves, useConta, useEu, type Conta } from '../../_lib/consultas'
 import { LogoConta } from './logo-conta'
-import { TituloSecao } from './titulo-secao'
 
 /**
  * Kit de Marca (visual de 18/12): logo e cor principal da conta. A cor vale para toda a equipe
@@ -50,10 +49,15 @@ export function SecaoMarca() {
 
   return (
     <>
-      <TituloSecao
-        titulo="Kit de Marca"
-        sub="Logo e cor do escritório. Valem para toda a equipe, em todas as telas do CRM."
-      >
+      <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
+        <div className="min-w-0 flex-[1_1_300px]">
+          <h2 className="font-display text-[32px] leading-tight font-medium tracking-[-0.02em]">
+            Kit de Marca
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Logo e cor do escritório. Valem para toda a equipe, em todas as telas do CRM.
+          </p>
+        </div>
         {dono && (
           <div className="flex gap-2">
             <Button
@@ -69,101 +73,110 @@ export function SecaoMarca() {
               disabled={!mudou || salvar.isPending}
               onClick={() => salvar.mutate(cor === COR_PADRAO ? null : cor)}
             >
-              {salvar.isPending ? 'Salvando…' : 'Salvar cor'}
+              {salvar.isPending ? 'Salvando…' : 'Salvar'}
             </Button>
           </div>
         )}
-      </TituloSecao>
+      </div>
 
-      <LogoConta logo={conta.data?.logo ?? null} dono={dono} />
+      <div className="grid items-start gap-5 xl:grid-cols-12">
+        <section className="glass flex flex-col gap-4 rounded-[24px] px-6 py-5 xl:col-span-5">
+          <h3 className="text-[15px] font-semibold">Logo</h3>
+          <LogoConta logo={conta.data?.logo ?? null} dono={dono} />
+        </section>
 
-      <div className="flex flex-col gap-3 border-t pt-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-[15px] font-semibold">Cor principal</h3>
-          <span
-            className={cn(
-              'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-              leitura >= 4.5 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900',
-            )}
-          >
-            {leitura >= 4.5 ? 'Leitura boa' : 'Leitura fraca'} ·{' '}
-            {leitura.toFixed(1).replace('.', ',')}:1
-          </span>
-        </div>
-        <div role="radiogroup" aria-label="Cor principal" className="flex flex-wrap gap-3">
-          {CORES_PRONTAS.map(([nome, hex]) => {
-            const marcada = cor === hex
-            return (
-              <button
-                key={hex}
-                type="button"
-                role="radio"
-                aria-checked={marcada}
-                disabled={!dono}
-                onClick={() => setCor(hex)}
-                className="flex w-14 flex-col items-center gap-1.5 text-xs text-foreground/80 disabled:cursor-not-allowed"
-              >
-                <span
-                  className={cn(
-                    'flex size-12 items-center justify-center rounded-2xl',
-                    marcada
-                      ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card'
-                      : 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]',
-                  )}
-                  style={{ backgroundColor: hex }}
-                >
-                  {marcada && <Check className="size-5" style={{ color: tema(hex).sobreMarca }} />}
-                </span>
-                {nome}
-              </button>
-            )
-          })}
-          <label
-            className={cn(
-              'flex w-14 flex-col items-center gap-1.5 text-xs text-foreground/80',
-              dono ? 'cursor-pointer' : 'cursor-not-allowed',
-            )}
-          >
+        <section className="glass flex flex-col gap-4 rounded-[24px] px-6 py-5 xl:col-span-7">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[15px] font-semibold">Cor principal</h3>
             <span
               className={cn(
-                'relative flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-[conic-gradient(#ef4444,#f59e0b,#22c55e,#3b82f6,#8b5cf6,#ef4444)]',
-                !CORES_PRONTAS.some(([, h]) => h === cor) &&
-                  'ring-2 ring-foreground ring-offset-2 ring-offset-card',
+                'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                leitura >= 4.5 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900',
               )}
             >
-              <span className="flex size-7 items-center justify-center rounded-full bg-white">
-                <Plus className="size-4 text-[#121216]" />
-              </span>
-              <input
-                type="color"
-                value={cor}
-                disabled={!dono}
-                aria-label="Escolher outra cor"
-                onChange={(e) => corValida(e.target.value) && setCor(e.target.value.toLowerCase())}
-                className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
-              />
+              {leitura >= 4.5 ? 'Leitura boa' : 'Leitura fraca'} ·{' '}
+              {leitura.toFixed(1).replace('.', ',')}:1
             </span>
-            Outra
-          </label>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {tons.map((x) => (
-            <div key={x.nome} className="flex flex-col gap-1">
+          </div>
+          <div role="radiogroup" aria-label="Cor principal" className="flex flex-wrap gap-3">
+            {CORES_PRONTAS.map(([nome, hex]) => {
+              const marcada = cor === hex
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  role="radio"
+                  aria-checked={marcada}
+                  disabled={!dono}
+                  onClick={() => setCor(hex)}
+                  className="flex w-[52px] flex-col items-center gap-2 text-xs text-foreground/80 disabled:cursor-not-allowed"
+                >
+                  <span
+                    className={cn(
+                      'flex size-12 items-center justify-center rounded-2xl',
+                      marcada
+                        ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card'
+                        : 'shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]',
+                    )}
+                    style={{ backgroundColor: hex }}
+                  >
+                    {marcada && (
+                      <Check className="size-5" style={{ color: tema(hex).sobreMarca }} />
+                    )}
+                  </span>
+                  {nome}
+                </button>
+              )
+            })}
+            <label
+              className={cn(
+                'flex w-14 flex-col items-center gap-1.5 text-xs text-foreground/80',
+                dono ? 'cursor-pointer' : 'cursor-not-allowed',
+              )}
+            >
               <span
-                className={cn('h-10 rounded-xl', x.borda && 'border')}
-                style={{ backgroundColor: x.hex }}
-              />
-              <span className="text-xs font-semibold">{x.nome}</span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {x.hex.toUpperCase()}
+                className={cn(
+                  'relative flex size-12 items-center justify-center overflow-hidden rounded-2xl bg-[conic-gradient(#ef4444,#f59e0b,#22c55e,#3b82f6,#8b5cf6,#ef4444)]',
+                  !CORES_PRONTAS.some(([, h]) => h === cor) &&
+                    'ring-2 ring-foreground ring-offset-2 ring-offset-card',
+                )}
+              >
+                <span className="flex size-7 items-center justify-center rounded-full bg-white">
+                  <Plus className="size-4 text-[#121216]" />
+                </span>
+                <input
+                  type="color"
+                  value={cor}
+                  disabled={!dono}
+                  aria-label="Escolher outra cor"
+                  onChange={(e) =>
+                    corValida(e.target.value) && setCor(e.target.value.toLowerCase())
+                  }
+                  className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                />
               </span>
-            </div>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          O CRM monta sozinho os tons claros e escuros a partir da cor, e escolhe texto branco ou
-          grafite para manter a leitura.
-        </p>
+              Outra
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 border-t pt-3.5 sm:grid-cols-4">
+            {tons.map((x) => (
+              <div key={x.nome} className="flex flex-col gap-1">
+                <span
+                  className={cn('h-10 rounded-xl', x.borda && 'border')}
+                  style={{ backgroundColor: x.hex }}
+                />
+                <span className="text-xs font-semibold">{x.nome}</span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {x.hex.toUpperCase()}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            O CRM monta sozinho os tons claros e escuros a partir da cor, e escolhe texto branco ou
+            grafite para manter a leitura.
+          </p>
+        </section>
       </div>
 
       <Previa estilo={variaveisDoTema(t) as React.CSSProperties} />
@@ -178,8 +191,11 @@ export function SecaoMarca() {
 /** Prévia com a cor escolhida (ainda não salva): botões, menu, conversa e gráfico. */
 function Previa({ estilo }: { estilo: React.CSSProperties }) {
   return (
-    <div className="flex flex-col gap-3 border-t pt-4" style={estilo}>
-      <h3 className="text-[15px] font-semibold">Prévia</h3>
+    <section className="glass flex flex-col gap-4 rounded-[24px] px-6 py-5" style={estilo}>
+      <div className="flex items-center">
+        <h3 className="text-[15px] font-semibold">Prévia</h3>
+        <span className="ml-auto text-xs text-muted-foreground">Assim a cor aparece nas telas</span>
+      </div>
       <div className="grid gap-3 md:grid-cols-3">
         <div className="flex flex-col items-start gap-3 rounded-2xl bg-secondary p-4">
           <span className="text-xs font-semibold text-muted-foreground">Botões e menu</span>
@@ -228,6 +244,6 @@ function Previa({ estilo }: { estilo: React.CSSProperties }) {
           </span>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
