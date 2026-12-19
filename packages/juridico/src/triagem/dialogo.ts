@@ -681,6 +681,10 @@ const OPCOES_SERVIDOR: OpcaoTexto<boolean>[] = [
   { valor: false, palavras: /\b(nunca|so (de )?carteira|so iniciativa privada|empresa privada)\b/ },
 ]
 
+/** "sou CLT", "carteira assinada", "em empresa": não é servidor público (conversa de 18/12). */
+const RE_NAO_SERVIDOR =
+  /\b(clt|celetista|carteira assinada|de carteira|iniciativa privada|empresa|empresas)\b/
+
 /** P2 aceita "não sei": a equipe confere depois pelo extrato. */
 function perguntaTempo(s: Sessao, idade: number, passo: string): Pergunta {
   const faixa = { min: 0, max: idade - IDADE_MINIMA_TRABALHO }
@@ -728,7 +732,8 @@ function perguntaPlanejamento(s: Sessao, campo: CampoPlanejamento): Pergunta {
             r.servidorPublico = numero[1] === '1'
             return avancar()
           }
-          const sn = interpretarSimNao(t)
+          // "trabalhei em empresa" não é sim: trabalho de carteira vale como não.
+          const sn = interpretarSimNao(t, { nao: RE_NAO_SERVIDOR })
           if (sn.tipo === 'ok') {
             r.servidorPublico = sn.valor
             return avancar()

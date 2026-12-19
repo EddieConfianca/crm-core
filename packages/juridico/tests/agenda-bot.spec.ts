@@ -157,3 +157,36 @@ describe('escolha do horário', () => {
     expect(nada.estado.etapa).toBe('triagem')
   })
 })
+
+describe('fechamento do planejamento sem agenda (revisto em 18/12)', () => {
+  function fechado(nome: string): PassoBot {
+    let p = comecarBot('quero planejar minha aposentadoria', nome, CONFIG)
+    for (const t of ['54', '28', 'sou CLT']) p = responderBot(json(p.estado), t, CONFIG)
+    expect(p.eventos.concluiu).toBe(true)
+    return p
+  }
+
+  it('um balão só, com o primeiro nome, que já pergunta o dia e o horário', () => {
+    const p = fechado('Diene Souza')
+    expect(p.baloes.at(-1)).toBe(
+      'Obrigada, Diene! O próximo passo é uma conversa gratuita com o nosso advogado, por vídeo. Qual o melhor dia e horário pra você?',
+    )
+    expect(p.baloes.join(' ')).not.toMatch(/especialista|passei seu contato/)
+  })
+
+  it('a pessoa diz o horário: "Anotado!" e a conversa vai para a equipe', () => {
+    const depois = responderBot(json(fechado('Diene').estado), 'amanhã às 10h', CONFIG)
+    expect(depois.baloes).toEqual(WHATSAPP.depoisDoPlanejamento)
+    expect(depois.eventos.passouParaEquipe).toBe(true)
+  })
+
+  it('com a agenda, o balão com o nome também sai e entram os horários', () => {
+    const p = oferecerAgenda(fechado('Diene'), 'planejamento', {
+      horarios: HORARIOS,
+      fuso: FUSO,
+      nomeAdvogado: 'o Dr. Antonio',
+    })
+    expect(p.baloes.join(' ')).not.toContain('Qual o melhor dia')
+    expect(p.baloes).toContain(AGENDA.chamativa.planejamento)
+  })
+})

@@ -56,6 +56,8 @@ export interface EstadoBot {
   dialogo: EstadoDialogo | null
   /** Horários oferecidos (etapa `agenda`). Ausente em estados de antes de 16/12. */
   agenda?: EstadoAgenda | null
+  /** A Deyzi já marcou a reunião pela agenda (depois do desfecho não pede o horário). */
+  reuniaoMarcada?: boolean
 }
 
 export interface EstadoAgenda {
@@ -263,8 +265,13 @@ export function responderBot(estado: EstadoBot, texto: string, config: ConfigTri
 
   const antes = estado.dialogo
   if (antes.encerrada) {
-    // Primeira mensagem depois do desfecho: avisa e passa para a equipe.
-    return semPergunta({ ...estado, etapa: 'equipe' }, FIM_WHATSAPP.encerrada, {
+    // Primeira mensagem depois do desfecho: avisa e passa para a equipe. No planejamento a
+    // pessoa acabou de dizer o dia e o horário que prefere.
+    const aviso =
+      antes.fluxo === 'planejamento' && !estado.reuniaoMarcada
+        ? WHATSAPP.depoisDoPlanejamento
+        : FIM_WHATSAPP.encerrada
+    return semPergunta({ ...estado, etapa: 'equipe' }, aviso, {
       passouParaEquipe: true,
     })
   }
@@ -275,7 +282,7 @@ export function responderBot(estado: EstadoBot, texto: string, config: ConfigTri
   if (p.estado.encerrada) eventos.concluiu = true
   return {
     estado: { ...estado, dialogo: p.estado },
-    baloes: p.baloes,
+    baloes: p.estado.encerrada ? comNome(p.baloes, estado.nome) : p.baloes,
     entendeu: p.entendeu,
     pergunta: p.pergunta,
     leitura: p.leitura,
@@ -314,6 +321,21 @@ const AVISOS_DE_CONTATO = new Set<string>([
   ...DESFECHO_PLANEJAMENTO.planejamento_previdenciario.slice(-1),
 ])
 
+/** O aviso pode ter ganhado o nome da pessoa ("Obrigada, Maria!"). */
+function ehAvisoDeContato(b: string): boolean {
+  return (
+    AVISOS_DE_CONTATO.has(b) || AVISOS_DE_CONTATO.has(b.replace(/^Obrigada, [^!]+!/, 'Obrigada!'))
+  )
+}
+
+/** Põe o primeiro nome no "Obrigada!" do fechamento do planejamento. */
+function comNome(baloes: Baloes, nome: string | null): Baloes {
+  const primeiro = nome?.trim().split(/\s+/)[0]
+  if (!primeiro) return baloes
+  const aviso = DESFECHO_PLANEJAMENTO.planejamento_previdenciario.at(-1)
+  return baloes.map((b) => (b === aviso ? b.replace(/^Obrigada!/, `Obrigada, ${primeiro}!`) : b))
+}
+
 function listaDeHorarios(horarios: readonly Intervalo[], fuso: string): string {
   return [
     ...horarios.map((h, i) => `${i + 1} - ${descreverHorario(h.inicio, fuso)}`),
@@ -344,7 +366,7 @@ export function oferecerAgenda(passo: PassoBot, fluxo: Fluxo, oferta: OfertaAgen
     ...passo,
     estado: { ...passo.estado, etapa: 'agenda', agenda },
     baloes: [
-      ...passo.baloes.filter((b) => !AVISOS_DE_CONTATO.has(b)),
+      ...passo.baloes.filter((b) => !ehAvisoDeContato(b)),
       AGENDA.chamativa[fluxo],
       AGENDA.oferta(oferta.nomeAdvogado),
       listaDeHorarios(agenda.horarios, agenda.fuso),
@@ -439,7 +461,7 @@ export function confirmarReuniao(
 ): { estado: EstadoBot; baloes: Baloes } {
   const fuso = estado.agenda?.fuso ?? 'America/Manaus'
   return {
-    estado: { ...estado, etapa: 'triagem', agenda: null },
+    estado: { ...estado, etapa: 'triagem', agenda: null, reuniaoMarcada: true },
     baloes: AGENDA.confirmada(descreverHorario(horario.inicio, fuso), link, comEmail),
   }
 }
