@@ -47,7 +47,7 @@ export function LinhaTarefa({
     <span
       className={cn(
         'text-sm font-medium',
-        t.concluida ? 'text-slate-500 line-through' : 'text-foreground',
+        t.concluida ? 'text-muted-foreground line-through' : 'text-foreground',
       )}
     >
       {t.titulo}

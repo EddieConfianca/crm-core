@@ -72,7 +72,7 @@ export function RegistroRapido({
   }
 
   return (
-    <section aria-labelledby="t-reg" className="glass flex flex-col gap-3 rounded-2xl p-4">
+    <section aria-labelledby="t-reg" className="glass flex flex-col gap-3 rounded-[24px] p-4">
       <div className="flex items-center">
         <h2 id="t-reg" className="text-base font-semibold">
           Registro rápido da conversa

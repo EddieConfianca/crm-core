@@ -28,6 +28,8 @@ export interface Conta {
   fusoHorario: string
   /** Data URL da logo (PNG/JPEG/WebP, até 256 px) ou null. */
   logo: string | null
+  /** Cor do Kit de Marca (#rrggbb) ou null (cor padrão). */
+  corMarca: string | null
 }
 
 /** Dados da conta (Configurações e logo da barra lateral). */

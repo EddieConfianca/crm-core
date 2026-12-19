@@ -35,7 +35,7 @@ async function reduzir(arquivo: File): Promise<string> {
   }
 }
 
-/** Logo do escritório (Configurações > Conta). Grava na hora; aparece no topo da barra lateral. */
+/** Logo do escritório (Configurações > Kit de Marca). Grava na hora; aparece no topo da barra lateral. */
 export function LogoConta({ logo, dono }: { logo: string | null; dono: boolean }) {
   const qc = useQueryClient()
   const entrada = useRef<HTMLInputElement>(null)
@@ -63,7 +63,7 @@ export function LogoConta({ logo, dono }: { logo: string | null; dono: boolean }
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[var(--afundado-shadow)]">
+      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[20px] border bg-white">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- data URL do banco, sem otimização
           <img src={logo} alt="Logo do escritório" className="size-full object-contain p-1.5" />

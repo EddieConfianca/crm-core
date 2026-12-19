@@ -91,7 +91,7 @@ function CartaoFunil({ funil, podeEditar }: { funil: Funil; podeEditar: boolean 
   return (
     <fieldset
       disabled={!podeEditar}
-      className="flex flex-col gap-3 rounded-xl border border-slate-900/[0.08] p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border p-4"
     >
       <legend className="sr-only">Funil {funil.nome}</legend>
       <div className="flex flex-wrap items-center gap-3">
@@ -108,7 +108,7 @@ function CartaoFunil({ funil, podeEditar }: { funil: Funil; podeEditar: boolean 
       {ativo && (
         <ol className="flex flex-col gap-2.5">
           {lembretes.map((l, i) => (
-            <li key={i} className="flex flex-col gap-2 rounded-lg bg-white/60 p-3 sm:flex-row">
+            <li key={i} className="flex flex-col gap-2 rounded-lg bg-card p-3 sm:flex-row">
               <Campo
                 rotulo={i === 0 ? 'Depois de devolver' : 'Depois do anterior'}
                 htmlFor={`fu-${funil.pipelineId}-${i}`}
@@ -134,7 +134,7 @@ function CartaoFunil({ funil, podeEditar }: { funil: Funil; podeEditar: boolean 
                   maxLength={1000}
                   value={l.texto}
                   onChange={(e) => mudar(i, { texto: e.target.value })}
-                  className="w-full rounded-xl border border-slate-900/[0.08] bg-white/70 px-3 py-2 text-sm outline-none focus:border-primary/40 sm:min-w-80"
+                  className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-primary/40 sm:min-w-80"
                 />
               </Campo>
               {podeEditar && lembretes.length > 1 && (

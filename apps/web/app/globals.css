@@ -5,6 +5,8 @@
 
 @theme inline {
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--fonte-outfit), 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-accent-2: var(--accent-2);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -46,199 +48,138 @@
 }
 
 :root {
-  /* Tema CRM Jurídico: cobalto #0047ab em soft UI claro (proposta visual aprovada em 09/12). */
+  /* Tema "grafite + violeta" (proposta visual de 18/12). A cor da marca (--primary e derivadas)
+     vem do Kit de Marca da conta: TemaDaConta troca estas variáveis em tempo de execução. */
   --radius: 1rem;
-  --background: #e9eef6;
-  --foreground: #0f172a;
-  --card: #f4f7fb;
-  --card-foreground: #0f172a;
+  --background: #eeeef2;
+  --foreground: #121216;
+  --card: #ffffff;
+  --card-foreground: #121216;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #0047ab;
-  /* Fim claro do gradiente da marca */
-  --primary-2: #2f7bf0;
-  --primary-hover: #003a8c;
+  --popover-foreground: #121216;
+  --primary: #7c3aed;
+  /* Ponta clara e ponta escura do degradê da marca */
+  --primary-2: #8d55ef;
+  --primary-hover: #6b32cc;
   --primary-foreground: #ffffff;
-  --secondary: #eceef2;
-  --secondary-foreground: #0f172a;
-  --muted: #eceef2;
-  --muted-foreground: #475569;
-  --accent: #e6eefa;
-  --accent-foreground: #0a3d8f;
+  --secondary: #f4f3f7;
+  --secondary-foreground: #121216;
+  --muted: #f4f3f7;
+  --muted-foreground: #5f5e69;
+  --accent: #f2ebfd;
+  --accent-foreground: #4a2390;
+  /* Tom médio da marca: borda clara de destaque, sombras */
+  --accent-2: #e5d8fb;
   --destructive: #b42318;
-  --border: rgba(15, 23, 42, 0.08);
-  /* Borda de campo mais forte que a geral para o contorno do campo ficar visível. */
-  --input: rgba(15, 23, 42, 0.1);
-  --ring: #0047ab;
-  /* Fundo de campos, cartões internos e balões: quase opaco para leitura sobre vidro. */
-  --field: #e8edf5;
-  --chart-1: #0047ab;
-  --chart-2: #7ea6e0;
-  --chart-3: #c2851e;
-  --chart-4: #7c5cc4;
-  --chart-5: #0a3d8f;
-  --sidebar: rgba(255, 255, 255, 0.72);
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #0047ab;
+  --border: #e7e6ec;
+  --input: #e2e1e8;
+  --ring: #7c3aed;
+  /* Fundo de campos, cartões internos e balões */
+  --field: #f4f3f7;
+  --chart-1: #7c3aed;
+  --chart-2: #121216;
+  --chart-3: #b9b8c4;
+  --chart-4: #c2851e;
+  --chart-5: #16a34a;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #121216;
+  --sidebar-primary: #121216;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e6eefa;
-  --sidebar-accent-foreground: #0a3d8f;
-  --sidebar-border: rgba(255, 255, 255, 0.85);
-  --sidebar-ring: #0047ab;
-  /* Manchas de fundo atrás do vidro */
-  --mancha-1: #dfe7f3;
-  --mancha-2: #e9eef6;
-  /* Superfície "saltada" do soft UI (o nome glass ficou dos protótipos de 06/12) */
-  --glass-bg: #eef2f8;
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --glass-shadow: 9px 9px 20px #a3b1c68c, -9px -9px 20px #fffffff2;
-  /* Caixinha saltada pequena (ícones do menu) */
-  --saltado-pequeno: 4px 4px 9px #a3b1c680, -4px -4px 9px #ffffffe6;
-  /* Campo "afundado" (entrada de texto) e sombra colorida do gradiente da marca */
-  --afundado-shadow: inset 4px 4px 9px #a3b1c68c, inset -4px -4px 9px #ffffffe6;
-  --marca-shadow: 0 8px 18px -6px #0047ab8c;
-  /* Vidro líquido: brilho interno + sombra azulada; mola com leve passagem do ponto */
-  --vidro-sombra:
-    inset 0 1px 1px #ffffffe6, inset 0 -1px 1px #00000014, inset 2px 2px 10px #ffffff8c,
-    0 10px 24px -8px #001e5a59;
+  --sidebar-accent: #f4f3f7;
+  --sidebar-accent-foreground: #121216;
+  --sidebar-border: #e7e6ec;
+  --sidebar-ring: #7c3aed;
+  /* Nomes herdados do visual anterior: agora cartão branco liso com borda fina */
+  --glass-bg: #ffffff;
+  --glass-border: #e7e6ec;
+  --glass-shadow: 0 1px 2px rgba(18, 18, 22, 0.04);
+  --saltado-pequeno: none;
+  --afundado-shadow: none;
+  --marca-shadow: 0 6px 16px rgb(124 58 237 / 0.28);
+  --marca-brilho: rgb(124 58 237 / 0.38);
+  --vidro-sombra: 0 1px 2px rgba(18, 18, 22, 0.04);
   --mola: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .dark {
-  --primary-2: #a3c0ea;
-  --afundado-shadow: inset 2px 2px 6px #00000059;
-  --marca-shadow: 0 8px 18px -6px #0000008c;
-  --vidro-sombra: inset 0 1px 1px #ffffff40, 0 10px 24px -8px #00000080;
-  --background: #0c1220;
-  --foreground: #f1f5f9;
-  --card: #141c2e;
-  --card-foreground: #f1f5f9;
-  --popover: #141c2e;
-  --popover-foreground: #f1f5f9;
-  --primary: #7ea6e0;
-  --primary-hover: #a3c0ea;
-  --primary-foreground: #0c1220;
-  --secondary: #1e2738;
-  --secondary-foreground: #f1f5f9;
-  --muted: #1e2738;
-  --muted-foreground: #a3aec2;
-  --accent: #1c2c4a;
-  --accent-foreground: #e6eefa;
+  --background: #0e0e12;
+  --foreground: #f4f3f7;
+  --card: #17171c;
+  --card-foreground: #f4f3f7;
+  --popover: #17171c;
+  --popover-foreground: #f4f3f7;
+  --secondary: #222229;
+  --secondary-foreground: #f4f3f7;
+  --muted: #222229;
+  --muted-foreground: #a9a8b3;
+  --accent: #2a2140;
+  --accent-foreground: #e5d8fb;
+  --accent-2: #3a2c5c;
   --destructive: #f97066;
   --border: rgba(255, 255, 255, 0.1);
   --input: rgba(255, 255, 255, 0.16);
-  --ring: #7ea6e0;
-  --field: rgba(20, 28, 46, 0.94);
-  --chart-1: #7ea6e0;
-  --chart-2: #0047ab;
-  --chart-3: #c2851e;
-  --chart-4: #b5a1e6;
-  --chart-5: #a3c0ea;
-  --sidebar: rgba(20, 28, 46, 0.72);
-  --sidebar-foreground: #f1f5f9;
-  --sidebar-primary: #7ea6e0;
-  --sidebar-primary-foreground: #0c1220;
-  --sidebar-accent: #1c2c4a;
-  --sidebar-accent-foreground: #e6eefa;
+  --field: #222229;
+  --chart-2: #f4f3f7;
+  --sidebar: #17171c;
+  --sidebar-foreground: #f4f3f7;
+  --sidebar-primary: #f4f3f7;
+  --sidebar-primary-foreground: #121216;
+  --sidebar-accent: #222229;
+  --sidebar-accent-foreground: #f4f3f7;
   --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #7ea6e0;
-  --mancha-1: #1c2c4a;
-  --mancha-2: #141c2e;
-  --glass-bg: rgba(20, 28, 46, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 32px -8px rgba(0, 0, 0, 0.4);
+  --glass-bg: #17171c;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: none;
+  --vidro-sombra: none;
 }
 
 /*
- * Vidro: branco 72%, desfoque 18px com saturação 140%, borda branca 85% e sombra suave.
- * Usado como variante em Card, Sheet e na barra lateral. O conteúdo de leitura (campos,
- * cartões internos, balões) fica sobre fundo quase opaco (--field / --card) para manter AA.
+ * Nomes herdados do visual de vidro (06/12–11/12). No visual grafite + violeta todos viram
+ * superfícies lisas: cartão branco com borda fina; o "vidro-marca" é o degradê da marca.
  */
 @utility glass {
   background-color: var(--glass-bg);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
   border-width: 1px;
   border-style: solid;
   border-color: var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
-/* Gradiente da marca: cobalto para azul claro (sombra: shadow-[var(--marca-shadow)]). */
+/* Degradê da marca (botão principal, item de destaque). */
 @utility gradiente-marca {
-  background-image: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+  background-image: linear-gradient(180deg, var(--primary-2) 0%, var(--primary-hover) 100%);
   color: var(--primary-foreground);
 }
 
-/*
- * Vidro líquido (E10, 11/12): simulação em CSS do protótipo aprovado. Só em peças de destaque
- * (item ativo do menu, busca, botões principais, abas, janela de confirmação). Refração pelo
- * filtro SVG #vidro-refracao (Chrome/Edge); nos outros navegadores fica só o desfoque, porque
- * a segunda declaração de backdrop-filter, inválida lá, é ignorada.
- */
+/* Superfície clara de destaque (abas, busca, botões secundários). */
 @utility vidro {
   position: relative;
-  isolation: isolate;
-  background-color: rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(3px) saturate(180%);
-  backdrop-filter: blur(3px) saturate(180%);
-  backdrop-filter: blur(3px) saturate(180%) url(#vidro-refracao);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  background-color: var(--card);
+  border: 1px solid var(--border);
   box-shadow: var(--vidro-sombra);
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.65) 0%,
-      transparent 38%,
-      transparent 70%,
-      rgba(255, 255, 255, 0.25) 100%
-    );
-  }
 }
 
-/* Vidro com o gradiente da marca (botão principal, item ativo, lente das abas). */
+/* Botão principal e item ativo de destaque: degradê da marca com sombra colorida. */
 @utility vidro-marca {
   position: relative;
-  isolation: isolate;
   color: var(--primary-foreground);
-  background-image: linear-gradient(135deg, rgb(0 71 171 / 0.78), rgb(47 123 240 / 0.62));
-  -webkit-backdrop-filter: blur(3px) saturate(180%);
-  backdrop-filter: blur(3px) saturate(180%);
-  backdrop-filter: blur(3px) saturate(180%) url(#vidro-refracao);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: var(--vidro-sombra);
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.65) 0%,
-      transparent 38%,
-      transparent 70%,
-      rgba(255, 255, 255, 0.25) 100%
-    );
-  }
+  background-image: linear-gradient(180deg, var(--primary-2), var(--primary-hover));
+  border: 0;
+  box-shadow:
+    var(--marca-shadow),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 
-/* Vidro quase opaco para janelas com texto (contraste AA). */
+/* Janelas com texto (diálogos, painéis flutuantes). */
 @utility vidro-forte {
-  background-color: rgba(246, 249, 253, 0.86);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow:
-    var(--vidro-sombra),
-    0 24px 60px -12px rgba(0, 30, 90, 0.35);
+  background-color: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px -16px rgba(18, 18, 22, 0.28);
+}
+
+/* Barras listradas dos gráficos (valores que não estão em destaque). */
+@utility hachura {
+  background: repeating-linear-gradient(135deg, #e4e2ea 0 2px, #f4f3f7 2px 7px);
 }
 
 /* Mola: passa um pouco do ponto e volta (abas, botões, janelas). */

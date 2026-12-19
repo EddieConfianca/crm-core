@@ -71,6 +71,13 @@
       "when": 1797602400000,
       "tag": "20261218140000_follow_up",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797606000000,
+      "tag": "20261218150000_conta_cor_marca",
+      "breakpoints": true
     }
   ]
 }

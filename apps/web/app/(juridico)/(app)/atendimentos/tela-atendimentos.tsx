@@ -54,7 +54,7 @@ function Cartao({ a, etapas, fuso, arrastando, aoArrastar, aoMover }: PropsCarta
       }}
       onDragEnd={() => aoArrastar(null)}
       className={cn(
-        'flex cursor-grab flex-col gap-1.5 rounded-[10px] border border-slate-900/[0.06] bg-field p-2.5 shadow-xs active:cursor-grabbing',
+        'flex cursor-grab flex-col gap-1.5 rounded-[10px] border border-border bg-field p-2.5 shadow-xs active:cursor-grabbing',
         arrastando && 'opacity-50',
       )}
     >
@@ -224,8 +224,10 @@ export function TelaAtendimentos() {
 
   return (
     <>
-      <header className="glass flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
-        <h1 className="text-[22px] font-semibold">Jornada</h1>
+      <header className="flex flex-wrap items-center gap-3 px-1 pt-1">
+        <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
+          Jornada
+        </h1>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" aria-label="Escolher funil">
@@ -322,7 +324,7 @@ export function TelaAtendimentos() {
       ) : vista === 'lista' ? (
         <section
           aria-label="Lista de atendimentos"
-          className="glass overflow-x-auto rounded-2xl p-4"
+          className="glass overflow-x-auto rounded-[24px] p-4"
         >
           {filtrados.length === 0 ? (
             <Vazio>Nenhum atendimento neste funil.</Vazio>
@@ -340,7 +342,7 @@ export function TelaAtendimentos() {
               </thead>
               <tbody>
                 {filtrados.map((a) => (
-                  <tr key={a.id} className="border-t border-slate-900/[0.06]">
+                  <tr key={a.id} className="border-t border-border">
                     <td className="px-3 py-2">
                       <Link href={`/atendimentos/${a.id}`} className="font-medium text-primary">
                         {a.contato?.nome ?? '—'}
@@ -371,7 +373,7 @@ export function TelaAtendimentos() {
                 key={e.id}
                 {...destino(e)}
                 className={cn(
-                  'glass flex w-[260px] shrink-0 flex-col gap-2 rounded-2xl p-3 transition-shadow',
+                  'flex w-[260px] shrink-0 flex-col gap-2 rounded-[24px] bg-secondary/70 p-3 transition-shadow',
                   sobre === e.id && 'ring-2 ring-primary',
                 )}
               >
@@ -429,7 +431,7 @@ export function TelaAtendimentos() {
                   onClick={() => setAbertas((x) => [...x, e.id])}
                   aria-label={`${e.nome}, ${porEtapa(e.id).length} atendimentos, coluna recolhida`}
                   className={cn(
-                    'glass rounded-2xl px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-white/80',
+                    'glass rounded-[24px] px-4 py-3 text-left text-sm font-medium text-foreground/80 hover:bg-secondary',
                     sobre === e.id && 'ring-2 ring-red-600',
                   )}
                 >

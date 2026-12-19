@@ -82,9 +82,11 @@ export function TelaClientes() {
 
   return (
     <>
-      <header className="glass flex flex-wrap items-center gap-3 rounded-2xl px-5 py-4">
+      <header className="flex flex-wrap items-center gap-3 px-1 pt-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-[22px] font-semibold">Clientes</h1>
+          <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
+            Clientes
+          </h1>
           {meta && <Selo>{meta.total}</Selo>}
         </div>
         <label className="vidro flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded-full px-3.5 focus-within:ring-[3px] focus-within:ring-ring/50">
@@ -137,7 +139,10 @@ export function TelaClientes() {
         </Button>
       </header>
 
-      <section aria-label="Lista de clientes" className="glass flex flex-col gap-3 rounded-2xl p-4">
+      <section
+        aria-label="Lista de clientes"
+        className="glass flex flex-col gap-3 rounded-[24px] p-4"
+      >
         {lista.isPending ? (
           <Carregando linhas={6} />
         ) : !lista.data?.data.length ? (
@@ -147,7 +152,7 @@ export function TelaClientes() {
               : 'Nenhum cliente ainda. Cadastre o primeiro em "Novo cliente".'}
           </Vazio>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-900/[0.06] bg-field">
+          <div className="overflow-x-auto rounded-xl border border-border bg-field">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="text-left text-xs font-semibold text-muted-foreground">
@@ -161,7 +166,7 @@ export function TelaClientes() {
               </thead>
               <tbody>
                 {lista.data.data.map((c) => (
-                  <tr key={c.id} className="border-t border-slate-900/[0.06] hover:bg-accent/40">
+                  <tr key={c.id} className="border-t border-border hover:bg-accent/40">
                     <td className="px-3 py-2.5">
                       <Link
                         href={`/clientes/${c.id}`}
@@ -170,7 +175,7 @@ export function TelaClientes() {
                         {c.nome}
                       </Link>
                     </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
+                    <td className="px-3 py-2.5 whitespace-nowrap text-foreground/80">
                       {c.telefonePrincipal?.formatado ?? '—'}
                     </td>
                     <td className="px-3 py-2.5">
@@ -181,11 +186,11 @@ export function TelaClientes() {
                         {c.servicos.length > 1 && <Selo>+{c.servicos.length - 1}</Selo>}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-slate-700">{textoOrigem(c)}</td>
-                    <td className="px-3 py-2.5 text-slate-700">
+                    <td className="px-3 py-2.5 text-foreground/80">{textoOrigem(c)}</td>
+                    <td className="px-3 py-2.5 text-foreground/80">
                       {primeiroNome(nomeDe(c.responsavelId) ?? '—')}
                     </td>
-                    <td className="px-3 py-2.5 text-slate-700">
+                    <td className="px-3 py-2.5 text-foreground/80">
                       {diaRelativo(c.ultimaAtividade, fuso)}
                     </td>
                   </tr>

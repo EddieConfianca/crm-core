@@ -26,7 +26,7 @@ export function Campo({
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       <label
         htmlFor={htmlFor}
-        className="text-[13px] font-medium text-slate-700 dark:text-slate-300"
+        className="text-[13px] font-medium text-foreground/80 dark:text-slate-300"
       >
         {rotulo}
         {obrigatorio && <span className="text-red-700"> *</span>}

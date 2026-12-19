@@ -15,7 +15,7 @@ export function CartaoAcesso({
       <Fundo />
       <section
         aria-labelledby="t-acesso"
-        className="glass flex w-full max-w-sm flex-col gap-6 rounded-2xl p-7"
+        className="glass flex w-full max-w-sm flex-col gap-6 rounded-[24px] p-7"
       >
         <div className="flex items-center gap-2.5">
           <div className="flex size-9 items-center justify-center rounded-[10px] bg-primary text-base font-bold text-primary-foreground">

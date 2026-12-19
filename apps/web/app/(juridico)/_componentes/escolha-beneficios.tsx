@@ -36,7 +36,7 @@ export function EscolhaBeneficios({
               'h-8 rounded-full border px-3 text-[13px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
               ativo
                 ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-slate-900/15 bg-white text-slate-700 hover:bg-accent',
+                : 'border-border bg-white text-foreground/80 hover:bg-accent',
             )}
           >
             {b.nome}

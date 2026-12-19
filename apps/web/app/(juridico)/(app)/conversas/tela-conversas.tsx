@@ -96,8 +96,8 @@ function SeletorRede({
         className={cn(
           'mola h-9 rounded-full px-3.5 text-[13px] font-medium',
           ativa === 'todos'
-            ? 'bg-white text-foreground ring-2 ring-primary shadow-[var(--saltado-pequeno)]'
-            : 'text-slate-600 hover:bg-white/60',
+            ? 'bg-foreground text-background'
+            : 'text-muted-foreground hover:bg-secondary',
         )}
       >
         Todas
@@ -114,10 +114,10 @@ function SeletorRede({
               title={NOME_CANAL[c]}
               onClick={() => aoEscolher(c)}
               className={cn(
-                'mola grid size-9 place-items-center rounded-full bg-white/70',
+                'mola grid size-10 place-items-center rounded-full border bg-card',
                 ativa === c
-                  ? 'ring-2 ring-primary shadow-[var(--saltado-pequeno)]'
-                  : 'opacity-75 hover:opacity-100',
+                  ? 'border-foreground ring-2 ring-foreground'
+                  : 'opacity-80 hover:opacity-100',
               )}
             >
               <IconeRede canal={c} tamanho={20} />
@@ -126,7 +126,7 @@ function SeletorRede({
               aria-hidden
               className={cn(
                 'min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold',
-                n ? 'bg-amber-100 text-amber-900' : 'invisible',
+                n ? 'bg-accent text-accent-foreground' : 'invisible',
               )}
             >
               {n || 0}
@@ -166,7 +166,7 @@ const COR_TEXTO = {
 
 /** Linha de situação da lista: quem conduz ou, se a triagem acabou, o resultado. */
 function situacao(c: ConversaResumo, fuso?: string): { texto: string; cor: string } {
-  if (c.status === 'encerrada') return { texto: 'Encerrada', cor: 'text-slate-500' }
+  if (c.status === 'encerrada') return { texto: 'Encerrada', cor: 'text-muted-foreground' }
   if (c.status === 'humano' && !c.assumidaPor)
     return { texto: 'Precisa de humano', cor: 'font-semibold text-orange-800' }
   if (c.status === 'humano') {
@@ -247,7 +247,7 @@ export function TelaConversas() {
       <section
         aria-label="Lista de conversas"
         className={cn(
-          'glass flex min-h-0 flex-col gap-2.5 rounded-2xl p-3.5 md:w-80 md:shrink-0',
+          'glass flex min-h-0 flex-col gap-2.5 rounded-[24px] p-3.5 md:w-80 md:shrink-0',
           id && 'hidden md:flex',
         )}
       >
@@ -294,8 +294,8 @@ export function TelaConversas() {
                   scroll={false}
                   aria-current={c.id === id ? 'true' : undefined}
                   className={cn(
-                    'flex flex-col gap-1 rounded-xl border border-transparent p-3 text-foreground hover:bg-white/70',
-                    c.id === id && 'border-primary/35 bg-white/95',
+                    'flex flex-col gap-1 rounded-xl border border-transparent p-3 text-foreground hover:bg-secondary',
+                    c.id === id && 'border-primary/35 bg-card',
                   )}
                 >
                   <span className="flex justify-between gap-2">
@@ -321,7 +321,7 @@ export function TelaConversas() {
       {id ? (
         <DetalheConversa id={id} fuso={fuso} aoVoltar={() => ir({ id: null })} />
       ) : (
-        <section className="glass hidden flex-1 items-center justify-center rounded-2xl md:flex">
+        <section className="glass hidden flex-1 items-center justify-center rounded-[24px] md:flex">
           <Vazio>Escolha uma conversa na lista.</Vazio>
         </section>
       )}
@@ -421,13 +421,13 @@ function DetalheConversa({
 
   if (conversa.isPending)
     return (
-      <section className="glass flex-1 rounded-2xl p-4">
+      <section className="glass flex-1 rounded-[24px] p-4">
         <Carregando linhas={5} />
       </section>
     )
   if (conversa.isError)
     return (
-      <section className="glass flex flex-1 flex-col items-center justify-center gap-2 rounded-2xl p-4">
+      <section className="glass flex flex-1 flex-col items-center justify-center gap-2 rounded-[24px] p-4">
         <Vazio>{mensagemDeErro(conversa.error)}</Vazio>
         <Button variant="outline" size="sm" onClick={aoVoltar}>
           Voltar à lista
@@ -470,20 +470,20 @@ function DetalheConversa({
         ? 'bg-orange-50 text-orange-800'
         : c.status === 'humano'
           ? 'bg-emerald-50 text-emerald-800'
-          : 'bg-slate-100 text-slate-600'
+          : 'bg-secondary text-muted-foreground'
 
   return (
     <>
       <section
         aria-label="Conversa"
-        className="glass flex min-h-[60vh] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl md:min-h-0"
+        className="glass flex min-h-[60vh] min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] md:min-h-0"
       >
-        <header className="flex flex-wrap items-center gap-3 border-b border-slate-900/[0.06] px-4 py-3.5">
+        <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5">
           <button
             type="button"
             onClick={aoVoltar}
             aria-label="Voltar à lista"
-            className="flex size-8 items-center justify-center rounded-lg hover:bg-white/70 md:hidden"
+            className="flex size-8 items-center justify-center rounded-lg hover:bg-secondary md:hidden"
           >
             <ArrowLeft className="size-4" />
           </button>
@@ -534,7 +534,7 @@ function DetalheConversa({
         </header>
 
         <div
-          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-slate-50/60 p-4"
+          className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-secondary p-4"
           aria-live="polite"
         >
           {mensagens.isPending ? (
@@ -544,7 +544,7 @@ function DetalheConversa({
           ) : (
             blocos.map((b) => (
               <div key={b.dia} className="flex flex-col gap-2">
-                <div className="self-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                <div className="self-center rounded-full bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground">
                   {b.rotulo}
                 </div>
                 {b.itens.map((m) => (
@@ -556,7 +556,7 @@ function DetalheConversa({
           <div ref={fim} />
         </div>
 
-        <div className="border-t border-slate-900/[0.06] px-4 py-3">
+        <div className="border-t border-border px-4 py-3">
           {foraDe24h && podeResponder && (
             <p className="mb-2 text-xs text-orange-800">
               Passou de 24 h da última mensagem: a resposta vai como atendimento humano (vale até 7
@@ -579,7 +579,7 @@ function DetalheConversa({
               }}
               aoEscolher={(t) => setRascunho((atual) => (atual.trim() ? `${atual}\n${t}` : t))}
             />
-            <label className="flex flex-1 rounded-xl border border-slate-900/[0.08] bg-white/70 px-3.5 py-2.5">
+            <label className="flex flex-1 rounded-xl border border-border bg-card px-3.5 py-2.5">
               <span className="sr-only">Mensagem</span>
               <textarea
                 rows={1}
@@ -621,7 +621,7 @@ function DetalheConversa({
 
       <aside
         aria-label="Triagem"
-        className="glass flex flex-col gap-3 rounded-2xl p-4 md:w-[300px] md:shrink-0 md:overflow-y-auto"
+        className="glass flex flex-col gap-3 rounded-[24px] p-4 md:w-[300px] md:shrink-0 md:overflow-y-auto"
       >
         {c.followUp && (
           <div className="rounded-xl bg-accent/60 px-3 py-2 text-[13px] text-accent-foreground">
@@ -658,7 +658,7 @@ function DetalheConversa({
         ) : (
           <Vazio>Sem triagem nesta conversa.</Vazio>
         )}
-        <div className="flex flex-col gap-1.5 rounded-xl border border-slate-900/[0.06] bg-white/80 px-3 py-2.5 text-[13px]">
+        <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card px-3 py-2.5 text-[13px]">
           {c.triagem?.servico && (
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Benefício</span>
@@ -699,18 +699,30 @@ function Balao({ m, fuso }: { m: Mensagem; fuso?: string }) {
   return (
     <div
       className={cn(
-        'flex max-w-[70%] flex-col gap-0.5 px-3 py-2 text-sm leading-snug',
-        // Lead à esquerda; Deyzi e equipe à direita (como no WhatsApp de quem atende).
+        'flex max-w-[70%] flex-col gap-0.5 px-3.5 py-2.5 text-sm leading-snug',
+        // Lead à esquerda; Deyzi (tom claro da marca) e equipe (grafite) à direita.
         doCliente
-          ? 'self-start rounded-[14px_14px_14px_4px] border border-slate-900/[0.06] bg-white'
-          : 'self-end rounded-[14px_14px_4px_14px] bg-accent',
+          ? 'self-start rounded-[18px_18px_18px_6px] border border-border bg-card'
+          : m.autor === 'humano'
+            ? 'self-end rounded-[18px_18px_6px_18px] bg-[#121216] text-white'
+            : 'self-end rounded-[18px_18px_6px_18px] bg-accent',
       )}
     >
       {m.autor === 'humano' && (
-        <span className="text-[11px] font-semibold text-emerald-800">Equipe</span>
+        <span className="text-[11px] font-semibold text-[var(--tinta-clara,#c4b5fd)]">Equipe</span>
+      )}
+      {m.autor === 'bot' && (
+        <span className="text-[11px] font-semibold text-accent-foreground">Deyzi</span>
       )}
       <span className="break-words whitespace-pre-wrap">{textoMensagem(m.tipo, m.conteudo)}</span>
-      <span className="self-end text-[10px] text-muted-foreground">{hora(m.criadoEm, fuso)}</span>
+      <span
+        className={cn(
+          'self-end text-[10px]',
+          m.autor === 'humano' ? 'text-white/60' : 'text-muted-foreground',
+        )}
+      >
+        {hora(m.criadoEm, fuso)}
+      </span>
     </div>
   )
 }
@@ -755,7 +767,7 @@ function SeletorModo() {
     <div
       role="radiogroup"
       aria-label="Modo de atendimento"
-      className="ml-auto flex rounded-full bg-slate-900/[0.05] p-0.5"
+      className="ml-auto flex rounded-full bg-secondary p-0.5"
     >
       {(['manual', 'autonomo'] as const).map((m) => (
         <button
@@ -773,8 +785,8 @@ function SeletorModo() {
           className={cn(
             'h-6 rounded-full px-2.5 text-[11px] font-medium',
             modo.data.modo === m
-              ? 'bg-white text-foreground shadow-[var(--saltado-pequeno)]'
-              : 'text-slate-600',
+              ? 'bg-card text-foreground shadow-[0_1px_2px_rgb(16_16_24/0.08)]'
+              : 'text-muted-foreground',
           )}
         >
           {m === 'manual' ? 'Manual' : 'Autônomo'}
@@ -818,7 +830,7 @@ function MenuTextos({
         <div
           role="menu"
           aria-label="Textos padrão"
-          className="vidro-forte absolute bottom-12 left-0 z-20 flex max-h-80 w-80 flex-col gap-1 overflow-y-auto rounded-2xl p-2"
+          className="vidro-forte absolute bottom-12 left-0 z-20 flex max-h-80 w-80 flex-col gap-1 overflow-y-auto rounded-[24px] p-2"
           onKeyDown={(e) => e.key === 'Escape' && setAberto(false)}
         >
           {textos.isPending ? (
@@ -841,7 +853,7 @@ function MenuTextos({
                   aoEscolher(preencherTexto(t.texto, variaveis))
                   setAberto(false)
                 }}
-                className="flex flex-col gap-0.5 rounded-xl px-2.5 py-2 text-left hover:bg-white/80"
+                className="flex flex-col gap-0.5 rounded-xl px-2.5 py-2 text-left hover:bg-secondary"
               >
                 <span className="flex items-center gap-1.5 text-[13px] font-semibold">
                   {t.titulo}

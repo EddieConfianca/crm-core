@@ -120,7 +120,7 @@ export function SecaoFunis() {
               'h-8 rounded-lg border px-3 text-[13px] font-medium',
               f.id === funil.id
                 ? 'border-primary/30 bg-accent text-accent-foreground'
-                : 'border-slate-900/10 bg-white/70 text-slate-700 hover:bg-white',
+                : 'border-border bg-card text-foreground/80 hover:bg-white',
             )}
           >
             {f.nome}
@@ -226,9 +226,9 @@ export function SecaoFunis() {
               <li
                 key={e.id}
                 {...arrastar.props(e.id)}
-                className="flex flex-wrap items-center gap-2 rounded-[10px] border border-slate-900/[0.06] bg-field px-2 py-1.5 data-[arrastando]:opacity-40 data-[sobre]:border-primary"
+                className="flex flex-wrap items-center gap-2 rounded-[10px] border border-border bg-field px-2 py-1.5 data-[arrastando]:opacity-40 data-[sobre]:border-primary"
               >
-                <span className="cursor-grab text-slate-400" aria-hidden="true">
+                <span className="cursor-grab text-[#8a8995]" aria-hidden="true">
                   <GripVertical className="size-4" />
                 </span>
                 <span className="flex flex-col">
@@ -237,7 +237,7 @@ export function SecaoFunis() {
                     aria-label={`Subir ${e.nome}`}
                     disabled={i === 0}
                     onClick={() => arrastar.mover(e.id, -1)}
-                    className="text-slate-400 hover:text-foreground disabled:opacity-30"
+                    className="text-[#8a8995] hover:text-foreground disabled:opacity-30"
                   >
                     <ChevronUp className="size-3.5" />
                   </button>
@@ -246,7 +246,7 @@ export function SecaoFunis() {
                     aria-label={`Descer ${e.nome}`}
                     disabled={i === etapas.length - 1}
                     onClick={() => arrastar.mover(e.id, 1)}
-                    className="text-slate-400 hover:text-foreground disabled:opacity-30"
+                    className="text-[#8a8995] hover:text-foreground disabled:opacity-30"
                   >
                     <ChevronDown className="size-3.5" />
                   </button>
