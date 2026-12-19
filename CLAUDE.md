@@ -19,6 +19,9 @@ advocatícias.
 - `docs/alinhamento.md` — ajustes do core e módulos para a automação (fonte de verdade quando conflitar com `docs/core/`).
 - `docs/roteiros.md` — roteiros de triagem do escritório e pontos ainda abertos.
 - `docs/log-desenvolvimento.md` — log único do projeto: épicos, marcos, registro cronológico dos PRs e índice de decisões.
+- `docs/frontend.md` — como o app web é montado, regras, Kit de Marca e prévia local para conferir telas.
+- `docs/identidade-visual.md` — manual do visual (cores, tipos, componentes, movimento, voz). Toda tela segue o canvas e passa por comparação lado a lado antes do merge.
+- `infra/local/MIGRAR.md` — levar a operação para outro PC (`exportar.ps1` / `importar.ps1`).
 - `docs/planejamento/` — planos de fase; o vigente é `2026-12-04-juridico-primeiro.md` (fases F0 a F5).
 
 ## Stack
@@ -38,6 +41,7 @@ qualquer outro app.
 ```
 apps/web/                 Next.js (UI + API em /api/v1)
 apps/demo-triagem/        demo estática da triagem (Vite + React), usa packages/regras
+apps/web/scripts/previa/  prévia local do frontend com dados de exemplo (docs/frontend.md)
 infra/local/              servidor local: docker-compose, setup.ps1, backup.ps1, README
 packages/db/              schema Drizzle, migrations, seed, testes de RLS
   schema/                 core
@@ -78,6 +82,8 @@ pnpm --filter @crmcore/juridico test
 pnpm --filter web dev
 pnpm --filter @crmcore/demo-triagem dev
 powershell -ExecutionPolicy Bypass -File infra\local\setup.ps1     # servidor local (Windows)
+powershell -ExecutionPolicy Bypass -File infra\local\exportar.ps1  # migração: pacote no PC antigo
+powershell -ExecutionPolicy Bypass -File infra\local\importar.ps1 -Pacote <pasta>   # migração: PC novo
 ```
 
 ## Como trabalhar

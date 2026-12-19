@@ -530,6 +530,10 @@ do Google (sem e-mail, recebe só o link pelo WhatsApp). O token do Google fica 
 dela, o do escritório e um texto genérico (nada do caso). Para desligar: em
 **Agenda**, **Desconectar** (revoga o acesso no Google).
 
+## Mudar o CRM de PC
+
+Para levar tudo (dados, logins, bot e WhatsApp) para outro PC, use o pacote de migração: [MIGRAR.md](MIGRAR.md) (`exportar.ps1` no PC antigo, `importar.ps1` no novo).
+
 ## Restaurar um backup
 
 Num PC com o passo 1 a 3 feitos (ou no mesmo PC depois de um problema), em `infra\local`:
