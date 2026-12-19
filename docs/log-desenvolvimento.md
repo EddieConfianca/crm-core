@@ -851,6 +851,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** só menu no topo (dono, 18/12); toda mudança visual passa por comparação lado a lado com o canvas antes do merge (dono, 18/12).
 - **Pendências:** Contratos sem a troca Semana/Mês/Ano e sem a linha de meta da prancha (falta o dado de meta); documentos na ficha (F2).
 
+### 18/12 — PR #51: pílula do menu com mola (E10)
+
+- **O que mudou:** pedido do dono. No menu do topo, a pílula grafite da página ativa agora **desliza** até a página escolhida com uma mola amortecida (passa ~3% do alvo e assenta em ~600 ms, curva `--mola-ios` em `globals.css`) e **estica como uma gota** no caminho (`@keyframes gota`), no estilo das abas do iOS. Ela sai no clique, sem esperar a página carregar; o item apertado encolhe um pouco (toque). Com "reduzir movimento" ligado no sistema, não há animação. Conferido gravando a animação na prévia local.
+- **Decisões:** animação de mola no seletor de páginas (dono, 18/12).
+- **Pendências:** nenhuma.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
