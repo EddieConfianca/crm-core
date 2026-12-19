@@ -180,7 +180,7 @@ describe('Deyzi oferece horários e marca a reunião', () => {
     expect(textos.at(-1)).toBe(
       '1 - terça, 15/12, às 14h\n2 - quarta, 16/12, às 9h\n3 - quinta, 17/12, às 9h\n4 - nenhum desses horários serve',
     )
-    expect(textos.join(' ')).not.toContain('especialista da nossa equipe')
+    expect(textos.join(' ')).not.toContain('Qual o melhor dia e horário')
   })
 
   it('escolheu: evento com Meet, confirmação com o link, reunião no CRM e tarefa concluída', async () => {
@@ -281,7 +281,7 @@ describe('Deyzi oferece horários e marca a reunião', () => {
     google.ocupadosAgora = [{ inicio: '2026-12-01T00:00:00Z', fim: '2027-02-01T00:00:00Z' }]
     const { bot, evolution } = novoBot(google)
     await conversar(bot, novoNumero(), ...PLANEJAMENTO)
-    expect(evolution.enviadas.at(-1)?.texto).toContain('especialista da nossa equipe')
+    expect(evolution.enviadas.at(-1)?.texto).toContain('Qual o melhor dia e horário pra você?')
   })
 })
 

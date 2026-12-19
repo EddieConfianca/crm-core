@@ -91,7 +91,7 @@ describe('planejamento previdenciário (opção 3, roteiro de 16/12)', () => {
       retornoEmDias: 0,
     })
     expect(c.encerrada).toBe(true)
-    expect(doBot(c).slice(-2)).toEqual([...DESFECHO_PLANEJAMENTO.planejamento_previdenciario])
+    expect(doBot(c).slice(-1)).toEqual([...DESFECHO_PLANEJAMENTO.planejamento_previdenciario])
     const tudo = doBot(c).join(' ').toLowerCase()
     expect(tudo).not.toMatch(/r\$|extrato|cnis/)
   })
@@ -104,6 +104,12 @@ describe('planejamento previdenciário (opção 3, roteiro de 16/12)', () => {
       servidorPublico: true,
     })
     expect(doBot(c)).toContain(PLANEJAMENTO.tempoNaoSabe[0])
+  })
+
+  it('servidor: "sou CLT" e "carteira assinada" valem como não (conversa de 18/12)', () => {
+    for (const t of ['sou CLT', 'Carteira assinada', 'sempre trabalhei em empresa', 'celetista']) {
+      expect(respostas(digitar('3', '50', '20', t)), t).toMatchObject({ servidorPublico: false })
+    }
   })
 
   it('servidor: aceita "trabalhei na prefeitura", "nunca fui" e "não sei"', () => {

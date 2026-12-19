@@ -339,9 +339,10 @@ export const DESFECHO_MATERNIDADE: Record<MotivoMaternidade, Baloes> = {
 }
 
 export const DESFECHO_PLANEJAMENTO: Record<MotivoPlanejamento, Baloes> = {
+  // Revisto em 18/12 (dono): um balão curto que já chama para marcar. O bot põe o primeiro
+  // nome ("Obrigada, Maria!") quando sabe; com a agenda conectada, vira a oferta de horários.
   planejamento_previdenciario: [
-    'Obrigada por me contar! Com essas informações já dá para começar a entender o seu caso.',
-    'Esse atendimento é feito por um especialista da nossa equipe. Já passei seu contato e a gente te chama por aqui em breve, em horário comercial.',
+    'Obrigada! O próximo passo é uma conversa gratuita com o nosso advogado, por vídeo. Qual o melhor dia e horário pra você?',
   ],
 }
 
@@ -388,6 +389,8 @@ export const WHATSAPP = {
   midiaRecebida: [
     'Recebi o arquivo, obrigada! A equipe vai olhar depois. Agora me responde a pergunta, por favor.',
   ],
+  /** Planejamento: a pessoa responde o dia e o horário; a equipe confirma (sem agenda conectada). */
+  depoisDoPlanejamento: ['Anotado! A equipe confirma o horário com você aqui. 😊'],
   /** Primeira mensagem depois do desfecho: a conversa passa para a equipe. */
   depoisDoDesfecho: [
     'Recebi sua mensagem! Uma pessoa da equipe vai te responder aqui assim que puder.',

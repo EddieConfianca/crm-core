@@ -839,6 +839,12 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** visual grafite + violeta no lugar do vidro; menu lateral (não no topo); Kit de Marca em Configurações com cor por conta; card sem dado aparece zerado; "Cadastrar lead" no Início; PR #47 (sombra do card da Agenda) fechado sem merge, porque o visual novo refaz o card (dono, 18/12).
 - **Pendências:** contratos contam negócios ganhos pela data da última atualização (não há data própria de "ganho"); modo escuro não recebe a cor da marca; telas de Agenda, Jornada e ficha do cliente ainda sem o redesenho completo da proposta (só o visual base).
 
+### 18/12 — PR #49: fechamento do planejamento mais curto, chamando para marcar (E8)
+
+- **O que mudou:** pedido do dono depois de uma conversa real em que os dois balões do fim do planejamento (cerca de 45 palavras) pareceram afastar a pessoa. Sem a agenda conectada, o fim agora é **um balão só**, com o primeiro nome quando a Deyzi sabe: "Obrigada, Maria! O próximo passo é uma conversa gratuita com o nosso advogado, por vídeo. Qual o melhor dia e horário pra você?". Quando a pessoa responde o dia e o horário, a Deyzi diz "Anotado! A equipe confirma o horário com você aqui. 😊" e a conversa passa para a equipe (antes: "Recebi sua mensagem! Uma pessoa da equipe vai te responder…"); se a reunião já foi marcada pela agenda, segue o texto de antes. Com a agenda conectada nada muda: o balão sai e entram os horários livres. Na pergunta de servidor público, "sou CLT", "carteira assinada", "celetista" e "trabalhei em empresa" passam a valer como **não** (antes a Deyzi pedia "sim ou não" duas vezes).
+- **Decisões:** fechamento do planejamento em um balão que já pergunta o dia e o horário (dono, 18/12).
+- **Pendências:** resposta de formulário do anúncio (WhatsApp Flows, "Participar agora") ainda chega como "arquivo"; conectar a agenda do Google do advogado (README, passo 14).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -928,3 +934,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 18/12 | Modo de atendimento por pessoa: Manual (CRM prepara, pessoa envia) ou Autônomo (CRM faz sozinho, começando pela saudação ao assumir); textos padrão pessoais ou da equipe | Dono | `apps/web/lib/api/recursos/textos.ts`; PR #43 |
 | 18/12 | Follow-up: devolver ao bot; 3 lembretes de 24 h por padrão, configuráveis por funil; sem resposta, encerra e atendimento Perdido; respondeu, a Deyzi retoma | Dono | `apps/web/lib/atendimento/follow-up.ts`, `Bot.followUps`; PR #44 |
 | 18/12 | Visual grafite + violeta no lugar do vidro; menu lateral; Kit de Marca com cor por conta aplicada em todas as telas; Início com números reais (`GET /inicio/resumo`), card sem dado zerado | Dono | `apps/web/app/globals.css`, `apps/web/lib/tema.ts`, `secao-marca.tsx`, `lib/api/recursos/inicio.ts`; PR #48 |
+| 18/12 | Fim do planejamento sem agenda: um balão curto com o nome que já pergunta o dia e o horário; "Anotado!" quando a pessoa responde | Dono | `packages/juridico/src/triagem/mensagens.ts` (`DESFECHO_PLANEJAMENTO`, `depoisDoPlanejamento`); PR #49 |

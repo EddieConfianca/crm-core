@@ -531,7 +531,7 @@ describe('bot de triagem', () => {
     expect(tarefas.map((t) => t.titulo)).toEqual(['Entrar em contato: planejamento previdenciário'])
     const horas = Math.abs(tarefas[0]!.data_vencimento.getTime() - Date.now()) / 3_600_000
     expect(horas).toBeLessThan(24)
-    expect(evolution.enviadas.at(-1)?.texto).toContain('especialista da nossa equipe')
+    expect(evolution.enviadas.at(-1)?.texto).toContain('Qual o melhor dia e horário pra você?')
   })
 
   it('abandono no meio: lead em triagem com as respostas que deu', async () => {
