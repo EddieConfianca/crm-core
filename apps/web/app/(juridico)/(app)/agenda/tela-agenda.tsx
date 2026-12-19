@@ -1,15 +1,15 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Plus, Video, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageCircle, Plus, Video, X } from 'lucide-react'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { paraUtc } from '@crmcore/juridico'
+import { AGENDA_PADRAO, descreverHorario, horariosLivres, paraUtc, type ConfigAgenda } from '@crmcore/juridico'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { AbasVidro } from '../../_componentes/abas-vidro'
 import { BuscaCliente } from '../../_componentes/busca-cliente'
 import { Campo, Selecao, Texto } from '../../_componentes/campos'
 import { Carregando, LinkTexto, SeloBeneficio, Vazio } from '../../_componentes/ui'
@@ -18,8 +18,9 @@ import { useEu } from '../../_lib/consultas'
 import { chaveDia, hora } from '../../_lib/formato'
 import type { Atendimento } from '../../_lib/tipos'
 
-// Aba Agenda (E12, 16/12): semana com as reuniões do CRM (marcadas pela Deyzi ou pela equipe) e,
-// para quem conectou a própria agenda do Google, os outros compromissos dela.
+// Aba Agenda (E12; prancha Agenda do canvas de 18/12): mês com as reuniões do CRM (Deyzi ou
+// equipe) e, para quem conectou a agenda do Google, os outros compromissos; ao lado, o dia
+// escolhido e os próximos horários que a Deyzi oferece.
 
 interface Reuniao {
   id: string
@@ -131,7 +132,8 @@ export function TelaAgenda() {
   const vista: Vista = busca.get('vista') === 'semana' ? 'semana' : 'mes'
   const referencia = busca.get('data') ?? busca.get('semana') ?? hoje
   const [nova, setNova] = useState<{ data: string | null } | null>(null)
-  const [diaAberto, setDiaAberto] = useState<string | null>(null)
+  const [diaEscolhido, setDiaEscolhido] = useState<string | null>(null)
+  const dia = diaEscolhido ?? (referencia.startsWith(hoje.slice(0, 7)) ? hoje : inicioDoMes(referencia))
 
   // Mês: da segunda antes do dia 1 ao domingo depois do último dia (5 ou 6 semanas).
   const primeiro = inicioDoMes(referencia)
@@ -155,7 +157,7 @@ export function TelaAgenda() {
     if (v === 'semana') p.set('vista', 'semana')
     const d = mudar.data === undefined ? referencia : mudar.data
     if (d && d !== hoje) p.set('data', d)
-    setDiaAberto(null)
+    setDiaEscolhido(null)
     router.replace(p.size ? `${caminho}?${p}` : caminho, { scroll: false })
   }
 
@@ -166,45 +168,74 @@ export function TelaAgenda() {
       ? `${MESES[Number(primeiro.slice(5, 7)) - 1]} de ${primeiro.slice(0, 4)}`
       : `${ddmm(dias[0]!)} a ${ddmm(dias[6]!)}`
 
+  const redondo =
+    'flex size-10 items-center justify-center rounded-full border bg-card hover:bg-secondary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4'
   return (
     <>
       <header className="flex flex-wrap items-center gap-3 px-1 pt-1">
-        <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
-          Agenda
-        </h1>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={vista === 'mes' ? 'Mês anterior' : 'Semana anterior'}
-            onClick={() => ir({ data: passo(-1) })}
-          >
-            <ChevronLeft />
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => ir({ data: null })}>
-            Hoje
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={vista === 'mes' ? 'Próximo mês' : 'Próxima semana'}
-            onClick={() => ir({ data: passo(1) })}
-          >
-            <ChevronRight />
-          </Button>
-          <span className="ml-1 text-sm font-medium capitalize">{titulo}</span>
+        <div className="min-w-0 flex-[1_1_280px]">
+          <h1 className="font-display text-[34px] leading-tight font-medium tracking-[-0.02em] first-letter:uppercase">
+            {titulo}
+          </h1>
+          <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+            {consulta.data?.googleConectado ? (
+              <>
+                <span className="size-2 rounded-full bg-emerald-500" />
+                Ligada ao seu Google Agenda
+              </>
+            ) : consulta.data ? (
+              <>
+                <span className="size-2 rounded-full bg-[#b9b8c4]" />
+                Só as reuniões do CRM.{' '}
+                <LinkTexto href="/configuracoes?secao=agenda">Conectar o Google</LinkTexto>
+              </>
+            ) : (
+              ' '
+            )}
+          </p>
         </div>
-        <AbasVidro
-          rotulo="Visualização"
-          compacta
-          ativa={vista}
-          aoEscolher={(v) => ir({ vista: v as Vista })}
-          abas={[
-            { id: 'mes', conteudo: 'Mês' },
-            { id: 'semana', conteudo: 'Semana' },
-          ]}
-        />
-        <Button className="ml-auto" size="sm" onClick={() => setNova({ data: null })}>
+        <button
+          type="button"
+          className={redondo}
+          aria-label={vista === 'mes' ? 'Mês anterior' : 'Semana anterior'}
+          onClick={() => ir({ data: passo(-1) })}
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          type="button"
+          onClick={() => ir({ data: null })}
+          className="h-10 rounded-full border bg-card px-4 text-[13px] font-medium hover:bg-secondary"
+        >
+          Hoje
+        </button>
+        <button
+          type="button"
+          className={redondo}
+          aria-label={vista === 'mes' ? 'Próximo mês' : 'Próxima semana'}
+          onClick={() => ir({ data: passo(1) })}
+        >
+          <ChevronRight />
+        </button>
+        <div role="group" aria-label="Vista" className="flex gap-0.5 rounded-full border bg-card p-1">
+          {(['mes', 'semana'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={vista === v}
+              onClick={() => ir({ vista: v })}
+              className={cn(
+                'rounded-full py-[7px] text-[13px]',
+                vista === v
+                  ? 'bg-foreground px-3.5 font-medium text-background'
+                  : 'px-3 text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {v === 'mes' ? 'Mês' : 'Semana'}
+            </button>
+          ))}
+        </div>
+        <Button size="lg" onClick={() => setNova({ data: null })}>
           <Plus /> Nova reunião
         </Button>
       </header>
@@ -219,12 +250,6 @@ export function TelaAgenda() {
         />
       )}
 
-      {consulta.data && !consulta.data.googleConectado && (
-        <p className="px-1 text-[13px] text-muted-foreground">
-          Mostrando as reuniões do CRM. Para ver também os compromissos da sua agenda do Google,{' '}
-          <LinkTexto href="/configuracoes?secao=agenda">conecte a agenda</LinkTexto>.
-        </p>
-      )}
       {consulta.data?.googleErro && (
         <p className="px-1 text-[13px] text-amber-700">
           O Google Agenda não respondeu agora; aparecem só as reuniões do CRM.
@@ -236,19 +261,27 @@ export function TelaAgenda() {
       ) : consulta.isError ? (
         <Vazio>{mensagemDeErro(consulta.error)}</Vazio>
       ) : vista === 'mes' ? (
-        <GradeMes
-          dias={dias}
-          mes={primeiro.slice(0, 7)}
-          hoje={hoje}
-          fuso={fuso}
-          porDia={porDia}
-          diaAberto={diaAberto}
-          aoAbrirDia={setDiaAberto}
-          aoNovaNoDia={(d) => {
-            setDiaAberto(null)
-            setNova({ data: d })
-          }}
-        />
+        <div className="grid items-start gap-5 lg:grid-cols-12">
+          <GradeMes
+            dias={dias}
+            mes={primeiro.slice(0, 7)}
+            hoje={hoje}
+            fuso={fuso}
+            porDia={porDia}
+            escolhido={dia}
+            aoEscolher={setDiaEscolhido}
+          />
+          <aside className="flex flex-col gap-5 lg:col-span-4">
+            <PainelDoDia
+              dia={dia}
+              hoje={hoje}
+              fuso={fuso}
+              itens={porDia.get(dia) ?? []}
+              aoNova={() => setNova({ data: dia })}
+            />
+            <HorariosDaDeyzi fuso={fuso} dados={consulta.data} />
+          </aside>
+        </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {dias.map((d, i) => {
@@ -260,14 +293,16 @@ export function TelaAgenda() {
                 key={d}
                 aria-label={`${NOMES_DIA[i]}, ${ddmm(d)}`}
                 className={cn(
-                  'glass flex min-h-32 flex-col gap-2 rounded-[24px] p-3.5',
-                  d === hoje && 'ring-2 ring-primary/40',
+                  'glass flex min-h-32 flex-col gap-2 rounded-[24px] p-4',
+                  d === hoje && 'ring-2 ring-primary ring-inset',
                 )}
               >
                 <h2 className="flex items-baseline gap-1.5 text-sm font-semibold">
                   {NOMES_DIA[i]}
                   <span className="font-normal text-muted-foreground">{ddmm(d)}</span>
-                  {d === hoje && <span className="ml-auto text-[11px] text-primary">hoje</span>}
+                  {d === hoje && (
+                    <span className="ml-auto text-[11px] text-accent-foreground">hoje</span>
+                  )}
                 </h2>
                 {itens.length ? (
                   itens.map((it) =>
@@ -295,9 +330,21 @@ function diasEntre(a: string, b: string): number {
 
 const MAX_NO_DIA = 3
 
+/** De quem é o compromisso: Deyzi (tom da marca), equipe (grafite) ou Google (cinza). */
+function tipoDoItem(it: Item): 'deyzi' | 'equipe' | 'google' {
+  if (it.origem === 'google') return 'google'
+  return it.r.autor?.nome === 'Bot' ? 'deyzi' : 'equipe'
+}
+
+const COR_ITEM = {
+  deyzi: 'bg-accent text-accent-foreground shadow-[inset_3px_0_0_var(--primary)]',
+  equipe: 'bg-foreground text-background',
+  google: 'bg-secondary text-foreground/75',
+} as const
+
 /**
- * Calendário do mês. Clique no espaço vazio do dia: abre o card do dia (todos os compromissos e
- * "Nova reunião" com a data). Mouse (ou foco) num compromisso: card com os detalhes.
+ * Calendário do mês (segunda a domingo). Clique no dia: o painel ao lado mostra o dia. Mouse
+ * (ou foco) num compromisso: card com os detalhes.
  */
 function GradeMes({
   dias,
@@ -305,64 +352,70 @@ function GradeMes({
   hoje,
   fuso,
   porDia,
-  diaAberto,
-  aoAbrirDia,
-  aoNovaNoDia,
+  escolhido,
+  aoEscolher,
 }: {
   dias: string[]
   mes: string
   hoje: string
   fuso: string
   porDia: Map<string, Item[]>
-  diaAberto: string | null
-  aoAbrirDia: (d: string | null) => void
-  aoNovaNoDia: (d: string) => void
+  escolhido: string
+  aoEscolher: (d: string) => void
 }) {
   return (
-    <div className="glass overflow-visible rounded-[24px] p-2">
-      <div className="grid grid-cols-7 gap-1 px-1 pb-1" aria-hidden>
+    <section aria-label="Mês" className="glass flex flex-col gap-2 rounded-[24px] p-[18px] lg:col-span-8">
+      <div className="grid grid-cols-7 gap-1.5 px-2 text-xs font-medium text-muted-foreground" aria-hidden>
         {SIGLAS_DIA.map((d) => (
-          <div key={d} className="px-1.5 text-[11px] font-semibold text-muted-foreground uppercase">
-            {d}
-          </div>
+          <span key={d}>{d}</span>
         ))}
       </div>
-      <div role="grid" aria-label="Calendário do mês" className="flex flex-col gap-1">
+      <div role="grid" aria-label="Calendário do mês" className="flex flex-col gap-1.5">
         {Array.from({ length: dias.length / 7 }, (_, s) => (
-          <div key={s} role="row" className="grid grid-cols-7 gap-1">
+          <div key={s} role="row" className="grid grid-cols-7 gap-1.5">
             {dias.slice(s * 7, s * 7 + 7).map((d, j) => {
               const i = s * 7 + j
               const itens = porDia.get(d) ?? []
               const doMes = d.startsWith(mes)
-              const aberto = diaAberto === d
+              const eHoje = d === hoje
+              const marcado = d === escolhido
               return (
                 <div
                   key={d}
                   role="gridcell"
+                  aria-selected={marcado}
                   aria-label={`${NOMES_DIA[i % 7]}, ${ddmm(d)}: ${itens.length || 'nenhum'} compromisso${itens.length === 1 ? '' : 's'}`}
                   tabIndex={0}
                   onClick={(e) => {
-                    // Só o espaço vazio do dia abre o card (não um compromisso).
                     if ((e.target as HTMLElement).closest('[data-compromisso]')) return
-                    aoAbrirDia(aberto ? null : d)
+                    aoEscolher(d)
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      aoAbrirDia(aberto ? null : d)
+                      aoEscolher(d)
                     }
-                    if (e.key === 'Escape') aoAbrirDia(null)
                   }}
                   className={cn(
-                    'relative flex min-h-24 cursor-pointer flex-col gap-1 rounded-xl p-1.5 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-primary/50',
-                    doMes ? 'bg-card' : 'bg-transparent opacity-55',
-                    aberto && 'bg-card',
+                    'relative flex min-h-[104px] min-w-0 cursor-pointer flex-col gap-1 rounded-[14px] p-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    !doMes
+                      ? 'bg-transparent'
+                      : eHoje
+                        ? 'bg-card shadow-[inset_0_0_0_2px_var(--primary)]'
+                        : i % 7 >= 5
+                          ? 'bg-[#f7f6fa] hover:bg-secondary dark:bg-secondary/60'
+                          : 'bg-[#fbfbfd] shadow-[inset_0_0_0_1px_#efeef3] hover:bg-secondary dark:bg-secondary/40 dark:shadow-none',
+                    marcado && !eHoje && 'shadow-[inset_0_0_0_2px_var(--foreground)]',
                   )}
                 >
                   <span
                     className={cn(
-                      'grid size-6 place-items-center rounded-full text-[12px] font-semibold',
-                      d === hoje ? 'bg-primary text-primary-foreground' : 'text-foreground/80',
+                      'flex size-[26px] items-center justify-center rounded-full text-[13px] font-semibold',
+                      eHoje
+                        ? 'bg-primary text-primary-foreground'
+                        : doMes
+                          ? 'text-foreground'
+                          : 'text-[#7a7985]',
                     )}
                   >
                     {Number(d.slice(8, 10))}
@@ -379,28 +432,31 @@ function GradeMes({
                       + {itens.length - MAX_NO_DIA} mais
                     </span>
                   )}
-                  {aberto && (
-                    <CardDoDia
-                      dia={d}
-                      rotulo={`${NOMES_DIA[i % 7]}, ${ddmm(d)}`}
-                      itens={itens}
-                      fuso={fuso}
-                      ladoDireito={i % 7 >= 4}
-                      aoFechar={() => aoAbrirDia(null)}
-                      aoNova={() => aoNovaNoDia(d)}
-                    />
-                  )}
                 </div>
               )
             })}
           </div>
         ))}
       </div>
-    </div>
+      <div className="flex flex-wrap gap-4 px-1 pt-2 text-xs text-foreground/75">
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-[3px] bg-primary" />
+          Marcada pela Deyzi
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-[3px] bg-foreground" />
+          Marcada pela equipe
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-[3px] bg-[#d9d7e1]" />
+          Google Agenda
+        </span>
+      </div>
+    </section>
   )
 }
 
-/** Linha curta do compromisso no calendário; o card de detalhes aparece no mouse ou no foco. */
+/** Compromisso no calendário; o card de detalhes aparece no mouse ou no foco. */
 function Compromisso({ item, fuso }: { item: Item; fuso: string }) {
   const [aberto, setAberto] = useState(false)
   const crm = item.origem === 'crm'
@@ -409,7 +465,7 @@ function Compromisso({ item, fuso }: { item: Item; fuso: string }) {
   return (
     <div
       data-compromisso
-      className="relative"
+      className="relative min-w-0"
       onMouseEnter={() => setAberto(true)}
       onMouseLeave={() => setAberto(false)}
       onFocus={() => setAberto(true)}
@@ -418,23 +474,20 @@ function Compromisso({ item, fuso }: { item: Item; fuso: string }) {
       <button
         type="button"
         className={cn(
-          'flex w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[11px]',
-          crm
-            ? 'bg-accent text-accent-foreground'
-            : 'border border-dashed border-border text-foreground/80',
+          'block w-full truncate rounded-md px-1.5 py-[3px] text-left text-[11px] font-medium',
+          COR_ITEM[tipoDoItem(item)],
           crm && item.r.concluida && 'opacity-60',
         )}
       >
-        <span className="font-semibold tabular-nums">{horaTxt}</span>
-        <span className="truncate">{nome}</span>
+        {horaTxt} {nome}
       </button>
       {aberto && (
         <div role="tooltip" className="absolute top-full left-0 z-30 w-64 pt-1">
-          <div className="vidro-forte rounded-[20px] p-2">
+          <div className="vidro-forte rounded-[20px] p-1.5">
             {crm ? (
-              <CartaoReuniao r={item.r} fuso={fuso} />
+              <CartaoReuniao r={item.r} fuso={fuso} plano />
             ) : (
-              <CartaoGoogle e={item.e} fuso={fuso} />
+              <CartaoGoogle e={item.e} fuso={fuso} plano />
             )}
           </div>
         </div>
@@ -443,63 +496,178 @@ function Compromisso({ item, fuso }: { item: Item; fuso: string }) {
   )
 }
 
-function CardDoDia({
+/** Painel ao lado do mês: compromissos do dia escolhido; o próximo de hoje em destaque. */
+function PainelDoDia({
   dia,
-  rotulo,
-  itens,
+  hoje,
   fuso,
-  ladoDireito,
-  aoFechar,
+  itens,
   aoNova,
 }: {
   dia: string
-  rotulo: string
-  itens: Item[]
+  hoje: string
   fuso: string
-  ladoDireito: boolean
-  aoFechar: () => void
+  itens: Item[]
   aoNova: () => void
 }) {
+  const i = (new Date(`${dia}T12:00:00Z`).getUTCDay() + 6) % 7
+  const agora = new Date().toISOString()
+  const proximo = dia === hoje ? itens.findIndex((it) => it.quando >= agora) : -1
+  const n = itens.length
   return (
-    <div
-      role="dialog"
-      aria-label={rotulo}
-      data-compromisso
-      onClick={(e) => e.stopPropagation()}
-      className={cn(
-        'vidro-forte absolute animate-[entrada-mola_.35s_var(--mola)] top-0 z-20 flex w-72 cursor-default flex-col gap-2 rounded-[20px] p-3',
-        ladoDireito ? 'right-0' : 'left-0',
-      )}
-    >
-      <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold">{rotulo}</h2>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="ml-auto"
-          aria-label="Fechar"
-          onClick={aoFechar}
-        >
-          <X />
-        </Button>
+    <section aria-labelledby="t-dia" className="glass flex flex-col gap-3.5 rounded-[24px] px-6 py-5">
+      <div className="flex items-baseline gap-2">
+        <h2 id="t-dia" className="text-[15px] font-semibold">
+          {NOMES_DIA[i]}, {Number(dia.slice(8, 10))}
+        </h2>
+        <span className="text-[13px] text-muted-foreground">
+          {n ? `${n} ${n === 1 ? 'compromisso' : 'compromissos'}` : 'livre'}
+        </span>
       </div>
-      {itens.length ? (
-        <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
-          {itens.map((it) =>
-            it.origem === 'crm' ? (
-              <CartaoReuniao key={it.r.id} r={it.r} fuso={fuso} />
-            ) : (
-              <CartaoGoogle key={it.e.id} e={it.e} fuso={fuso} />
-            ),
-          )}
-        </div>
+      {n === 0 && <p className="text-[13px] text-muted-foreground">Nenhum compromisso neste dia.</p>}
+      <ol className="flex flex-col gap-2.5">
+        {itens.map((it, k) => {
+          const chave = it.origem === 'crm' ? it.r.id : it.e.id
+          if (k === proximo && it.origem === 'crm') return <Destaque key={chave} r={it.r} fuso={fuso} />
+          return (
+            <li key={chave} className={cn(proximo !== -1 && k < proximo && 'opacity-60')}>
+              {it.origem === 'crm' ? (
+                <CartaoReuniao r={it.r} fuso={fuso} />
+              ) : (
+                <CartaoGoogle e={it.e} fuso={fuso} />
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      <button
+        type="button"
+        onClick={aoNova}
+        className="flex items-center gap-2 rounded-2xl border border-dashed px-3 py-2.5 text-[13px] text-muted-foreground hover:bg-secondary"
+      >
+        <Plus className="size-4" /> Nova reunião neste dia
+      </button>
+    </section>
+  )
+}
+
+/** Próxima reunião de hoje: cartão grafite com Meet e conversa. */
+function Destaque({ r, fuso }: { r: Reuniao; fuso: string }) {
+  const link = r.descricao?.match(RE_MEET)?.[0]
+  const fim = new Date(new Date(r.dataVencimento).getTime() + 30 * 60_000).toISOString()
+  return (
+    <li className="flex flex-col gap-2.5 rounded-[18px] bg-foreground p-3.5 text-background">
+      <span className="flex items-center gap-2.5">
+        <span className="text-[13px] font-semibold tabular-nums">
+          {hora(r.dataVencimento, fuso)} – {hora(fim, fuso)}
+        </span>
+        <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+          Próxima
+        </span>
+      </span>
+      <span>
+        {r.contato ? (
+          <Link href={`/clientes/${r.contato.id}`} className="block text-[15px] font-medium hover:underline">
+            {r.contato.nome}
+          </Link>
+        ) : (
+          <span className="block text-[15px] font-medium">{r.titulo}</span>
+        )}
+        <span className="text-xs text-background/65">
+          {[r.negocio?.servico?.nome, r.autor?.nome === 'Bot' ? 'marcada pela Deyzi' : r.autor?.nome]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </span>
+      <span className="flex gap-2">
+        {link && (
+          <a
+            href={link}
+            target="_blank"
+            rel="noreferrer"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-background py-2 text-[13px] font-medium text-foreground"
+          >
+            <Video className="size-3.5" /> Entrar no Meet
+          </a>
+        )}
+        {r.contato && (
+          <Link
+            href={`/clientes/${r.contato.id}`}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/15 py-2 text-[13px] font-medium"
+          >
+            <MessageCircle className="size-3.5" /> Ficha
+          </Link>
+        )}
+      </span>
+    </li>
+  )
+}
+
+interface AgendasConfig {
+  configurado: boolean
+  padrao: ConfigAgenda
+  data: { id: string; nome: string; daDeyzi: boolean; horarios: ConfigAgenda }[]
+}
+
+const NOMES_DIA_CURTO = ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
+
+/** Os próximos horários livres que a Deyzi ofereceria (regra da agenda dela e o que já está ocupado). */
+function HorariosDaDeyzi({ fuso, dados }: { fuso: string; dados: Semana | undefined }) {
+  const agendas = useQuery({ queryKey: ['agenda', 'config'], queryFn: () => api<AgendasConfig>('/agenda') })
+  const daDeyzi = agendas.data?.data.find((a) => a.daDeyzi)
+  const config = daDeyzi?.horarios ?? agendas.data?.padrao ?? AGENDA_PADRAO
+  const ocupados = [
+    ...(dados?.reunioes ?? []).map((r) => ({
+      inicio: r.dataVencimento,
+      fim: new Date(new Date(r.dataVencimento).getTime() + 30 * 60_000).toISOString(),
+    })),
+    ...(dados?.google ?? []).filter((g) => !g.diaInteiro).map((g) => ({ inicio: g.inicio, fim: g.fim })),
+  ]
+  let livres: string[] = []
+  try {
+    livres = horariosLivres({ agora: new Date(), fuso, ocupados, config }).map((h) =>
+      descreverHorario(h.inicio, fuso),
+    )
+  } catch {
+    livres = []
+  }
+  const dias = config.dias.map((d) => NOMES_DIA_CURTO[d]).join(', ')
+  const faixas = config.faixas.map((f) => `${f.inicio}–${f.fim}`).join(' e ')
+  return (
+    <section
+      aria-labelledby="t-deyzi"
+      className="glass flex flex-col gap-3 rounded-[24px] bg-gradient-to-br from-accent to-card px-6 py-5"
+    >
+      <h2 id="t-deyzi" className="text-[15px] font-semibold">
+        Horários que a Deyzi oferece
+      </h2>
+      {agendas.isPending ? (
+        <Carregando linhas={1} />
+      ) : !daDeyzi ? (
+        <p className="text-[13px] text-foreground/75">
+          A Deyzi ainda não marca reuniões sozinha. Escolha a agenda dela em{' '}
+          <LinkTexto href="/configuracoes?secao=agenda">Configurações › Agenda</LinkTexto>.
+        </p>
       ) : (
-        <p className="text-[13px] text-muted-foreground">Nenhum compromisso neste dia.</p>
+        <>
+          <p className="text-[13px] text-foreground/75">
+            Agenda de {daDeyzi.nome}: {dias}, {faixas}, reuniões de {config.duracaoMin} min.
+          </p>
+          {livres.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {livres.map((h) => (
+                <span key={h} className="rounded-full border bg-card px-3 py-1.5 text-[13px] font-medium">
+                  {h}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[13px] text-muted-foreground">Sem horário livre nos próximos dias.</p>
+          )}
+          <LinkTexto href="/configuracoes?secao=agenda">Mudar horários em Configurações</LinkTexto>
+        </>
       )}
-      <Button size="sm" onClick={aoNova} aria-label={`Nova reunião em ${ddmm(dia)}`}>
-        <Plus /> Nova reunião neste dia
-      </Button>
-    </div>
+    </section>
   )
 }
 
@@ -516,12 +684,13 @@ function BotaoMeet({ link }: { link: string }) {
   )
 }
 
-function CartaoReuniao({ r, fuso }: { r: Reuniao; fuso: string }) {
+function CartaoReuniao({ r, fuso, plano }: { r: Reuniao; fuso: string; plano?: boolean }) {
   const link = r.descricao?.match(RE_MEET)?.[0]
   return (
     <article
       className={cn(
-        'flex flex-col gap-1 rounded-xl bg-card p-2.5 border',
+        'flex flex-col gap-1 rounded-2xl p-3',
+        plano ? '' : 'bg-secondary/70',
         r.concluida && 'opacity-60',
       )}
     >
@@ -545,9 +714,11 @@ function CartaoReuniao({ r, fuso }: { r: Reuniao; fuso: string }) {
   )
 }
 
-function CartaoGoogle({ e, fuso }: { e: EventoGoogle; fuso: string }) {
+function CartaoGoogle({ e, fuso, plano }: { e: EventoGoogle; fuso: string; plano?: boolean }) {
   return (
-    <article className="flex flex-col gap-1 rounded-xl border border-dashed border-border p-2.5">
+    <article
+      className={cn('flex flex-col gap-1 rounded-2xl p-3', !plano && 'border border-dashed')}
+    >
       <div className="flex items-baseline gap-2">
         <span className="text-[13px] font-semibold tabular-nums">
           {e.diaInteiro ? 'dia todo' : hora(e.inicio, fuso)}
