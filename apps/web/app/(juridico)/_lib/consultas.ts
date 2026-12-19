@@ -133,7 +133,7 @@ export function useFunis() {
   })
 }
 
-/** Conversas que o bot passou para a equipe e ninguém assumiu (contador da barra lateral). */
+/** Conversas que o bot passou para a equipe e ninguém assumiu (contador do menu). */
 export function useConversasAguardando() {
   return useQuery({
     queryKey: [...chaves.conversas, 'aguardando'],

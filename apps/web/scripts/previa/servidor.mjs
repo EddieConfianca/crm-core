@@ -1,0 +1,388 @@
+// Prévia local do frontend (docs/frontend.md, "Prévia local"): finge o Supabase (auth) e a API v1
+// com dados de exemplo e passa o resto para o next dev na porta 3001. Só para conferir telas:
+// nunca aponta para banco de verdade e não tem dado real. Endpoint sem dado aparece no log como
+// "SEM FIXTURE" e responde lista vazia.
+import http from 'node:http'
+const NEXT = 'http://127.0.0.1:3001'
+const agora = new Date('2026-12-18T15:20:00-03:00')
+const iso = (h, d = 0) => new Date(agora.getTime() + d * 864e5 + h * 36e5).toISOString()
+const pag = (data) => ({ data, meta: { page: 1, limit: 50, total: data.length, totalPages: 1 } })
+const U = { id: 'u1', nome: 'Antonio Colares', email: 'antonio@exemplo.com', papel: 'dono' }
+const CONTA = {
+  id: 'c1',
+  nome: 'ColaresJur',
+  slug: 'colaresjur',
+  plano: 'interno',
+  fusoHorario: 'America/Sao_Paulo',
+  logo: null,
+  corMarca: null,
+  criadoEm: iso(-900),
+}
+const nomes = [
+  ['Maria Souza', 'whatsapp', 'humano', 'reuniao', 'Quero saber da aposentadoria'],
+  ['João Lima', 'whatsapp', 'humano', 'humano', 'Mandei o laudo agora há pouco'],
+  ['Carla Mendes', 'instagram', 'bot', 'em_andamento', 'Tenho 31 semanas'],
+  ['Paulo Reis', 'facebook', 'bot', 'em_andamento', 'oi, vi o anúncio'],
+  ['Rita Alves', 'whatsapp', 'encerrada', 'desqualificado', 'Obrigada!'],
+  ['Lúcia Prado', 'whatsapp', 'humano', 'reuniao', 'Pode ser segunda?'],
+  ['Bruno Dias', 'instagram', 'bot', 'em_andamento', 'Trabalhei 20 anos'],
+]
+const conversas = nomes.map(([n, c, s, d, u], i) => ({
+  id: 'cv' + i,
+  contatoId: 'ct' + i,
+  canal: c,
+  numeroWhatsapp: c === 'whatsapp' ? '559298123456' + i : null,
+  ultimaDoClienteEm: iso(-i),
+  reuniaoEm: d === 'reuniao' ? iso(18 + i * 2) : null,
+  status: s,
+  assumidaPor: s === 'humano' && i !== 1 ? 'u1' : null,
+  assumidaEm: null,
+  encerradaEm: null,
+  criadoEm: iso(-30 - i),
+  contatoNome: n,
+  assumidaPorNome: s === 'humano' && i !== 1 ? 'Antonio Colares' : null,
+  ultimaConteudo: u,
+  ultimaTipo: 'texto',
+  ultimaAutor: 'cliente',
+  ultimaEm: iso(-i * 1.3),
+  triagemId: 't' + i,
+  triagemRoteiro: i % 2 ? 'bpc' : 'planejamento',
+  triagemEtapa: 'P3',
+  triagemDesfecho: d,
+}))
+const msgs = [
+  ['cliente', 'Olá! Quero saber da aposentadoria', -2],
+  [
+    'bot',
+    'Oi, Maria! Eu sou a Deyzi, assistente virtual da ColaresJur. Vou te fazer 3 perguntas rápidas.',
+    -1.98,
+  ],
+  ['cliente', 'Tenho 52 anos e uns 28 de carteira', -1.9],
+  [
+    'bot',
+    'Obrigada, Maria! O próximo passo é uma conversa gratuita com o nosso advogado, por vídeo. Qual o melhor dia e horário pra você?',
+    -1.88,
+  ],
+  ['humano', 'Oi, Maria! Aqui é o Antonio. Te mandei o link da reunião de quarta às 9h.', -0.5],
+  ['cliente', 'Perfeito, obrigada!', -0.4],
+]
+  .reverse()
+  .map(([a, t, h], i) => ({
+    id: 'm' + i,
+    autor: a,
+    tipo: 'texto',
+    conteudo: t,
+    midiaCaminho: null,
+    criadoEm: iso(h),
+  }))
+const tarefas = [
+  ['Reunião: Maria Souza e ColaresJur', 18, false, 'ct0', 'reuniao'],
+  ['Pedir laudo ao João Lima', -1, false, 'ct1'],
+  ['Ligar para Carla Mendes', 2, false, 'ct2'],
+  ['Montar contrato da Maria Souza', 1.5, false, 'ct0'],
+  ['Conferir CNIS da Rita Alves', -6, true, 'ct4'],
+].map(([t, h, c, ct, tp], i) => ({
+  id: 'a' + i,
+  tipo: tp ?? 'tarefa',
+  titulo: t,
+  descricao: tp ? 'https://meet.google.com/abc-defg-hij' : null,
+  contatoId: ct,
+  negocioId: null,
+  dataVencimento: iso(h),
+  concluida: c,
+  concluidaEm: c ? iso(-6) : null,
+  resultado: null,
+  criadoPor: 'u1',
+  criadoEm: iso(-48),
+  atualizadoEm: iso(-1),
+  contato: {
+    id: ct,
+    nome:
+      ['Maria Souza', 'João Lima', 'Carla Mendes', 'Maria Souza', 'Rita Alves'][
+        Number(ct.slice(2))
+      ] ?? 'Cliente',
+  },
+  negocio: null,
+  autor: { id: 'u1', nome: 'Antonio Colares' },
+}))
+const reunioes = [
+  [-6.33, 'Maria Souza', 'Bot'],
+  [-4.8, 'João Lima', 'Antonio Colares'],
+  [-1.33, 'Carla Mendes', 'Bot'],
+  [24 * 4, 'Sérgio Nunes', 'Bot'],
+  [24 * -2, 'Davi Rocha', 'Bot'],
+  [24 * -4, 'Inês Faria', 'Antonio Colares'],
+  [24 * -11, 'Bruno Dias', 'Bot'],
+  [24 * 3 + 2, 'Lúcia Prado', 'Bot'],
+  [24 * -9, 'Paulo Reis', 'Antonio Colares'],
+].map(([h, n, a], i) => ({
+  id: 'r' + i,
+  titulo: 'Reunião: ' + n,
+  dataVencimento: iso(h),
+  concluida: false,
+  contato: { id: 'ct' + i, nome: n },
+  negocio: { servico: { nome: ['Planejamento', 'BPC/LOAS', 'Salário-maternidade'][i % 3] } },
+  autor: { nome: a },
+  descricao: 'Link: https://meet.google.com/abc-defg-hij',
+}))
+const etapas = [
+  ['Novo lead', 'aberta'],
+  ['Com a Deyzi', 'aberta'],
+  ['Qualificado', 'aberta'],
+  ['Reunião', 'aberta'],
+  ['Contrato', 'ganha'],
+  ['Perdido', 'perdida'],
+].map(([n, t], i) => ({ id: 'e' + i, pipelineId: 'p1', nome: n, tipo: t, ordem: i, cor: null }))
+const servicos = [
+  { id: 's1', nome: 'Planejamento', cor: '#7c3aed', ativo: true, ordem: 0 },
+  { id: 's2', nome: 'BPC/LOAS', cor: '#0f766e', ativo: true, ordem: 1 },
+  { id: 's3', nome: 'Salário-maternidade', cor: '#be185d', ativo: true, ordem: 2 },
+]
+const negocios = nomes
+  .slice(0, 1)
+  .concat(nomes.slice(1))
+  .concat([['Edna Costa'], ['Caio Moura'], ['Vera Lopes'], ['Hugo Vieira']])
+  .map(([n], i) => ({
+    id: 'n' + i,
+    pipelineId: 'p1',
+    valor: i % 3 ? 2000 : 300,
+    moeda: 'BRL',
+    dataFechamentoPrevista: null,
+    status: 'aberto',
+    motivoPerda: null,
+    observacoes: null,
+    responsavelId: 'u1',
+    criadoPor: 'u1',
+    criadoEm: iso(-24 * i),
+    atualizadoEm: iso(-i),
+    contato: { id: 'ct' + i, nome: n },
+    empresa: null,
+    servico: servicos[i % 3],
+    etapa: etapas[i % 5],
+  }))
+function api(p, q, metodo) {
+  if (p === '/auth/me') return { usuario: U, conta: CONTA, permissoes: {} }
+  if (p === '/conta') return CONTA
+  if (p === '/membros')
+    return {
+      data: [
+        { ...U, ativo: true, sistema: false },
+        {
+          id: 'u2',
+          nome: 'Ana Ribeiro',
+          email: 'ana@x',
+          papel: 'membro',
+          ativo: true,
+          sistema: false,
+        },
+        { id: 'bot', nome: 'Bot', email: 'bot@x', papel: 'membro', ativo: true, sistema: true },
+      ],
+    }
+  if (p === '/servicos') return pag(servicos)
+  if (p === '/pipelines')
+    return pag([
+      { id: 'p1', nome: 'Previdenciário', padrao: true, ordem: 0, arquivado: false, etapas },
+    ])
+  if (p === '/atividades') {
+    let t = tarefas
+    if (q.get('vencimento') === 'atrasadas')
+      t = t.filter((x) => !x.concluida && new Date(x.dataVencimento) < agora)
+    return pag(t)
+  }
+  if (p === '/atendimento/conversas/contagem')
+    return { aguardando: { whatsapp: 1, instagram: 0, facebook: 0 } }
+  if (p === '/atendimento/conversas') {
+    let c = conversas
+    const s = q.get('status')
+    if (s) c = c.filter((x) => x.status === s)
+    if (q.get('aguardando')) c = c.filter((x) => x.status === 'humano' && !x.assumidaPor)
+    return pag(c)
+  }
+  let m = p.match(/^\/atendimento\/conversas\/([^/]+)\/mensagens$/)
+  if (m) return pag(msgs)
+  m = p.match(/^\/atendimento\/conversas\/([^/]+)$/)
+  if (m) {
+    const c = conversas.find((x) => x.id === m[1]) ?? conversas[0]
+    return {
+      ...c,
+      triagem: {
+        id: 't0',
+        roteiro: 'planejamento',
+        versaoRegras: '0.6.0',
+        etapaAtual: 'P3',
+        campos: { idade: '52 anos', tempoContribuicaoEstimado: '28 anos', servidorPublico: false },
+        desfecho: c.triagemDesfecho,
+        motivoDesfecho: 'planejamento_previdenciario',
+        concluidaEm: iso(-1.8),
+        negocioId: 'n0',
+        servico: servicos[0],
+        criadoEm: iso(-2),
+      },
+      followUp: null,
+      consentimento: {
+        id: 'k',
+        finalidade: 'triagem',
+        versaoTexto: '1',
+        aceitoEm: iso(-2),
+        revogadoEm: null,
+      },
+    }
+  }
+  if (p === '/atendimento/modo') return { modo: 'manual' }
+  if (p === '/atendimento/textos') return { data: [] }
+  if (p === '/atendimento/follow-up') return { data: [] }
+  if (p === '/agenda/eventos') {
+    const de = new Date(q.get('de')),
+      ate = new Date(q.get('ate'))
+    return {
+      reunioes: reunioes.filter(
+        (r) => new Date(r.dataVencimento) >= de && new Date(r.dataVencimento) < ate,
+      ),
+      google: [
+        {
+          id: 'g1',
+          titulo: 'Audiência TRF',
+          inicio: iso(24 * -15 + 1),
+          fim: iso(24 * -15 + 2),
+          diaInteiro: false,
+          link: null,
+        },
+        {
+          id: 'g2',
+          titulo: 'Recesso',
+          inicio: iso(24 * 5),
+          fim: iso(24 * 5 + 1),
+          diaInteiro: false,
+          link: null,
+        },
+      ].filter((g) => new Date(g.inicio) >= de && new Date(g.inicio) < ate),
+      googleConectado: true,
+    }
+  }
+  if (p === '/agenda') {
+    const h = {
+      dias: [1, 2, 3, 4, 5],
+      faixas: [
+        { inicio: '09:00', fim: '12:00' },
+        { inicio: '14:00', fim: '17:00' },
+      ],
+      duracaoMin: 30,
+      antecedenciaMin: 120,
+      diasUteis: 5,
+      quantos: 3,
+    }
+    return {
+      configurado: true,
+      padrao: h,
+      data: [
+        {
+          id: 'ag1',
+          usuarioId: 'u1',
+          nome: 'Dr. Antonio',
+          email: null,
+          daDeyzi: true,
+          horarios: h,
+          minha: true,
+        },
+      ],
+    }
+  }
+  if (p === '/negocios') return pag(negocios)
+  m = p.match(/^\/contatos\/([^/]+)$/)
+  if (m) {
+    const tel = {
+      id: 'tf1',
+      ddd: '92',
+      telefone: '981234567',
+      formatado: '(92) 98123-4567',
+      original: null,
+      label: 'celular',
+      principal: true,
+    }
+    return {
+      id: m[1],
+      nome: 'Maria Souza',
+      email: 'maria.souza@exemplo.com',
+      cargo: null,
+      origem: 'whatsapp',
+      origemDetalhe: 'Anúncio planejamento',
+      observacoes: null,
+      responsavelId: 'u1',
+      criadoPor: 'u1',
+      criadoEm: iso(-50),
+      atualizadoEm: iso(-1),
+      empresa: null,
+      telefonePrincipal: tel,
+      telefones: [tel],
+      servicos: [servicos[0]],
+      ultimaAtividade: iso(-1),
+    }
+  }
+  if (p === '/notas')
+    return pag([
+      {
+        id: 'nt1',
+        conteudo: 'Conversou com a Deyzi pelo WhatsApp e marcou reunião.',
+        contatoId: 'ct0',
+        negocioId: null,
+        criadoPor: 'u1',
+        criadoEm: iso(-3),
+        atualizadoEm: iso(-3),
+        autor: { id: 'u1', nome: 'Antonio Colares' },
+      },
+    ])
+  if (p === '/contatos') return pag([])
+  if (p === '/inicio/resumo')
+    return {
+      leads: {
+        total: 48,
+        anterior: 39,
+        porDia: [5, 8, 6, 11, 9, 4, 5].map((t, i) => ({ dia: '2026-12-' + (12 + i), total: t })),
+        etapas: { emTriagem: 9, reuniao: 12, equipe: 22, fora: 5 },
+      },
+      triagem: { total: 62, concluidas: 53, percentual: 86, minutosMedio: 4 },
+      contratos: {
+        porMes: [9, 11, 8, 14, 13, 17].map((t, i) => ({
+          mes: '2026-' + String(7 + i).padStart(2, '0'),
+          total: t,
+        })),
+        mesAtual: 17,
+        mesAnterior: 13,
+      },
+    }
+  console.log('SEM FIXTURE', metodo, p)
+  return pag([])
+}
+http
+  .createServer((req, res) => {
+    const u = new URL(req.url, 'http://x')
+    if (u.pathname.startsWith('/auth/v1/')) {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(
+        JSON.stringify({
+          id: 'u1',
+          aud: 'authenticated',
+          role: 'authenticated',
+          email: U.email,
+          app_metadata: {},
+          user_metadata: {},
+          created_at: iso(-900),
+        }),
+      )
+    }
+    if (u.pathname.startsWith('/api/v1/')) {
+      const r = api(u.pathname.slice(7), u.searchParams, req.method)
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(r))
+    }
+    const p = http.request(NEXT + req.url, { method: req.method, headers: req.headers }, (r) => {
+      res.writeHead(r.statusCode, r.headers)
+      r.pipe(res)
+    })
+    p.on('error', (e) => {
+      res.writeHead(502)
+      res.end(String(e))
+    })
+    req.pipe(p)
+  })
+  .listen(3000, () => console.log('previa :3000'))

@@ -57,7 +57,7 @@ export function AbasVidro<T extends string | number>({
           aria-hidden
           onTransitionEnd={() => setEsticando(false)}
           className={cn(
-            'mola absolute top-[3px] bottom-[3px] left-0 rounded-full bg-foreground transition-[translate,width,scale]',
+            'absolute top-[3px] bottom-[3px] left-0 rounded-full bg-foreground transition-[translate,width,scale] duration-[600ms] ease-[var(--mola-ios)] motion-reduce:transition-none',
             esticando && 'scale-x-110 scale-y-90',
           )}
           style={{ translate: `${lente.x}px 0`, width: lente.w }}
