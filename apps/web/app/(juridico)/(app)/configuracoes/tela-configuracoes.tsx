@@ -2,7 +2,6 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import { Cabecalho } from '../../_componentes/ui'
 import { SecaoAgenda } from './secao-agenda'
 import { SecaoBeneficios } from './secao-beneficios'
 import { SecaoLembretes } from './secao-lembretes'
@@ -40,12 +39,15 @@ export function TelaConfiguracoes() {
 
   return (
     <>
-      <Cabecalho titulo="Configurações" />
-      <div className="flex flex-col items-start gap-3.5 md:flex-row">
+      <h1 className="sr-only">Configurações</h1>
+      <div className="flex flex-col items-start gap-5 md:flex-row">
         <nav
           aria-label="Seções"
-          className="glass flex w-full flex-col gap-0.5 rounded-[24px] p-2.5 md:w-60 md:shrink-0"
+          className="glass flex w-full flex-col gap-0.5 rounded-[24px] p-3.5 md:w-60 md:shrink-0"
         >
+          <span aria-hidden className="px-3.5 pt-1.5 pb-2.5 font-display text-xl font-medium">
+            Configurações
+          </span>
           {SECOES.map((s) => {
             const pronta = 'Componente' in s
             const ativa = s.id === atual.id
@@ -72,9 +74,16 @@ export function TelaConfiguracoes() {
             )
           })}
         </nav>
-        <section className="glass flex w-full min-w-0 flex-1 flex-col gap-4 rounded-[24px] p-6">
-          <Componente />
-        </section>
+        {atual.id === 'marca' ? (
+          // O Kit de Marca monta os próprios cartões (prancha do canvas).
+          <div className="flex w-full min-w-0 flex-1 flex-col gap-5">
+            <Componente />
+          </div>
+        ) : (
+          <section className="glass flex w-full min-w-0 flex-1 flex-col gap-4 rounded-[24px] p-6">
+            <Componente />
+          </section>
+        )}
       </div>
     </>
   )

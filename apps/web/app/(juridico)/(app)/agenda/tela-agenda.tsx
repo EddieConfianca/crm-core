@@ -7,7 +7,13 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { AGENDA_PADRAO, descreverHorario, horariosLivres, paraUtc, type ConfigAgenda } from '@crmcore/juridico'
+import {
+  AGENDA_PADRAO,
+  descreverHorario,
+  horariosLivres,
+  paraUtc,
+  type ConfigAgenda,
+} from '@crmcore/juridico'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { BuscaCliente } from '../../_componentes/busca-cliente'
@@ -133,7 +139,8 @@ export function TelaAgenda() {
   const referencia = busca.get('data') ?? busca.get('semana') ?? hoje
   const [nova, setNova] = useState<{ data: string | null } | null>(null)
   const [diaEscolhido, setDiaEscolhido] = useState<string | null>(null)
-  const dia = diaEscolhido ?? (referencia.startsWith(hoje.slice(0, 7)) ? hoje : inicioDoMes(referencia))
+  const dia =
+    diaEscolhido ?? (referencia.startsWith(hoje.slice(0, 7)) ? hoje : inicioDoMes(referencia))
 
   // Mês: da segunda antes do dia 1 ao domingo depois do último dia (5 ou 6 semanas).
   const primeiro = inicioDoMes(referencia)
@@ -217,7 +224,11 @@ export function TelaAgenda() {
         >
           <ChevronRight />
         </button>
-        <div role="group" aria-label="Vista" className="flex gap-0.5 rounded-full border bg-card p-1">
+        <div
+          role="group"
+          aria-label="Vista"
+          className="flex gap-0.5 rounded-full border bg-card p-1"
+        >
           {(['mes', 'semana'] as const).map((v) => (
             <button
               key={v}
@@ -364,8 +375,14 @@ function GradeMes({
   aoEscolher: (d: string) => void
 }) {
   return (
-    <section aria-label="Mês" className="glass flex flex-col gap-2 rounded-[24px] p-[18px] lg:col-span-8">
-      <div className="grid grid-cols-7 gap-1.5 px-2 text-xs font-medium text-muted-foreground" aria-hidden>
+    <section
+      aria-label="Mês"
+      className="glass flex flex-col gap-2 rounded-[24px] p-[18px] lg:col-span-8"
+    >
+      <div
+        className="grid grid-cols-7 gap-1.5 px-2 text-xs font-medium text-muted-foreground"
+        aria-hidden
+      >
         {SIGLAS_DIA.map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -515,7 +532,10 @@ function PainelDoDia({
   const proximo = dia === hoje ? itens.findIndex((it) => it.quando >= agora) : -1
   const n = itens.length
   return (
-    <section aria-labelledby="t-dia" className="glass flex flex-col gap-3.5 rounded-[24px] px-6 py-5">
+    <section
+      aria-labelledby="t-dia"
+      className="glass flex flex-col gap-3.5 rounded-[24px] px-6 py-5"
+    >
       <div className="flex items-baseline gap-2">
         <h2 id="t-dia" className="text-[15px] font-semibold">
           {NOMES_DIA[i]}, {Number(dia.slice(8, 10))}
@@ -524,11 +544,14 @@ function PainelDoDia({
           {n ? `${n} ${n === 1 ? 'compromisso' : 'compromissos'}` : 'livre'}
         </span>
       </div>
-      {n === 0 && <p className="text-[13px] text-muted-foreground">Nenhum compromisso neste dia.</p>}
+      {n === 0 && (
+        <p className="text-[13px] text-muted-foreground">Nenhum compromisso neste dia.</p>
+      )}
       <ol className="flex flex-col gap-2.5">
         {itens.map((it, k) => {
           const chave = it.origem === 'crm' ? it.r.id : it.e.id
-          if (k === proximo && it.origem === 'crm') return <Destaque key={chave} r={it.r} fuso={fuso} />
+          if (k === proximo && it.origem === 'crm')
+            return <Destaque key={chave} r={it.r} fuso={fuso} />
           return (
             <li key={chave} className={cn(proximo !== -1 && k < proximo && 'opacity-60')}>
               {it.origem === 'crm' ? (
@@ -567,14 +590,20 @@ function Destaque({ r, fuso }: { r: Reuniao; fuso: string }) {
       </span>
       <span>
         {r.contato ? (
-          <Link href={`/clientes/${r.contato.id}`} className="block text-[15px] font-medium hover:underline">
+          <Link
+            href={`/clientes/${r.contato.id}`}
+            className="block text-[15px] font-medium hover:underline"
+          >
             {r.contato.nome}
           </Link>
         ) : (
           <span className="block text-[15px] font-medium">{r.titulo}</span>
         )}
         <span className="text-xs text-background/65">
-          {[r.negocio?.servico?.nome, r.autor?.nome === 'Bot' ? 'marcada pela Deyzi' : r.autor?.nome]
+          {[
+            r.negocio?.servico?.nome,
+            r.autor?.nome === 'Bot' ? 'marcada pela Deyzi' : r.autor?.nome,
+          ]
             .filter(Boolean)
             .join(' · ')}
         </span>
@@ -613,7 +642,10 @@ const NOMES_DIA_CURTO = ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
 
 /** Os próximos horários livres que a Deyzi ofereceria (regra da agenda dela e o que já está ocupado). */
 function HorariosDaDeyzi({ fuso, dados }: { fuso: string; dados: Semana | undefined }) {
-  const agendas = useQuery({ queryKey: ['agenda', 'config'], queryFn: () => api<AgendasConfig>('/agenda') })
+  const agendas = useQuery({
+    queryKey: ['agenda', 'config'],
+    queryFn: () => api<AgendasConfig>('/agenda'),
+  })
   const daDeyzi = agendas.data?.data.find((a) => a.daDeyzi)
   const config = daDeyzi?.horarios ?? agendas.data?.padrao ?? AGENDA_PADRAO
   const ocupados = [
@@ -621,7 +653,9 @@ function HorariosDaDeyzi({ fuso, dados }: { fuso: string; dados: Semana | undefi
       inicio: r.dataVencimento,
       fim: new Date(new Date(r.dataVencimento).getTime() + 30 * 60_000).toISOString(),
     })),
-    ...(dados?.google ?? []).filter((g) => !g.diaInteiro).map((g) => ({ inicio: g.inicio, fim: g.fim })),
+    ...(dados?.google ?? [])
+      .filter((g) => !g.diaInteiro)
+      .map((g) => ({ inicio: g.inicio, fim: g.fim })),
   ]
   let livres: string[] = []
   try {
@@ -656,13 +690,18 @@ function HorariosDaDeyzi({ fuso, dados }: { fuso: string; dados: Semana | undefi
           {livres.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {livres.map((h) => (
-                <span key={h} className="rounded-full border bg-card px-3 py-1.5 text-[13px] font-medium">
+                <span
+                  key={h}
+                  className="rounded-full border bg-card px-3 py-1.5 text-[13px] font-medium"
+                >
                   {h}
                 </span>
               ))}
             </div>
           ) : (
-            <p className="text-[13px] text-muted-foreground">Sem horário livre nos próximos dias.</p>
+            <p className="text-[13px] text-muted-foreground">
+              Sem horário livre nos próximos dias.
+            </p>
           )}
           <LinkTexto href="/configuracoes?secao=agenda">Mudar horários em Configurações</LinkTexto>
         </>

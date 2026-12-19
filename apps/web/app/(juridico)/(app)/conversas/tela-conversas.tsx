@@ -115,9 +115,7 @@ function SeletorRede({
               onClick={() => aoEscolher(c)}
               className={cn(
                 'mola grid size-10 place-items-center rounded-full border bg-card',
-                ativa === c
-                  ? 'border-foreground ring-1 ring-foreground'
-                  : 'hover:bg-secondary',
+                ativa === c ? 'border-foreground ring-1 ring-foreground' : 'hover:bg-secondary',
               )}
             >
               <IconeRede canal={c} tamanho={20} />
@@ -172,7 +170,10 @@ function situacao(c: ConversaResumo, fuso?: string): { texto: string; tom: Tom }
   if (c.status === 'encerrada') return { texto: 'Encerrada', tom: 'neutro' }
   if (c.status === 'humano' && !c.assumidaPor) {
     const h = Math.max(1, Math.round((Date.now() - new Date(c.ultimaEm).getTime()) / HORA_MS))
-    return { texto: `Espera a equipe · ${h < 24 ? `${h} h` : diaRelativo(c.ultimaEm, fuso)}`, tom: 'alerta' }
+    return {
+      texto: `Espera a equipe · ${h < 24 ? `${h} h` : diaRelativo(c.ultimaEm, fuso)}`,
+      tom: 'alerta',
+    }
   }
   // "Reunião marcada" só com reunião de verdade no atendimento (Deyzi ou equipe).
   if (c.reuniaoEm)
@@ -189,7 +190,12 @@ function situacao(c: ConversaResumo, fuso?: string): { texto: string; tom: Tom }
   if (triagemConcluida(c.triagemDesfecho))
     return {
       texto: `${DESFECHOS[c.triagemDesfecho]}${roteiro}`,
-      tom: c.triagemDesfecho === 'desqualificado' ? 'neutro' : c.triagemDesfecho === 'humano' ? 'alerta' : 'marca',
+      tom:
+        c.triagemDesfecho === 'desqualificado'
+          ? 'neutro'
+          : c.triagemDesfecho === 'humano'
+            ? 'alerta'
+            : 'marca',
     }
   return { texto: `Com a Deyzi${roteiro}`, tom: 'neutro' }
 }
@@ -349,13 +355,19 @@ export function TelaConversas() {
                         </span>
                       </span>
                       <span className="block truncate text-[13px] text-foreground/70">
-                        {c.ultimaAutor === 'bot' ? 'Deyzi: ' : c.ultimaAutor === 'humano' ? 'Você: ' : ''}
+                        {c.ultimaAutor === 'bot'
+                          ? 'Deyzi: '
+                          : c.ultimaAutor === 'humano'
+                            ? 'Você: '
+                            : ''}
                         {textoMensagem(c.ultimaTipo, c.ultimaConteudo) || 'Sem mensagens'}
                       </span>
                       <span
                         className={cn(
                           'mt-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                          aberta && s.tom === 'marca' ? 'bg-card text-accent-foreground' : TOM[s.tom],
+                          aberta && s.tom === 'marca'
+                            ? 'bg-card text-accent-foreground'
+                            : TOM[s.tom],
                         )}
                       >
                         {s.texto}
@@ -569,7 +581,11 @@ function DetalheConversa({
               Triagem
             </Button>
             {podeAssumir && (
-              <Button onClick={() => assumir.mutate()} disabled={assumir.isPending} className="h-10 text-[13px]">
+              <Button
+                onClick={() => assumir.mutate()}
+                disabled={assumir.isPending}
+                className="h-10 text-[13px]"
+              >
                 {assumir.isPending ? 'Assumindo…' : 'Assumir conversa'}
               </Button>
             )}

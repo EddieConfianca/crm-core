@@ -22,14 +22,14 @@ import { PAPEIS } from '../_lib/rotulos'
 // Menu no topo (canvas "nova proposta visual", 18/12): logo à esquerda, páginas numa pílula
 // cinza no centro (a ativa em grafite), busca, avisos, configurações e usuário à direita.
 
-const PAGINAS = [
+const PAGINAS: { href: string; rotulo: string; contador?: 'conversas' | 'tarefas' }[] = [
   { href: '/inicio', rotulo: 'Início' },
   { href: '/conversas', rotulo: 'Conversas', contador: 'conversas' },
   { href: '/atendimentos', rotulo: 'Jornada' },
   { href: '/clientes', rotulo: 'Clientes' },
   { href: '/tarefas', rotulo: 'Tarefas', contador: 'tarefas' },
   { href: '/agenda', rotulo: 'Agenda' },
-] as const
+]
 
 const botaoRedondo =
   'relative flex size-11 shrink-0 items-center justify-center rounded-full border bg-card outline-none hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-[18px]'
@@ -69,7 +69,11 @@ export function MenuSuperior({
       >
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- data URL do banco, sem otimização
-          <img src={logo} alt="" className="size-10 rounded-xl border bg-white object-contain p-0.5" />
+          <img
+            src={logo}
+            alt=""
+            className="size-10 rounded-xl border bg-white object-contain p-0.5"
+          />
         ) : (
           <span className="flex size-10 items-center justify-center rounded-xl bg-foreground text-sm font-bold text-background">
             {(conta?.nome ?? 'C').charAt(0).toUpperCase()}
@@ -83,7 +87,7 @@ export function MenuSuperior({
       >
         {PAGINAS.map((p) => {
           const ativa = caminho.startsWith(p.href)
-          const n = 'contador' in p ? (contadores[p.contador] ?? 0) : 0
+          const n = p.contador ? (contadores[p.contador] ?? 0) : 0
           return (
             <Link
               key={p.href}

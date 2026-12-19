@@ -54,7 +54,7 @@ function Cartao({ a, etapas, fuso, arrastando, aoArrastar, aoMover }: PropsCarta
       }}
       onDragEnd={() => aoArrastar(null)}
       className={cn(
-        'flex cursor-grab flex-col gap-1.5 rounded-[10px] border border-border bg-field p-2.5 shadow-xs active:cursor-grabbing',
+        'flex cursor-grab flex-col gap-2 rounded-[18px] border bg-card p-3.5 active:cursor-grabbing',
         arrastando && 'opacity-50',
       )}
     >
@@ -291,7 +291,7 @@ export function TelaAtendimentos() {
             aria-label="Benefício"
             value={servicoId}
             onChange={(e) => setServicoId(e.target.value)}
-            className="h-8 w-auto"
+            className="h-9 w-auto rounded-full border-border bg-card"
           >
             <option value="">Benefício</option>
             {beneficios.data?.map((b) => (
@@ -304,7 +304,7 @@ export function TelaAtendimentos() {
             aria-label="Responsável"
             value={responsavelId}
             onChange={(e) => setResponsavelId(e.target.value)}
-            className="h-8 w-auto"
+            className="h-9 w-auto rounded-full border-border bg-card"
           >
             <option value="">Responsável</option>
             {responsaveis.data?.map((m) => (
@@ -322,10 +322,7 @@ export function TelaAtendimentos() {
       ) : !funil ? (
         <Vazio>Nenhum funil. Crie um em Configurações.</Vazio>
       ) : vista === 'lista' ? (
-        <section
-          aria-label="Lista de atendimentos"
-          className="glass overflow-x-auto rounded-[24px] p-4"
-        >
+        <section aria-label="Lista de atendimentos" className="overflow-x-auto pb-2">
           {filtrados.length === 0 ? (
             <Vazio>Nenhum atendimento neste funil.</Vazio>
           ) : (
@@ -373,7 +370,7 @@ export function TelaAtendimentos() {
                 key={e.id}
                 {...destino(e)}
                 className={cn(
-                  'flex w-[260px] shrink-0 flex-col gap-2 rounded-[24px] bg-secondary/70 p-3 transition-shadow',
+                  'flex w-[260px] shrink-0 flex-col gap-2.5 rounded-[24px] p-1 transition-shadow',
                   sobre === e.id && 'ring-2 ring-primary',
                 )}
               >
@@ -392,7 +389,9 @@ export function TelaAtendimentos() {
                       recolher
                     </button>
                   )}
-                  <Selo>{itens.length}</Selo>
+                  <span className="rounded-full border bg-card px-2 py-px text-xs font-semibold text-muted-foreground">
+                    {itens.length}
+                  </span>
                 </div>
                 {itens.map((a) => (
                   <Cartao
