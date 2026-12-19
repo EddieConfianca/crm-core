@@ -150,12 +150,7 @@ interface EstadoB1 {
 }
 
 type EtapaB2a =
-  | 'trabalho'
-  | 'trabalhoValor'
-  | 'maisTrabalho'
-  | 'beneficio'
-  | 'beneficioValor'
-  | 'maisBeneficio'
+  'trabalho' | 'trabalhoValor' | 'maisTrabalho' | 'beneficio' | 'beneficioValor' | 'maisBeneficio'
 
 /** Estado da conversa entre uma mensagem e outra. JSON simples (sem funções nem datas). */
 export interface EstadoDialogo {
