@@ -3,7 +3,7 @@
 import { Bell, LogOut, Search, SlidersHorizontal } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   DropdownMenu,
@@ -21,6 +21,8 @@ import { PAPEIS } from '../_lib/rotulos'
 
 // Menu no topo (canvas "nova proposta visual", 18/12): logo à esquerda, páginas numa pílula
 // cinza no centro (a ativa em grafite), busca, avisos, configurações e usuário à direita.
+// A pílula grafite desliza até a página escolhida com mola (passa um pouco e assenta) e estica
+// como uma gota no caminho, no estilo das abas do iOS. Sem animação com "reduzir movimento".
 
 const PAGINAS: { href: string; rotulo: string; contador?: 'conversas' | 'tarefas' }[] = [
   { href: '/inicio', rotulo: 'Início' },
@@ -47,6 +49,30 @@ export function MenuSuperior({
   const usuario = eu.data?.usuario
   const conta = eu.data?.conta
   const esperando = contadores.conversas ?? 0
+
+  // Página escolhida: muda no clique (a pílula sai na hora) e volta a seguir a URL depois.
+  const [alvo, setAlvo] = useState<string | null>(null)
+  useLayoutEffect(() => setAlvo(null), [caminho])
+  const ativaHref = alvo ?? PAGINAS.find((p) => caminho.startsWith(p.href))?.href ?? null
+  const trilho = useRef<HTMLElement>(null)
+  const itens = useRef(new Map<string, HTMLAnchorElement>())
+  const [lente, setLente] = useState<{ x: number; w: number; gota: number } | null>(null)
+  useLayoutEffect(() => {
+    const medir = () => {
+      const el = ativaHref ? itens.current.get(ativaHref) : undefined
+      if (!el) return setLente(null)
+      setLente((l) => ({
+        x: el.offsetLeft,
+        w: el.offsetWidth,
+        // Só estica quando a pílula muda de lugar (não no primeiro desenho nem no redimensionar).
+        gota: l && l.x !== el.offsetLeft ? l.gota + 1 : (l?.gota ?? 0),
+      }))
+    }
+    medir()
+    const ro = new ResizeObserver(medir)
+    if (trilho.current) ro.observe(trilho.current)
+    return () => ro.disconnect()
+  }, [ativaHref])
 
   async function sair() {
     setSaindo(true)
@@ -82,22 +108,44 @@ export function MenuSuperior({
       </Link>
 
       <nav
+        ref={trilho}
         aria-label="Principal"
-        className="order-last flex w-full gap-1 overflow-x-auto rounded-full bg-secondary p-1 md:order-none md:mx-auto md:w-auto"
+        className="relative order-last flex w-full gap-1 overflow-x-auto rounded-full bg-secondary p-1 md:order-none md:mx-auto md:w-auto md:overflow-visible"
       >
+        {lente && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1 bottom-1 left-0 transition-[translate,width] duration-[600ms] ease-[var(--mola-ios)] motion-reduce:transition-none"
+            style={{ translate: `${lente.x}px 0`, width: lente.w }}
+          >
+            <span
+              key={lente.gota}
+              className={cn(
+                'block size-full rounded-full bg-foreground',
+                lente.gota > 0 &&
+                  'animate-[gota_520ms_cubic-bezier(0.3,0.7,0.4,1)] motion-reduce:animate-none',
+              )}
+            />
+          </span>
+        )}
         {PAGINAS.map((p) => {
-          const ativa = caminho.startsWith(p.href)
+          const ativa = p.href === ativaHref
           const n = p.contador ? (contadores[p.contador] ?? 0) : 0
           return (
             <Link
               key={p.href}
               href={p.href}
-              aria-current={ativa ? 'page' : undefined}
+              ref={(el) => {
+                if (el) itens.current.set(p.href, el)
+                else itens.current.delete(p.href)
+              }}
+              onClick={() => setAlvo(p.href)}
+              aria-current={caminho.startsWith(p.href) ? 'page' : undefined}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full py-[9px] text-sm whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                ativa
-                  ? 'bg-foreground px-5 font-medium text-background'
-                  : 'px-4 text-foreground/75 hover:text-foreground',
+                'relative z-10 flex shrink-0 items-center gap-1.5 rounded-full px-5 py-[9px] text-sm whitespace-nowrap outline-none transition-[color,scale] duration-300 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.94] motion-reduce:transition-none',
+                ativa ? 'font-medium text-background' : 'text-foreground/75 hover:text-foreground',
+                // Sem medida ainda (primeiro desenho): a ativa pinta o próprio fundo.
+                ativa && !lente && 'bg-foreground',
               )}
             >
               {p.rotulo}
