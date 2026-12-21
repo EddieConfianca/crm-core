@@ -106,6 +106,21 @@ describe('escolha do horário', () => {
     expect(responder('não tenho', r.estado).eventos.horarioEscolhido).toEqual(HORARIOS[2])
   })
 
+  it('pelo dia e pela hora, do jeito da pessoa (21/12)', () => {
+    const escolhido = (t: string) =>
+      responder('não tenho', responder(t).estado).eventos.horarioEscolhido
+    expect(escolhido('terça às 14')).toEqual(HORARIOS[0])
+    expect(escolhido('quarta 9h')).toEqual(HORARIOS[1])
+    expect(escolhido('dia 17 às 9')).toEqual(HORARIOS[2])
+    expect(escolhido('16/12 9:00')).toEqual(HORARIOS[1])
+    // Hora que não está na lista: não entende e mostra a lista de novo.
+    expect(responder('às 10').baloes[0]).toBe(AGENDA.naoEntendi)
+  })
+
+  it('9h sozinho bate em dois horários (qua e qui): pergunta de novo', () => {
+    expect(responder('9h').baloes[0]).toBe(AGENDA.naoEntendi)
+  })
+
   it('"nenhum" ou a última opção: equipe combina outro horário', () => {
     for (const t of ['4', 'nenhum serve', 'não consigo nesses dias']) {
       const r = responder(t)

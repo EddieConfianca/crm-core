@@ -15,11 +15,15 @@ function todos(): string[] {
 }
 
 describe('textos aprovados em 09/12', () => {
-  it('abertura da Deyzi com o nome do escritório da conta, aviso LGPD e pergunta', () => {
+  it('abertura da Deyzi (revista em 21/12): um balão, pergunta aberta, aviso LGPD curto', () => {
     expect(M.inicio('Colares Assessoria Jurídica')).toEqual([
-      'Olá! Eu sou a Deyzi, assistente virtual da Colares Assessoria Jurídica.\n\nComo posso te ajudar? Me responde com o número:\n1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)\n3 - planejamento previdenciário (saber quando e como se aposentar)',
-      'Suas informações ficam só com a nossa equipe, com sigilo (LGPD). Se quiser que a gente apague seus dados, é só pedir.',
+      'Oi! Sou a Deyzi, da Colares Assessoria Jurídica 😊 Posso te ajudar com salário-maternidade, BPC para criança autista ou aposentadoria. Qual desses é o seu caso?\n\n🔒 Seus dados ficam em sigilo (LGPD).',
     ])
+    expect(M.inicio('Colares Assessoria Jurídica', 'Maria')[0]).toMatch(/^Oi, Maria! Sou a Deyzi/)
+    expect(M.WHATSAPP.pedirNome('Colares Assessoria Jurídica')).toEqual([
+      'Oi! Sou a Deyzi, da Colares Assessoria Jurídica 😊 Como posso te chamar?',
+    ])
+    expect(M.VERSAO_AVISO_LGPD).toBe('2026-12-21.1')
   })
 
   it('a Deyzi agradece no feminino e não há referências religiosas', () => {

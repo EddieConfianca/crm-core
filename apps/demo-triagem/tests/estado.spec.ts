@@ -1,4 +1,4 @@
-import { BPC, conversar } from '@crmcore/juridico'
+import { BOAS_VINDAS, BPC, conversar } from '@crmcore/juridico'
 import { describe, expect, it } from 'vitest'
 import type { ConfigDemo } from '../src/config'
 import { estadoInicial, reduzir, type Acao } from '../src/estado'
@@ -25,7 +25,8 @@ describe('voltar e recomeçar', () => {
     ]
     const e = acoes.reduce(reduzir, estadoInicial('09:59'))
     expect(e.digitadas).toEqual([{ texto: 'autismo', hora: '10:00' }])
-    expect(ultimoDoBot(e)).toBe(BPC.b1Mae[0])
+    // Recepção de 21/12: "Certo, BPC!" e a 1ª pergunta vão no mesmo balão.
+    expect(ultimoDoBot(e)).toBe(`${BOAS_VINDAS.bpc[0]} ${BPC.b1Mae[0]}`)
   })
 
   it('recomeçar zera a conversa', () => {
