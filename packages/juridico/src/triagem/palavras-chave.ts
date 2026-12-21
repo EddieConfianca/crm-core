@@ -5,7 +5,7 @@ const PALAVRAS: Record<Fluxo, RegExp> = {
   maternidade:
     /\b(maternidade|salario maternidade|gravida|gravidez|gestante|gestacao|bebe|nenem|parto|nasceu)\b/,
   bpc: /\b(autismo|autista|tea|espectro|bpc|loas)\b/,
-  planejamento: /\b(planejamento|planejar|aposentar|aposentadoria)\b/,
+  planejamento: /\b(planejamento|planejar|aposentar|aposentadoria|me aposentar)\b/,
 }
 
 /** Minúsculas e sem acento. */

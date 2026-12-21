@@ -12,6 +12,7 @@ import type { ConfigTriagem } from '../src/triagem/dialogo'
 import {
   AVISO_LGPD,
   BOAS_VINDAS,
+  INTRO_FLUXO,
   BPC,
   DESFECHO_BPC,
   inicio,
@@ -69,22 +70,24 @@ describe('nomeUtilizavel', () => {
 })
 
 describe('primeira mensagem', () => {
-  it('com nome e sem assunto: início inteiro, esperando o assunto', () => {
+  it('com nome e sem assunto: um balão com o nome, o assunto e o LGPD (21/12)', () => {
     const [p] = conversa('Maria', 'Oi, bom dia')
-    expect(p!.baloes).toEqual(inicio(CONFIG.nomeEscritorio))
+    expect(p!.baloes).toEqual(inicio(CONFIG.nomeEscritorio, 'Maria'))
+    expect(p!.baloes).toEqual([
+      `Oi, Maria! Sou a Deyzi, da ${CONFIG.nomeEscritorio} 😊 ${PERGUNTA_ASSUNTO}\n\n${AVISO_LGPD}`,
+    ])
     expect(p!.estado).toMatchObject({ etapa: 'triagem', nome: 'Maria' })
     expect(p!.pergunta?.passo).toBe('B0')
     expect(p!.eventos).toEqual({})
   })
 
-  it('com nome e já dizendo o assunto: saudação, LGPD e a primeira pergunta do fluxo', () => {
+  it('com nome e já dizendo o assunto: um balão só com a primeira pergunta (21/12)', () => {
     const [p] = conversa('Maria', 'Oi, tô grávida e queria saber da maternidade')
     expect(p!.baloes).toEqual([
-      saudacao(CONFIG.nomeEscritorio),
-      AVISO_LGPD,
-      ...BOAS_VINDAS.maternidade,
-      ...MATERNIDADE.situacao,
+      `${saudacao(CONFIG.nomeEscritorio, 'Maria')} ${INTRO_FLUXO.maternidade} ${MATERNIDADE.situacao[0]}\n\n${AVISO_LGPD}`,
     ])
+    expect(p!.baloes[0]).not.toMatch(/\n1 - /)
+    expect(p!.baloes[0]).not.toContain(BOAS_VINDAS.maternidade[0])
     expect(p!.baloes).not.toContain(PERGUNTA_ASSUNTO)
     expect(p!.eventos).toEqual({ fluxo: 'maternidade' })
     expect(p!.pergunta?.passo).toBe('M1')
@@ -100,7 +103,7 @@ describe('primeira mensagem', () => {
 
   it('só com mídia (texto null): início inteiro', () => {
     const [p] = conversa('Maria', null)
-    expect(p!.baloes).toEqual(inicio(CONFIG.nomeEscritorio))
+    expect(p!.baloes).toEqual(inicio(CONFIG.nomeEscritorio, 'Maria'))
   })
 })
 
@@ -109,12 +112,9 @@ describe('pedido de nome', () => {
     const [p1, p2] = conversa('🌸', 'meu filho é autista', 'Joana')
     expect(p1!.baloes).toEqual(WHATSAPP.pedirNome(CONFIG.nomeEscritorio))
     expect(p1!.estado).toMatchObject({ etapa: 'nome', pendente: 'meu filho é autista' })
+    expect(p1!.baloes).toHaveLength(1)
     expect(p2!.baloes).toEqual([
-      WHATSAPP.agradecerNome('Joana'),
-      AVISO_LGPD,
-      ...BOAS_VINDAS.bpc,
-      BPC.b1Intro,
-      ...BPC.b1Mae,
+      `${WHATSAPP.agradecerNome('Joana')} ${INTRO_FLUXO.bpc} ${BPC.b1Mae[0]}\n\n${AVISO_LGPD}`,
     ])
     expect(p2!.eventos).toEqual({ nome: 'Joana', fluxo: 'bpc' })
     expect(p2!.estado).toMatchObject({ etapa: 'triagem', nome: 'Joana', pendente: null })
@@ -122,7 +122,7 @@ describe('pedido de nome', () => {
 
   it('1ª mensagem sem assunto: depois do nome pergunta o assunto', () => {
     const [, p2] = conversa(null, 'oi', 'Joana')
-    expect(p2!.baloes).toEqual([WHATSAPP.agradecerNome('Joana'), AVISO_LGPD, PERGUNTA_ASSUNTO])
+    expect(p2!.baloes).toEqual([`Prazer, Joana! ${PERGUNTA_ASSUNTO}\n\n${AVISO_LGPD}`])
     expect(p2!.pergunta?.passo).toBe('B0')
   })
 
@@ -132,7 +132,7 @@ describe('pedido de nome', () => {
     expect(p2!.entendeu).toBe(false)
     expect(p2!.pergunta).toBeNull()
     // Sem saudação de novo; a resposta já diz o assunto.
-    expect(p3!.baloes[0]).toBe(AVISO_LGPD)
+    expect(p3!.baloes).toEqual([`${INTRO_FLUXO.bpc} ${BPC.b1Mae[0]}\n\n${AVISO_LGPD}`])
     expect(p3!.eventos).toEqual({ fluxo: 'bpc' })
     expect(p3!.estado.nome).toBeNull()
   })

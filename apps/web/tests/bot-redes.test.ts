@@ -142,7 +142,7 @@ describe('bot no Instagram e no Facebook', () => {
     expect(ids1).toHaveLength(1)
     await bot.processar(ids1[0]!)
     expect(meta.enviadas.length).toBeGreaterThan(0)
-    expect(meta.enviadas[0]!.texto).toContain(inicio('Colares')[0]!.split('\n')[0]!)
+    expect(meta.enviadas[0]!.texto).toContain(inicio('Colares', 'Ana Insta')[0]!.split('\n')[0]!)
     expect(meta.enviadas.every((e) => e.canal === 'instagram' && e.id === pessoa)).toBe(true)
 
     const [c] = await sql<

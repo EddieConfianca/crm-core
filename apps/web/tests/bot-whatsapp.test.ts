@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   BPC,
   DESFECHO_BPC,
-  inicio,
   VERSAO_AVISO_LGPD,
   WHATSAPP,
   type PerguntaAberta,
@@ -330,8 +329,10 @@ describe('bot de triagem', () => {
       'não',
     )
     const textos = evolution.enviadas.map((e) => e.texto)
-    expect(textos.slice(0, inicio(nomeEscritorio).length)).toEqual([...inicio(nomeEscritorio)])
-    expect(textos).toContain(BPC.b1Intro)
+    // Recepção de 21/12: um balão só com o cumprimento, a pergunta e o aviso LGPD.
+    expect(textos[0]).toMatch(new RegExp(`^Oi.*Sou a Deyzi, da ${nomeEscritorio}`))
+    expect(textos[0]).toContain('(LGPD).')
+    expect(textos.some((t) => t.includes(BPC.b1Mae[0]!))).toBe(true)
     expect(textos.slice(-DESFECHO_BPC.sem_laudo.length)).toEqual([...DESFECHO_BPC.sem_laudo])
     expect(new Set(evolution.enviadas.map((e) => e.numero))).toEqual(new Set([numero]))
 
@@ -422,7 +423,9 @@ describe('bot de triagem', () => {
     expect(evolution.enviadas.map((e) => e.texto)).toEqual([...WHATSAPP.pedirNome(nomeEscritorio)])
     const r2 = await bot.receber(texto(numero, 'meu nome é joana silva', { nome: '🌸' }))
     await bot.processar(r2!.conversaId)
-    expect(evolution.enviadas.map((e) => e.texto)).toContain(WHATSAPP.agradecerNome('Joana Silva'))
+    expect(
+      evolution.enviadas.some((e) => e.texto.startsWith(WHATSAPP.agradecerNome('Joana Silva'))),
+    ).toBe(true)
     const [ct] = await sql<{ nome: string }[]>`
       select ct.nome from contato ct join conversa c on c.contato_id = ct.id
       where c.id = ${r!.conversaId}
@@ -436,8 +439,8 @@ describe('bot de triagem', () => {
     await bot.receber(texto(numero, 'é sobre autismo do meu filho'))
     await bot.processar(r!.conversaId)
     const textos = evolution.enviadas.map((e) => e.texto)
-    expect(textos).toContain(BPC.b1Intro)
-    expect(textos).not.toContain(WHATSAPP.pedirNome(nomeEscritorio)[1])
+    expect(textos.some((t) => t.includes(BPC.b1Mae[0]!))).toBe(true)
+    expect(textos.some((t) => t.includes('Como posso te chamar'))).toBe(false)
     evolution.enviadas = []
     await bot.processar(r!.conversaId)
     expect(evolution.enviadas).toEqual([])
@@ -632,7 +635,7 @@ describe('bot de triagem', () => {
     ev.enviadas = []
     await comIa.receber(webhook(numero, { audioMessage: { seconds: 4 } }))
     await comIa.processar(r!.conversaId)
-    expect(ev.enviadas.map((e) => e.texto)).toContain(BPC.b1Intro)
+    expect(ev.enviadas.some((e) => e.texto.includes(BPC.b1Mae[0]!))).toBe(true)
     const msgs = await mensagensDe(r!.conversaId)
     expect(msgs.find((m) => m.conteudo === 'é sobre o autismo do meu filho')).toBeTruthy()
   })

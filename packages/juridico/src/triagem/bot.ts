@@ -22,14 +22,16 @@ import {
 import { descreverHorario, type Intervalo } from '../agenda/horarios'
 import {
   AGENDA,
-  AVISO_LGPD,
+  balaoDeAbertura,
+  BOAS_VINDAS,
   DESFECHO_PLANEJAMENTO,
+  INTRO_FLUXO,
   PERGUNTA_ASSUNTO,
   REUNIAO,
   saudacao,
   WHATSAPP,
 } from './mensagens'
-import { interpretarEscolha, type OpcaoTexto } from './interpretar'
+import { interpretarEscolha, type Interpretacao, type OpcaoTexto } from './interpretar'
 import { detectarFluxo, normalizar, type Fluxo } from './palavras-chave'
 
 type Baloes = readonly string[]
@@ -169,7 +171,10 @@ function semPergunta(estado: EstadoBot, baloes: Baloes, eventos: EventosBot = {}
   return { estado, baloes, entendeu: true, pergunta: null, leitura: null, eventos }
 }
 
-/** Abre a triagem: início do motor e, se a mensagem já diz o assunto, a primeira pergunta. */
+/**
+ * Abre a triagem num balão só (recepção de 21/12): cumprimento, o assunto (ou a 1ª pergunta,
+ * se a mensagem já diz o assunto) e o aviso LGPD na última linha.
+ */
 function abrir(
   base: EstadoBot,
   texto: string | null,
@@ -178,32 +183,29 @@ function abrir(
   eventos: EventosBot,
 ): PassoBot {
   const inicio = iniciarDialogo(config)
-  // primeiroBalao: null = início normal; texto = no lugar da saudação ("Prazer, Maria!");
-  // '' = sem a saudação (o bot já cumprimentou ao pedir o nome).
+  // primeiroBalao: null = início normal (saudação com o nome); texto = no lugar da saudação
+  // ("Prazer, Maria!"); '' = sem cumprimento (o bot já cumprimentou ao pedir o nome).
   const cumprimento =
-    primeiroBalao === null
-      ? [saudacao(config.nomeEscritorio)]
-      : primeiroBalao
-        ? [primeiroBalao]
-        : []
-  if (texto && detectarFluxo(texto)) {
+    primeiroBalao === null ? saudacao(config.nomeEscritorio, base.nome) : primeiroBalao
+  const fluxo = texto ? detectarFluxo(texto) : null
+  if (texto && fluxo) {
     const p = responderDialogo(inicio.estado, texto, config, FIM_WHATSAPP)
+    // O motor devolve "Certo, salário-maternidade! <1ª pergunta>"; aqui a pessoa já disse o
+    // assunto, então troca pelo "Vou te ajudar com…".
+    const [primeiro = '', ...resto] = p.baloes
+    const corpo = primeiro.replace(BOAS_VINDAS[fluxo][0]!, INTRO_FLUXO[fluxo])
     return {
       estado: { ...base, etapa: 'triagem', pendente: null, dialogo: p.estado },
-      // Sem a pergunta do assunto: a pessoa já disse.
-      baloes: [...cumprimento, AVISO_LGPD, ...p.baloes],
+      baloes: [balaoDeAbertura(cumprimento, corpo), ...resto],
       entendeu: true,
       pergunta: p.pergunta,
       leitura: p.leitura,
       eventos: { ...eventos, fluxo: p.estado.fluxo ?? undefined },
     }
   }
-  // Início normal: saudação e opções no 1º balão, aviso LGPD no 2º (inicio.baloes).
-  const abertura =
-    primeiroBalao === null ? inicio.baloes : [...cumprimento, AVISO_LGPD, PERGUNTA_ASSUNTO]
   return {
     estado: { ...base, etapa: 'triagem', pendente: null, dialogo: inicio.estado },
-    baloes: abertura,
+    baloes: [balaoDeAbertura(cumprimento, PERGUNTA_ASSUNTO)],
     entendeu: true,
     pergunta: inicio.pergunta,
     leitura: null,
@@ -415,9 +417,64 @@ function responderEmail(
   }
 }
 
+const DIA_DA_SEMANA: [RegExp, string][] = [
+  [/\bseg(unda)?\b/, 'segunda'],
+  [/\bter(ca)?\b/, 'terca'],
+  [/\bqua(rta)?\b/, 'quarta'],
+  [/\bqui(nta)?\b/, 'quinta'],
+  [/\bsex(ta)?\b/, 'sexta'],
+  [/\bsab(ado)?\b/, 'sabado'],
+  [/\bdom(ingo)?\b/, 'domingo'],
+]
+
+/**
+ * Horário dito do jeito da pessoa (21/12): "terça às 10", "quinta 14h30", "dia 17 às 9".
+ * Filtra os horários oferecidos pelo dia da semana, pela data e pela hora; vale só se sobrar um.
+ */
+function horarioPorTexto(texto: string, a: EstadoAgenda): number | null {
+  const t = normalizar(texto)
+  if (/^\s*\d{1,2}\s*$/.test(t)) return null // só o número da opção: fica com a lista
+  const descritos = a.horarios.map((h) => {
+    const d = normalizar(descreverHorario(h.inicio, a.fuso)) // "terca, 15/12, as 14h30"
+    const m = /^(\S+), (\d{2})\/(\d{2}), as (\d{1,2})h(\d{2})?$/.exec(d)
+    return m
+      ? { dia: m[1]!, data: Number(m[2]), hora: Number(m[4]), minuto: Number(m[5] ?? 0) }
+      : null
+  })
+  let candidatos = descritos.map((_, i) => i).filter((i) => descritos[i])
+  let filtrou = false
+  const semana = DIA_DA_SEMANA.find(([re]) => re.test(t))?.[1]
+  if (semana) {
+    candidatos = candidatos.filter((i) => descritos[i]!.dia === semana)
+    filtrou = true
+  }
+  const data = /\b(?:dia\s+)?(\d{1,2})\/(\d{1,2})\b|\bdia\s+(\d{1,2})\b/.exec(t)
+  if (data) {
+    const dia = Number(data[1] ?? data[3])
+    candidatos = candidatos.filter((i) => descritos[i]!.data === dia)
+    filtrou = true
+  }
+  const hora =
+    /\b(?:as|a)\s+(\d{1,2})(?:\s*h|:)?\s*(\d{2})?\b/.exec(t) ??
+    /\b(\d{1,2})\s*(?:h|:|horas?)\s*(\d{2})?\b/.exec(t)
+  if (hora) {
+    const h = Number(hora[1])
+    const min = Number(hora[2] ?? 0)
+    candidatos = candidatos.filter(
+      (i) => descritos[i]!.hora === h && (!hora[2] || descritos[i]!.minuto === min),
+    )
+    filtrou = true
+  }
+  return filtrou && candidatos.length === 1 ? candidatos[0]! : null
+}
+
 function responderAgenda(estado: EstadoBot, a: EstadoAgenda, texto: string): PassoBot {
   if (a.escolhido) return responderEmail(estado, a, a.escolhido, texto)
-  const r = interpretarEscolha(texto, opcoesDeHorario(a))
+  const porTexto = horarioPorTexto(texto, a)
+  const r: Interpretacao<number | 'nenhum'> =
+    porTexto !== null
+      ? { tipo: 'ok', valor: porTexto }
+      : interpretarEscolha(texto, opcoesDeHorario(a))
   if (r.tipo === 'ok' && r.valor !== 'nenhum' && a.email) {
     return semPergunta(estado, [], { horarioEscolhido: a.horarios[r.valor]!, email: a.email })
   }

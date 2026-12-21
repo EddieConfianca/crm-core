@@ -857,6 +857,19 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** animação de mola no seletor de páginas (dono, 18/12).
 - **Pendências:** nenhuma.
 
+### 21/12 — PR #53: recepção da Deyzi em 1 balão, perguntas abertas (E8)
+
+- **O que mudou:** pedido do dono. A recepção mandava até 6 balões antes de a pessoa poder responder, e isso afastava clientes. Agora:
+  - **Chegada em 1 balão só:** cumprimento com o nome ("Oi, Maria! Sou a Deyzi, da … 😊"). Em seguida, ou a pergunta do assunto ("Posso te ajudar com salário-maternidade, BPC para criança autista ou aposentadoria. Qual desses é o seu caso?"), ou, se a 1ª mensagem já diz o assunto, "Vou te ajudar com…" com a 1ª pergunta. Na última linha, o aviso LGPD curto.
+  - **Aviso LGPD curto:** "🔒 Seus dados ficam em sigilo (LGPD)." Versão do aviso gravada no consentimento: `2026-12-21.1`.
+  - **Pedido de nome:** também em 1 balão. Depois do nome, "Prazer, Maria!" vem no mesmo balão do assunto.
+  - **Depois da escolha:** "Certo, BPC!" e a 1ª pergunta no mesmo balão.
+  - **Perguntas de escolha sem lista numerada:** situação (grávida/nasceu), atividade sem carteira e saída do emprego são perguntas abertas. A lista numerada só aparece quando a Deyzi não entende (as duas primeiras falhas mostram a lista).
+  - **Mais jeitos de responder:** "tive", "ganhei", "3 meses", "barriga", "me aposentar" etc.
+  - **Horários da agenda:** valem por dia e hora ("terça às 14", "quarta 9h", "dia 17 às 9", "16/12 9:00"). Só escolhe quando sobra um horário.
+- **Decisões:** recepção em 1 balão, perguntas abertas com a lista numerada só quando a Deyzi não entende, emojis 😊 e 🔒 mantidos, aviso LGPD curto (dono, 21/12).
+- **Pendências:** enxugar também os finais com 3 a 5 balões (sem direito no salário-maternidade, sem laudo no BPC), se o dono aprovar.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -948,3 +961,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 18/12 | Visual grafite + violeta no lugar do vidro; menu lateral; Kit de Marca com cor por conta aplicada em todas as telas; Início com números reais (`GET /inicio/resumo`), card sem dado zerado | Dono | `apps/web/app/globals.css`, `apps/web/lib/tema.ts`, `secao-marca.tsx`, `lib/api/recursos/inicio.ts`; PR #48 |
 | 18/12 | Fim do planejamento sem agenda: um balão curto com o nome que já pergunta o dia e o horário; "Anotado!" quando a pessoa responde | Dono | `packages/juridico/src/triagem/mensagens.ts` (`DESFECHO_PLANEJAMENTO`, `depoisDoPlanejamento`); PR #49 |
 | 18/12 | Só menu no topo; telas seguem as pranchas do canvas; mudança visual só com comparação lado a lado antes do merge | Dono | `menu-superior.tsx`, telas de `(juridico)/(app)`; PR #50 |
+| 21/12 | Recepção da Deyzi em 1 balão; perguntas abertas, lista numerada só quando não entende; emojis 😊 e 🔒; aviso LGPD curto (versão `2026-12-21.1`) | Dono | `packages/juridico/src/triagem/mensagens.ts`; PR #53 |
