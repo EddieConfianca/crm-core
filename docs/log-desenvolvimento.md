@@ -39,6 +39,15 @@ n8n; motor de diálogo da demo em `packages/juridico`; desfecho pelo `packages/r
 com `BOT_ATIVO=false`: registra as mensagens em Conversas e só responde depois que o dono aprovar
 os textos e ligar a chave. **M8 fechado em 09/12, ~16:30:** o dono ligou `BOT_ATIVO=true` e a Deyzi respondeu no número do bot. Sem piloto fechado: por decisão do dono, atende em produção quem mandar mensagem (tráfego pago).
 
+**Estado em 18/12 (fim do dia):**
+- **Atendimento:** a Deyzi atende WhatsApp, Instagram e Facebook. Faz triagem de salário-maternidade, BPC/LOAS e planejamento previdenciário. Marca reunião no Google Agenda do advogado quando a agenda está conectada e manda lembretes de follow-up.
+- **Visual:** o CRM ganhou o visual "grafite + violeta" com menu no topo e telas fiéis ao canvas (#48, #50, #51). A cor é por conta (Kit de Marca).
+- **Documentação nova:**
+  - [`frontend.md`](frontend.md): como o app é montado e a prévia local para conferir telas;
+  - [`identidade-visual.md`](identidade-visual.md): manual de cores, tipos, componentes, movimento e voz;
+  - [`infra/local/MIGRAR.md`](../infra/local/MIGRAR.md): pacote para levar a operação para outro PC (`exportar.ps1` e `importar.ps1`).
+- **Próximo:** M9 (MVP com leads reais), conectar a agenda do Dr. Antonio e Meta CAPI (adiado pelo dono).
+
 | Data | Marco | Status | PRs |
 | --- | --- | --- | --- |
 | 30/11 | Repositório criado com docs do core, alinhamento, roteiros e CLAUDE.md | feito | — |
@@ -73,6 +82,8 @@ os textos e ligar a chave. **M8 fechado em 09/12, ~16:30:** o dono ligou `BOT_AT
 | 09/12 | Recuperação de senha por e-mail (Resend), troca de senha em Configurações e plano B `redefinir-senha.ps1` (E7) | feito; chave do Resend no PC e e-mail testado pelo dono | #23 |
 | 09/12 | Bot de triagem no WhatsApp: webhook da Evolution direto no app, motor de diálogo em `packages/juridico`, CRM no desfecho, IA Groq opcional (E8) | feito; textos aprovados e bot ligado em 09/12 | #26 |
 | 09/12 | **M8 Bot respondendo no número novo (F1):** Deyzi no ar em produção, sem piloto fechado (decisão do dono) | feito | #26 a #28 |
+| 18/12 | Visual grafite + violeta, Kit de Marca, menu no topo e telas fiéis ao canvas (E10) | feito | #48, #50, #51 |
+| 18/12 | Docs do frontend, manual de identidade visual e pacote de migração para outro PC (E7, E10) | feito | #52 |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
 | — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
 | — | M11 Intimações e prazos no CRM (LinkLei desligado) (F3) | pendente | — |
@@ -220,7 +231,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Objetivo:** servidor do piloto rodando Supabase auto-hospedado, app, n8n e Evolution, com backup, publicado no domínio.
 - **Fase:** F0 (marco M7).
 - **Status:** **M7 feito em 08/12** — pacote de infra feito (#17), corrigido para portas reservadas do Windows (#18), no ar no PC do escritório desde 08/12 (#19), publicado em `https://crm.colaresjur.com.br` pelo túnel desde 08/12, 17:20 (#21) e, depois do setup com as telas do #22, **o dono entrou no domínio com o login dele**. Recuperação e troca de senha com e-mail pelo Resend no código (#23). Pendências operacionais (não bloqueiam a F1): chave do Resend e domínio verificado no PC, backup agendado e testado, monitor de disponibilidade, BitLocker e PC sem suspender.
-- **PRs:** #17, #18, #19, #20, #21, #23.
+- **PRs:** #17, #18, #19, #20, #21, #23, #52 (pacote de migração para outro PC: `exportar.ps1`, `importar.ps1`, `MIGRAR.md`).
 - **Mudança de 07/12 (dono):** sai a VM Oracle (travou o upgrade da conta e ficou sem capacidade; conta cancelada, chamado de estorno aberto); Hostinger descartada por custo e mantida como plano B mensal. Servidor = PC Windows 11 do dono com Docker Desktop (WSL2), exposto pelo Cloudflare Tunnel em `crm.colaresjur.com.br` (zona criada na Cloudflare; nameservers `cheryl`/`jaziel` trocados no Registro.br em 08/12, aguardando a zona ficar Active). Só piloto fechado: PC desligado = sistema fora.
 - **Entregas:**
   - #17: `infra/local/` com `docker-compose.yml` (Supabase mínimo: db, auth, rest, kong, meta, studio; app standalone; n8n; Evolution + Redis; cloudflared por perfil), portas só em `127.0.0.1`, volumes nomeados, `restart: unless-stopped`, limites de memória; `.env.example`; `setup.ps1` idempotente (segredos, JWT anon/service, bancos do n8n e da Evolution, migrations, login do dono, seed da conta mestre); `backup.ps1` (pg_dump diário com rotação e tarefa no Agendador) e `db/restaurar.sh`; README para leigo; `apps/web/Dockerfile`.
@@ -257,7 +268,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
 - **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22; automações pendentes. Visual grafite + violeta, Kit de Marca e Início novo no #48.
-- **PRs:** #14, #22, #23 (Segurança), #30 (soft UI), #31 (vidro líquido em CSS), #48 (visual grafite + violeta, Kit de Marca, Início novo).
+- **PRs:** #14, #22, #23 (Segurança), #30 (soft UI), #31 (vidro líquido em CSS), #48 (visual grafite + violeta, Kit de Marca, Início novo), #50 (telas fiéis ao canvas, menu no topo), #51 (mola no menu), #52 (docs do frontend e identidade visual).
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
@@ -857,6 +868,27 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** animação de mola no seletor de páginas (dono, 18/12).
 - **Pendências:** nenhuma.
 
+### 18/12 — PR #52: docs do frontend, manual de identidade visual e pacote de migração (E7, E10)
+
+- **O que mudou:** pedido do dono.
+  - [`docs/frontend.md`](frontend.md) explica:
+    - stack, onde fica cada coisa e as peças compartilhadas;
+    - regras do frontend e o Kit de Marca;
+    - como fazer ou mudar uma tela (sempre a partir da prancha do canvas);
+    - a **prévia local** (`apps/web/scripts/previa`: servidor falso com dados de exemplo e `foto.py`), usada para comparar telas com o canvas antes do merge;
+    - de onde cada tela tira os dados.
+  - [`docs/identidade-visual.md`](identidade-visual.md) é o manual do visual "grafite + violeta": princípios, cores (neutras, da marca e de situação, com contraste), tipografia, forma e espaço, componentes, movimento, voz dos textos, faça/não faça e um checklist de revisão.
+  - **Pacote de migração:** `infra/local/exportar.ps1` roda no PC antigo. Ele:
+    - para o site, o bot e o túnel;
+    - copia o banco (CRM, n8n, Evolution), a sessão do WhatsApp, os dados do n8n e o `.env`;
+    - escreve um manifesto com SHA-256;
+    - deixa o PC antigo parado e com as tarefas automáticas desligadas;
+    - com `-ManterLigado`, faz só um ensaio e religa tudo.
+  - `infra/local/importar.ps1` roda no PC novo. Ele confere o pacote, restaura o `.env`, o banco e os volumes e roda o `setup.ps1`.
+  - Manual passo a passo em [`infra/local/MIGRAR.md`](../infra/local/MIGRAR.md): pendrive com BitLocker To Go, ensaio, exportar, importar, conferir, fechar o PC antigo, voltar atrás e perguntas comuns.
+  - As abas em pílula usam a mesma mola do menu (`--mola-ios`).
+- **Decisões:** migração por pacote com os dois PCs nunca ligados ao mesmo tempo (o túnel e o WhatsApp não podem atender em dois lugares); a sessão do WhatsApp vai no pacote para não ler o QR code de novo (18/12).
+- **Pendências:** testar o pacote numa migração real (os scripts PowerShell não rodam no CI).
 ### 21/12 — PR #53: recepção da Deyzi em 1 balão, perguntas abertas (E8)
 
 - **O que mudou:** pedido do dono. A recepção mandava até 6 balões antes de a pessoa poder responder, e isso afastava clientes. Agora:
@@ -961,4 +993,5 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 18/12 | Visual grafite + violeta no lugar do vidro; menu lateral; Kit de Marca com cor por conta aplicada em todas as telas; Início com números reais (`GET /inicio/resumo`), card sem dado zerado | Dono | `apps/web/app/globals.css`, `apps/web/lib/tema.ts`, `secao-marca.tsx`, `lib/api/recursos/inicio.ts`; PR #48 |
 | 18/12 | Fim do planejamento sem agenda: um balão curto com o nome que já pergunta o dia e o horário; "Anotado!" quando a pessoa responde | Dono | `packages/juridico/src/triagem/mensagens.ts` (`DESFECHO_PLANEJAMENTO`, `depoisDoPlanejamento`); PR #49 |
 | 18/12 | Só menu no topo; telas seguem as pranchas do canvas; mudança visual só com comparação lado a lado antes do merge | Dono | `menu-superior.tsx`, telas de `(juridico)/(app)`; PR #50 |
+| 18/12 | Migração de PC por pacote (`exportar.ps1`/`importar.ps1`), com o PC antigo parado antes do novo subir e a sessão do WhatsApp no pacote | Claude (pedido do dono) | `infra/local/MIGRAR.md`; PR #52 |
 | 21/12 | Recepção da Deyzi em 1 balão; perguntas abertas, lista numerada só quando não entende; emojis 😊 e 🔒; aviso LGPD curto (versão `2026-12-21.1`) | Dono | `packages/juridico/src/triagem/mensagens.ts`; PR #53 |
