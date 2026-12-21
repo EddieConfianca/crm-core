@@ -1,5 +1,6 @@
 # Foto de uma tela da prévia local (docs/frontend.md, "Prévia local").
 #   python3 foto.py /conversas conversas.png [altura]
+# CLICAR='seletor||outro' clica antes da foto (ex.: abrir um menu).
 # Precisa do Playwright para Python e de um Chrome (CHROME=/caminho; padrão /usr/bin/google-chrome).
 import os, sys, json, base64, time
 from playwright.sync_api import sync_playwright
@@ -13,5 +14,8 @@ with sync_playwright() as p:
     pg.clock.set_fixed_time(1797618000)  # relógio fixo: 18/12/2026 15:20 (São Paulo), igual aos dados de exemplo
     pg.goto("http://127.0.0.1:3000"+sys.argv[1], wait_until="networkidle", timeout=120000)
     pg.wait_for_timeout(1500)
+    for alvo in filter(None, os.environ.get("CLICAR", "").split("||")):
+        pg.locator(alvo).first.click()
+        pg.wait_for_timeout(600)
     pg.screenshot(path=sys.argv[2], full_page=True)
     b.close()

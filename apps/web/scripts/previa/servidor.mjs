@@ -126,12 +126,14 @@ const reunioes = [
   descricao: 'Link: https://meet.google.com/abc-defg-hij',
 }))
 const etapas = [
-  ['Novo lead', 'aberta'],
-  ['Com a Deyzi', 'aberta'],
+  ['Triagem pelo bot', 'aberta'],
+  ['Com a equipe', 'aberta'],
   ['Qualificado', 'aberta'],
-  ['Reunião', 'aberta'],
-  ['Contrato', 'ganha'],
-  ['Perdido', 'perdida'],
+  ['Reunião agendada', 'aberta'],
+  ['Contrato enviado', 'aberta'],
+  ['Contrato assinado', 'ganha'],
+  ['Desqualificado', 'perdida'],
+  ['Não fechou', 'perdida'],
 ].map(([n, t], i) => ({ id: 'e' + i, pipelineId: 'p1', nome: n, tipo: t, ordem: i, cor: null }))
 const servicos = [
   { id: 's1', nome: 'Planejamento', cor: '#7c3aed', ativo: true, ordem: 0 },
@@ -158,7 +160,7 @@ const negocios = nomes
     contato: { id: 'ct' + i, nome: n },
     empresa: null,
     servico: servicos[i % 3],
-    etapa: etapas[i % 5],
+    etapa: etapas[i ? i % 5 : 3],
   }))
 function api(p, q, metodo) {
   if (p === '/auth/me') return { usuario: U, conta: CONTA, permissoes: {} }
@@ -288,6 +290,8 @@ function api(p, q, metodo) {
     }
   }
   if (p === '/negocios') return pag(negocios)
+  m = p.match(/^\/negocios\/([^/]+)(\/mover)?$/)
+  if (m) return negocios.find((n) => n.id === m[1]) ?? negocios[0]
   m = p.match(/^\/contatos\/([^/]+)$/)
   if (m) {
     const tel = {
