@@ -116,6 +116,12 @@ Para tirar a foto de uma tela, com o relógio fixo em 18/12/2026 15:20, igual ao
 python3 scripts/previa/foto.py /conversas conversas.png 900
 ```
 
+Para fotografar um menu ou uma caixa aberta, passe os cliques em `CLICAR` (seletores do Playwright, separados por `||`):
+
+```bash
+CLICAR='[aria-label^="Etapa do funil"]' python3 scripts/previa/foto.py "/conversas?id=cv0" menu.png 900
+```
+
 Observações:
 
 - **Endpoint sem dado de exemplo:** aparece no terminal do servidor como `SEM FIXTURE` e responde lista vazia. Para incluir o dado, acrescente o endpoint na função `api()` de `servidor.mjs`.

@@ -267,8 +267,8 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
-- **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22; automações pendentes. Visual grafite + violeta, Kit de Marca e Início novo no #48.
-- **PRs:** #14, #22, #23 (Segurança), #30 (soft UI), #31 (vidro líquido em CSS), #48 (visual grafite + violeta, Kit de Marca, Início novo), #50 (telas fiéis ao canvas, menu no topo), #51 (mola no menu), #52 (docs do frontend e identidade visual).
+- **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22; automações pendentes. Visual grafite + violeta, Kit de Marca e Início novo no #48. Etapa do funil (qualificar/desqualificar) direto na conversa no #54.
+- **PRs:** #14, #22, #23 (Segurança), #30 (soft UI), #31 (vidro líquido em CSS), #48 (visual grafite + violeta, Kit de Marca, Início novo), #50 (telas fiéis ao canvas, menu no topo), #51 (mola no menu), #52 (docs do frontend e identidade visual), #54 (etapa do funil na conversa).
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
@@ -902,6 +902,24 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** recepção em 1 balão, perguntas abertas com a lista numerada só quando a Deyzi não entende, emojis 😊 e 🔒 mantidos, aviso LGPD curto (dono, 21/12).
 - **Pendências:** enxugar também os finais com 3 a 5 balões (sem direito no salário-maternidade, sem laudo no BPC), se o dono aprovar.
 
+### 21/12 — PR #54: etapa do funil no topo da conversa (E10)
+
+- **O que mudou:** pedido do dono, para qualificar ou desqualificar o lead sem sair da conversa.
+  - **Seletor de etapa** no topo da conversa, ao lado do nome. Mostra a etapa atual. Ao clicar, abre a lista das etapas do funil com a atual marcada; escolher outra move o atendimento na hora (rota `mover`, com auditoria e histórico).
+  - **Contrato assinado** fica separado no fim da lista e marca o atendimento como ganho (rota `ganhar`).
+  - **Desqualificar** fica em vermelho no fim da lista. Abre uma caixa com os motivos de perda que a ficha do atendimento já usa (Desqualificado pela triagem, Não respondeu, Escolheu outro escritório, Desistiu, Outro) e uma observação opcional; grava em "motivo da perda" (rota `perder`). A conversa continua aberta.
+  - **Conversa sem atendimento:** o seletor usa o atendimento da triagem ou, sem ele, o mais recente do cliente. Sem nenhum, escolher uma etapa cria o atendimento no funil padrão, já nessa etapa.
+  - Sem mudança no banco nem na API. Funções puras em `apps/web/lib/funil.ts` (agrupar etapas, força da cor, texto do motivo), com teste.
+  - Canvas: quadro novo "Conversas · etapa do funil" e o seletor no quadro Conversas, com as etapas e os motivos reais. Comparação lado a lado canvas × código feita antes do merge.
+  - Prévia local: etapas reais do funil nos dados de exemplo, `GET /negocios/:id` e `CLICAR=` no `foto.py` para fotografar menus abertos.
+- **Decisões:** desqualificar usa a mesma lista de motivos da ficha do atendimento, para os relatórios não terem duas listas (21/12).
+- **Pendências (comparação canvas × código de 21/12):**
+  - Início: alternância Semana/Mês/Ano e linha da meta em Contratos; selo "No ar" na Triagem da Deyzi; próxima reunião em destaque com botão Meet e horário livre na Agenda de hoje; botão "Conversa" e selo "Deyzi" nas tarefas.
+  - Jornada: cartões com canal, tempo e situação ("Pergunta 3 de 5", "Espera a equipe · 1 h") em vez de valor e data; filtro por assunto em pílulas; reunião de hoje em destaque; botão "Novo lead".
+  - Agenda: reunião atual em destaque com "Entrar no Meet" e "Conversa"; visão Dia; horários livres em formato curto ("Hoje 16:00").
+  - Ficha do cliente: cartão Documentos (pedir documento), CPF "guardado cifrado" e cidade; tarefas com marcador redondo.
+  - Kit de Marca: campo "Nome que aparece no menu"; rosca de 86% na prévia de gráficos.
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -995,3 +1013,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 18/12 | Só menu no topo; telas seguem as pranchas do canvas; mudança visual só com comparação lado a lado antes do merge | Dono | `menu-superior.tsx`, telas de `(juridico)/(app)`; PR #50 |
 | 18/12 | Migração de PC por pacote (`exportar.ps1`/`importar.ps1`), com o PC antigo parado antes do novo subir e a sessão do WhatsApp no pacote | Claude (pedido do dono) | `infra/local/MIGRAR.md`; PR #52 |
 | 21/12 | Recepção da Deyzi em 1 balão; perguntas abertas, lista numerada só quando não entende; emojis 😊 e 🔒; aviso LGPD curto (versão `2026-12-21.1`) | Dono | `packages/juridico/src/triagem/mensagens.ts`; PR #53 |
+| 21/12 | Etapa do funil no topo da conversa; desqualificar usa os mesmos motivos de perda da ficha do atendimento | Dono / Claude | `conversas/seletor-etapa.tsx`, `lib/funil.ts`; PR #54 |

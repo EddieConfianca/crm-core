@@ -31,6 +31,7 @@ import {
   STATUS_CONVERSA,
   triagemConcluida,
 } from '../../_lib/rotulos'
+import { SeletorEtapa } from './seletor-etapa'
 import type {
   CanalConversa,
   Conversa,
@@ -571,6 +572,7 @@ function DetalheConversa({
             <span aria-hidden="true" className="size-[7px] rounded-full bg-current" />
             {chip}
           </span>
+          <SeletorEtapa conversa={c} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
