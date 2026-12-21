@@ -6,6 +6,8 @@
  *      saidaAntesNaoSei, WHATSAPP.pedirNomeDeNovo), iguais aos da demo;
  *    - WHATSAPP.audioSemTranscricao, o 2º balão de WHATSAPP.pedirNome e
  *      WHATSAPP.agradecerNome, que não estavam na lista de 09/12 (confirmar com o dono).
+ *  Recepção revista em 21/12 (dono): 1 balão só na chegada, perguntas abertas (sem lista
+ *  numerada; a lista só aparece quando a Deyzi não entende), emojis 😊 e 🔒 e aviso LGPD curto.
  *  Mudou algum texto aprovado? Registre no docs/log-desenvolvimento.md.
  *
  *  A assistente se chama Deyzi e fala no feminino ("obrigada"). Sem referências religiosas.
@@ -28,46 +30,49 @@ type Baloes = readonly string[]
 
 /* --------------------------------- Início --------------------------------- */
 
+/** Lista numerada do assunto: só aparece quando a Deyzi não entende a resposta aberta. */
 export const OPCOES_FLUXO =
-  '1 - salário-maternidade (grávida ou bebê que já nasceu)\n2 - benefício para criança autista (BPC/LOAS)\n3 - planejamento previdenciário (saber quando e como se aposentar)'
+  '1 - salário-maternidade\n2 - BPC para criança autista\n3 - aposentadoria (planejamento)'
 
-export const saudacao = (nomeEscritorio: string) =>
-  `Olá! Eu sou a Deyzi, assistente virtual da ${nomeEscritorio}.`
+/** Cumprimento do 1º balão. Com o nome: "Oi, Maria! Sou a Deyzi, da ColaresJur 😊". */
+export const saudacao = (nomeEscritorio: string, nome?: string | null) =>
+  `Oi${nome ? `, ${nome}` : ''}! Sou a Deyzi, da ${nomeEscritorio} 😊`
 
 /** Aviso de privacidade (LGPD). Mudou o texto? Troque também VERSAO_AVISO_LGPD. */
-export const AVISO_LGPD =
-  'Suas informações ficam só com a nossa equipe, com sigilo (LGPD). Se quiser que a gente apague seus dados, é só pedir.'
+export const AVISO_LGPD = '🔒 Seus dados ficam em sigilo (LGPD).'
 
 /** Versão do aviso acima, gravada no consentimento de cada conversa (prova LGPD). */
-export const VERSAO_AVISO_LGPD = '2026-12-09.2'
+export const VERSAO_AVISO_LGPD = '2026-12-21.1'
 
-export const PERGUNTA_ASSUNTO = `Como posso te ajudar? Me responde com o número:\n${OPCOES_FLUXO}`
+export const PERGUNTA_ASSUNTO =
+  'Posso te ajudar com salário-maternidade, BPC para criança autista ou aposentadoria. Qual desses é o seu caso?'
 
-/** 1ª mensagem: saudação e opções no mesmo balão; o aviso LGPD (curto) vem logo depois. */
-export const inicio = (nomeEscritorio: string): Baloes => [
-  `${saudacao(nomeEscritorio)}\n\n${PERGUNTA_ASSUNTO}`,
-  AVISO_LGPD,
+/** Junta cumprimento, texto e aviso LGPD num balão só (recepção de 21/12). */
+export const balaoDeAbertura = (cumprimento: string, texto: string) =>
+  `${cumprimento ? `${cumprimento} ` : ''}${texto}\n\n${AVISO_LGPD}`
+
+/** 1ª mensagem: um balão com cumprimento, a pergunta do assunto e o aviso LGPD. */
+export const inicio = (nomeEscritorio: string, nome?: string | null): Baloes => [
+  balaoDeAbertura(saudacao(nomeEscritorio, nome), PERGUNTA_ASSUNTO),
 ]
 
 export const ESCOLHA_FLUXO: Baloes = [
-  'Não entendi bem o assunto. Para eu te ajudar melhor, me responde com o número:',
-  OPCOES_FLUXO,
+  `Não entendi bem 😅 Me responde com o número:\n${OPCOES_FLUXO}`,
 ]
 
+/** Quando a pessoa escolhe o assunto: vai no mesmo balão da 1ª pergunta. */
 export const BOAS_VINDAS: Record<Fluxo, Baloes> = {
-  maternidade: [
-    'Entendi, é sobre o salário-maternidade.',
-    'Vou te fazer algumas perguntas rápidas. Pode responder do seu jeito.',
-  ],
-  bpc: [
-    'Entendi, é sobre o benefício para a criança.',
-    'Vou te fazer algumas perguntas rápidas. Pode responder do seu jeito.',
-  ],
+  maternidade: ['Certo, salário-maternidade!'],
+  bpc: ['Certo, BPC!'],
   // Roteiro de 16/12: conversa informal primeiro, sem extrato, sem preço e sem estimativa.
-  planejamento: [
-    'Entendi, é sobre planejamento previdenciário.',
-    'Pra eu entender o seu momento, vou te fazer 3 perguntas rápidas. Pode responder do seu jeito, sem precisar de documento nenhum.',
-  ],
+  planejamento: ['Certo, aposentadoria! São só 3 perguntas, sem documento.'],
+}
+
+/** Quando a 1ª mensagem já diz o assunto (anúncio): no lugar de BOAS_VINDAS, no 1º balão. */
+export const INTRO_FLUXO: Record<Fluxo, string> = {
+  maternidade: 'Vou te ajudar com o salário-maternidade.',
+  bpc: 'Vou te ajudar com o BPC da criança.',
+  planejamento: 'Vou te ajudar a planejar sua aposentadoria. São só 3 perguntas, sem documento.',
 }
 
 /* ------------------------- Planejamento previdenciário ------------------------- */
@@ -94,10 +99,7 @@ export const LISTA = {
 }
 
 export const MATERNIDADE = {
-  situacao: [
-    'Você está grávida ou o bebê já nasceu?',
-    `Me responde com o número:\n${LISTA.situacao}`,
-  ],
+  situacao: ['Você está grávida ou o bebê já nasceu?'],
   dataPrevistaParto: [
     'Que notícia boa! Qual é a data prevista para o parto?',
     'Ela fica no cartão da gestante. Pode mandar assim: 20/05/2027',
@@ -109,8 +111,7 @@ export const MATERNIDADE = {
   mesesGestacao: ['Tudo bem! Com quantos meses de gravidez você está hoje?'],
   jaTrabalhouCarteira: ['Você já trabalhou de carteira assinada alguma vez?'],
   demissao: [
-    'Qual foi a data da sua última saída de um emprego de carteira assinada?',
-    'Pode mandar assim: 10/03/2025.\nSe ainda trabalha de carteira, responda 1.\nSe o trabalho era sem registro, responda 2.',
+    'Qual foi a data da sua última saída de um emprego de carteira assinada? Pode mandar assim: 10/03/2025. Se ainda trabalha de carteira, ou se era sem registro, é só me dizer.',
   ],
   /** Variantes de "não entendi" do M4/M7 (data ou opção). */
   demissaoDeNovo: [
@@ -157,8 +158,7 @@ export const MATERNIDADE = {
   filhoAte5Anos: ['Seu filho ou sua filha tem até 5 anos de idade?'],
   dataNascimento: ['Qual é a data de nascimento do seu bebê?', 'Pode mandar assim: 15/03/2025'],
   atividadeSemCarteira: [
-    'Durante a gravidez, você trabalhava por conta própria? Me responde com o número:',
-    LISTA.atividade,
+    'Durante a gravidez, você trabalhava por conta própria? Por exemplo: MEI, autônoma, na roça, ou nenhuma dessas.',
   ],
   recebeuSeguroDesemprego: ['Quando você saiu desse emprego, recebeu seguro-desemprego?'],
   anosCarteira: [
@@ -169,8 +169,7 @@ export const MATERNIDADE = {
 /* -------------------------------- BPC/LOAS -------------------------------- */
 
 export const BPC = {
-  b1Intro: 'Agora quero entender quem mora com a criança.',
-  b1Mae: ['A mãe da criança mora com ela?'],
+  b1Mae: ['Primeiro, quem mora com a criança: a mãe mora junto?'],
   b1Pai: ['E o pai?'],
   b1Padrasto: ['Tem padrasto ou madrasta morando junto?'],
   b1Irmaos: [
@@ -262,8 +261,9 @@ export const NAO_ENTENDI = {
     ['Tudo bem não saber certinho. Me diga um número aproximado.'],
     ['Pode chutar um número, a equipe confirma depois com você.'],
   ],
+  // As duas primeiras vêm com a lista numerada logo abaixo (a pergunta foi aberta, sem números).
   escolha: [
-    ['Desculpe, não entendi. Me responde só com o número de uma das opções.'],
+    ['Não entendi bem 😅 Me responde com o número:'],
     ['Vou repetir as opções. Me responde só com o número:'],
     ['Ainda não consegui entender. Pode mandar só o número? Por exemplo: 1'],
   ],
@@ -371,12 +371,11 @@ export const DESFECHO_BPC: Record<MotivoBpc, Baloes> = {
 export const WHATSAPP = {
   /** O nome do perfil do WhatsApp não serve (vazio, só número ou emoji): o bot pergunta. */
   pedirNome: (nomeEscritorio: string): Baloes => [
-    saudacao(nomeEscritorio),
-    'Antes de começar, como posso te chamar?',
+    `${saudacao(nomeEscritorio)} Como posso te chamar?`,
   ],
   /** A resposta ao pedido de nome não parece um nome. */
   pedirNomeDeNovo: ['Desculpe, não entendi. Me diga só o seu nome, por favor. Exemplo: Maria'],
-  /** Primeiro balão depois que a pessoa diz o nome (substitui a saudação do início). */
+  /** Começo do balão depois que a pessoa diz o nome (no lugar da saudação do início). */
   agradecerNome: (nome: string) => `Prazer, ${nome}!`,
   /** Áudio recebido sem a transcrição ligada (sem chave do Groq). */
   audioSemTranscricao: [
@@ -412,7 +411,7 @@ export const AGENDA = {
     planejamento: 'Dá para planejar a sua aposentadoria pela regra mais vantajosa para você.',
   } satisfies Record<Fluxo, string>,
   oferta: (nomeAdvogado: string) =>
-    `Quer marcar uma conversa online e gratuita com ${nomeAdvogado}, pelo Google Meet? É só responder com o número do horário:`,
+    `Quer marcar uma conversa online e gratuita com ${nomeAdvogado}, pelo Google Meet? É só responder o dia e a hora (ou o número):`,
   nenhum: 'nenhum desses horários serve',
   semHorario: [
     'Sem problema! Vou passar seu contato para a equipe combinar outro horário com você.',

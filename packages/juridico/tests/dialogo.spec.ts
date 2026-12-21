@@ -13,6 +13,7 @@ import {
   LISTA,
   MATERNIDADE,
   NAO_ENTENDI,
+  OPCOES_FLUXO,
   PLANEJAMENTO,
 } from '../src/triagem/mensagens'
 
@@ -51,9 +52,11 @@ function respostas(c: Conversa) {
 describe('início', () => {
   it('cumprimenta, avisa sobre privacidade e pergunta como ajudar', () => {
     const c = digitar()
-    expect(doBot(c)).toHaveLength(2)
+    // Recepção de 21/12: um balão só, pergunta aberta (sem lista numerada) e LGPD no fim.
+    expect(doBot(c)).toHaveLength(1)
     expect(doBot(c)[0]).toContain('Escritório Teste')
-    expect(doBot(c)[1]).toContain('LGPD')
+    expect(doBot(c)[0]).toMatch(/LGPD\)\.$/)
+    expect(doBot(c)[0]).not.toMatch(/\n1 - /)
     expect(c.leitura).toBeNull()
     expect(c.passo).toBe('B0')
   })
@@ -61,7 +64,8 @@ describe('início', () => {
   it('mensagem sem palavra-chave leva às opções numeradas; número fora da lista pede de novo', () => {
     const c = digitar('Bom dia', '5')
     expect(c.leitura).toBeNull()
-    expect(ultimoDoBot(c)).toBe(NAO_ENTENDI.escolha[0]![0])
+    expect(ultimoDoBot(c)).toBe(`${NAO_ENTENDI.escolha[0]![0]}\n${OPCOES_FLUXO}`)
+    expect(ultimoDoBot(digitar('Bom dia'))).toContain('1 - salário-maternidade')
     expect(ultimoDoBot(digitar('Bom dia', '5', 'hã?'))).toContain('1 - salário-maternidade')
     expect(digitar('Bom dia', '5', '1').leitura?.fluxo).toBe('maternidade')
     expect(digitar('Bom dia', 'é sobre meu filho autista').leitura?.fluxo).toBe('bpc')
@@ -74,7 +78,7 @@ describe('planejamento previdenciário (opção 3, roteiro de 16/12)', () => {
     expect(c.leitura?.fluxo).toBe('planejamento')
     expect(c.encerrada).toBe(false)
     expect(c.passo).toBe('P1')
-    expect(doBot(c).slice(-3)).toEqual([...BOAS_VINDAS.planejamento, ...PLANEJAMENTO.idade])
+    expect(doBot(c).slice(-1)).toEqual([`${BOAS_VINDAS.planejamento[0]} ${PLANEJAMENTO.idade[0]}`])
     expect(ultimoDoBot(digitar('3', 'tenho 54'))).toBe(PLANEJAMENTO.tempoContribuicao[0])
     expect(ultimoDoBot(digitar('3', '54', 'uns 28 anos de carteira'))).toBe(
       PLANEJAMENTO.servidorPublico[0],
@@ -220,7 +224,7 @@ describe('salário-maternidade, ramo nascido', () => {
         ...NAO_ENTENDI.simNao[0]!,
         ...NAO_ENTENDI.data[0]!,
         ...NAO_ENTENDI.dataFutura[1]!,
-        ...NAO_ENTENDI.escolha[0]!,
+        `${NAO_ENTENDI.escolha[0]![0]}\n${LISTA.atividade}`,
       ]),
     )
     expect(doBot(c).some((t) => t.includes('1º de maio de 2026'))).toBe(true)
@@ -422,9 +426,22 @@ describe('quando o bot não entende, reformula em vez de repetir', () => {
     }
   })
 
+  it('pergunta aberta aceita jeitos de responder sem número (21/12)', () => {
+    for (const [t, v] of [
+      ['tive minha filha mês passado', 'nascido'],
+      ['ela tem 3 meses', 'nascido'],
+      ['ganhei neném em outubro', 'nascido'],
+      ['to com 7 meses de gravidez', 'gestante'],
+      ['ainda tá na barriga', 'gestante'],
+    ] as const) {
+      expect(respostas(digitar('maternidade', t)), t).toMatchObject({ situacao: v })
+    }
+    expect(digitar('Bom dia', 'quero me aposentar').leitura?.fluxo).toBe('planejamento')
+  })
+
   it('escolha: 2ª vez repete a lista numerada', () => {
     const c = digitar('maternidade', 'oi', 'oi')
-    expect(doBot(c).slice(-2)).toEqual([...NAO_ENTENDI.escolha[1]!, `${LISTA.situacao}`])
+    expect(doBot(c).slice(-1)).toEqual([`${NAO_ENTENDI.escolha[1]![0]}\n${LISTA.situacao}`])
   })
 
   it('data: cada falha traz um exemplo diferente', () => {

@@ -43,7 +43,7 @@ describe('textoDaExtracao', () => {
     const inicio = iniciarDialogo(config)
     const p = responderDialogo(inicio.estado, 'é sobre a minha gestação', config, fim)
     expect(p.pergunta?.esperado).toEqual({ tipo: 'escolha', lista: LISTA.situacao })
-    const naoEntendeu = responderDialogo(p.estado, 'ainda tá na barriga', config, fim)
+    const naoEntendeu = responderDialogo(p.estado, 'hmm, é complicado', config, fim)
     expect(naoEntendeu.entendeu).toBe(false)
     const texto = textoDaExtracao(p.pergunta!, { valor: 1 })!
     const r = responderDialogo(p.estado, texto, config, fim)

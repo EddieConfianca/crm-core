@@ -185,7 +185,9 @@ interface Sessao {
   anotacoes: Anotacao[]
 }
 
-type Resposta = { tipo: 'avancar'; baloes?: Baloes } | { tipo: 'repetir'; baloes: Baloes }
+/** `juntar`: os balões de `baloes` vão no mesmo balão da próxima pergunta ("Certo, BPC! A mãe…"). */
+type Resposta =
+  { tipo: 'avancar'; baloes?: Baloes; juntar?: boolean } | { tipo: 'repetir'; baloes: Baloes }
 
 interface Pergunta {
   passo: string
@@ -195,7 +197,7 @@ interface Pergunta {
   responder: (texto: string, falhas: number) => Resposta
 }
 
-const avancar = (baloes?: Baloes): Resposta => ({ tipo: 'avancar', baloes })
+const avancar = (baloes?: Baloes, juntar = false): Resposta => ({ tipo: 'avancar', baloes, juntar })
 const repetir = (baloes: Baloes): Resposta => ({ tipo: 'repetir', baloes })
 
 /**
@@ -327,10 +329,10 @@ function inteiro(
   }
 }
 
-/** Na falha, a 2ª variante repete a lista numerada (`listaNumerada`). */
+/** Na falha, as duas primeiras variantes mostram a lista numerada (a pergunta foi aberta). */
 function naoEntendiEscolha(listaNumerada: string, falhas: number): Resposta {
   const v = variante(NAO_ENTENDI.escolha, falhas)
-  return repetir(v === NAO_ENTENDI.escolha[1] ? [...v, listaNumerada] : v)
+  return repetir(v === NAO_ENTENDI.escolha[2] ? v : [`${v.join(' ')}\n${listaNumerada}`])
 }
 
 function escolha<T>(
@@ -355,9 +357,12 @@ function escolha<T>(
 /* --------------------------------- Início --------------------------------- */
 
 const OPCOES_DE_FLUXO: OpcaoTexto<Fluxo>[] = [
-  { valor: 'maternidade', palavras: /maternidade|gravida|gestante|bebe|parto|nasceu/ },
-  { valor: 'bpc', palavras: /autis|\bbpc\b|\bloas\b|\btea\b|espectro|crianca/ },
-  { valor: 'planejamento', palavras: /planejamento|planejar|aposentar|aposentadoria/ },
+  { valor: 'maternidade', palavras: /maternidade|gravida|gestante|bebe|nenem|parto|nasceu/ },
+  { valor: 'bpc', palavras: /autis|\bbpc\b|\bloas\b|\btea\b|espectro|crianca|deficien/ },
+  {
+    valor: 'planejamento',
+    palavras: /planejamento|planejar|aposent|contribuicao|tempo de servico/,
+  },
 ]
 
 const FLUXO_DO_NUMERO: Record<string, Fluxo> = {
@@ -373,7 +378,7 @@ function perguntaInicio(s: Sessao): Pergunta {
       baloes: inicio(s.config.nomeEscritorio),
       esperado: { tipo: 'escolha', lista: OPCOES_FLUXO },
       responder: (t) => {
-        // A 1ª mensagem já mostra as opções numeradas: "1", "2" ou "3" valem como resposta.
+        // A pergunta é aberta, mas "1", "2" ou "3" continuam valendo.
         const numero = /^\s*([123])\s*$/.exec(t)
         const f = numero ? FLUXO_DO_NUMERO[numero[1]!] : detectarFluxo(t)
         if (!f) {
@@ -381,21 +386,30 @@ function perguntaInicio(s: Sessao): Pergunta {
           return avancar()
         }
         s.fluxo = f
-        return avancar(BOAS_VINDAS[f])
+        return avancar(BOAS_VINDAS[f], true)
       },
     }
   }
   return escolha('B0', ESCOLHA_FLUXO, OPCOES_FLUXO, OPCOES_DE_FLUXO, (f) => {
     s.fluxo = f
-    return avancar(BOAS_VINDAS[f])
+    return avancar(BOAS_VINDAS[f], true)
   })
 }
 
 /* ---------------------------- Salário-maternidade ---------------------------- */
 
 const OPCOES_SITUACAO: OpcaoTexto<'gestante' | 'nascido'>[] = [
-  { valor: 'gestante', palavras: /gravida|gestante|gravidez|esperando|nao nasceu/ },
-  { valor: 'nascido', palavras: /(?<!nao )(nasceu|nascido|nascida)/ },
+  // Pergunta aberta (21/12): mais jeitos de responder; se bater nos dois, a Deyzi mostra a lista.
+  {
+    valor: 'gestante',
+    palavras:
+      /gravida|gestante|gravidez|esperando|nao nasceu|vai nascer|ainda nao|barrig|semanas|(meses|mes) de (gravidez|gestacao)/,
+  },
+  {
+    valor: 'nascido',
+    palavras:
+      /(?<!nao )(nasceu|nascido|nascida)|\b(tive|ganhei)\b|recem|\b\d+ (dias?|mes|meses|anos?)\b(?! de (gravidez|gestacao))/,
+  },
 ]
 
 const OPCOES_ATIVIDADE: OpcaoTexto<'mei' | 'autonoma' | 'rural' | 'nenhuma'>[] = [
@@ -547,7 +561,7 @@ function perguntaB1(s: Sessao): Pergunta {
   if (b.mae === undefined) {
     return simNao(
       'B1',
-      [BPC.b1Intro, ...BPC.b1Mae],
+      BPC.b1Mae,
       (v) => {
         b.mae = v
       },
@@ -920,7 +934,10 @@ export function responderDialogo(
 
   const leitura = ler(s)
   const seguinte = proxima(s, leitura)
-  if (seguinte) baloes.push(...seguinte.baloes)
+  if (seguinte && r.juntar && baloes.length && seguinte.baloes.length) {
+    // Um balão só: "Certo, salário-maternidade! Você está grávida ou o bebê já nasceu?"
+    baloes.push(`${baloes.pop()} ${seguinte.baloes[0]}`, ...seguinte.baloes.slice(1))
+  } else if (seguinte) baloes.push(...seguinte.baloes)
   else if (leitura) baloes.push(...baloesFinais(leitura, fim))
   return {
     estado: fechar(s, {
