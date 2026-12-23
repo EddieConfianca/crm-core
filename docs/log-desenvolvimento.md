@@ -268,7 +268,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Objetivo:** as telas do CRM (contatos, pipeline, atividades, conversas, campos personalizados, chaves de API) e o motor de automações.
 - **Fase:** F1 (marco M9). Pelo replanejamento de 04/12, E10 passa a ser parte da F1 com o escopo do MVP: Início, Negócios, Conversas, Contatos/ficha, Atividades, Configurações (membros, funis, etapas, lápis).
 - **Status:** em andamento — UI base feita (#14); os 7 passos das telas do MVP feitos em `apps/web/app/(juridico)` no PR #22; automações pendentes. Visual grafite + violeta, Kit de Marca e Início novo no #48. Etapa do funil (qualificar/desqualificar) direto na conversa no #54.
-- **PRs:** #14, #22, #23 (Segurança), #30 (soft UI), #31 (vidro líquido em CSS), #48 (visual grafite + violeta, Kit de Marca, Início novo), #50 (telas fiéis ao canvas, menu no topo), #51 (mola no menu), #52 (docs do frontend e identidade visual), #54 (etapa do funil na conversa).
+- **PRs:** #14, #22, #23 (Segurança), #30 (soft UI), #31 (vidro líquido em CSS), #48 (visual grafite + violeta, Kit de Marca, Início novo), #50 (telas fiéis ao canvas, menu no topo), #51 (mola no menu), #52 (docs do frontend e identidade visual), #54 (etapa do funil na conversa), #55 (Jornada fiel ao canvas).
 - **Entregas:**
   - #14 (UI base): 19 componentes shadcn/ui (new-york-v4) em `apps/web/components/ui`; tema sálvia nas variáveis do shadcn (`apps/web/app/globals.css`), Inter auto-hospedada, raio 12px; utilitário `.glass` e variante `glass` em `Card`, `SheetContent` e `BarraLateral`; vitrine `/dev/componentes` (só fora de produção).
   - #22 passo 1 (login e estrutura): tema cobalto `#0047ab` no lugar do sálvia; `/entrar` (e-mail e senha) com `POST /api/v1/auth/login` e `/auth/logout`, sessão do Supabase em cookie httpOnly (`Secure` quando chega por HTTPS); `middleware.ts` protege as páginas e renova a sessão; layout com a barra lateral do protótipo (Agenda e "Em breve" desativados, Sair no rodapé, menu lateral no celular); `/` leva a `/inicio`.
@@ -915,10 +915,21 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** desqualificar usa a mesma lista de motivos da ficha do atendimento, para os relatórios não terem duas listas (21/12).
 - **Pendências (comparação canvas × código de 21/12):**
   - Início: alternância Semana/Mês/Ano e linha da meta em Contratos; selo "No ar" na Triagem da Deyzi; próxima reunião em destaque com botão Meet e horário livre na Agenda de hoje; botão "Conversa" e selo "Deyzi" nas tarefas.
-  - Jornada: cartões com canal, tempo e situação ("Pergunta 3 de 5", "Espera a equipe · 1 h") em vez de valor e data; filtro por assunto em pílulas; reunião de hoje em destaque; botão "Novo lead".
+  - ~~Jornada~~: feita no #55.
   - Agenda: reunião atual em destaque com "Entrar no Meet" e "Conversa"; visão Dia; horários livres em formato curto ("Hoje 16:00").
   - Ficha do cliente: cartão Documentos (pedir documento), CPF "guardado cifrado" e cidade; tarefas com marcador redondo.
   - Kit de Marca: campo "Nome que aparece no menu"; rosca de 86% na prévia de gráficos.
+
+### 22/12 — PR #55: Jornada fiel ao canvas (E10)
+
+- **O que mudou:** a Jornada (kanban dos atendimentos) refeita pela prancha "Jornada" do canvas.
+  - **Cabeçalho:** "Jornada" com "N leads nesta semana, do primeiro "oi" ao contrato" (atendimentos abertos nos últimos 7 dias); filtro por assunto em pílulas (Todas e os benefícios ativos); botão "Novo lead". Funil, Kanban/Lista, busca e responsável numa linha abaixo.
+  - **Colunas:** largura dividida pela tela, bolinha com a mesma régua de cor do seletor de etapa (#54) e contador no título; colunas de perda recolhidas em cartões pequenos.
+  - **Cartão novo:** ícone da rede, nome, há quanto tempo o cliente escreveu ("12 min", "09:12", "ontem", "qua"), assunto e uma linha de situação: "Com a Deyzi · respondeu há 1 h", "Espera a equipe · 20 min", "Reunião seg 14h", "Assinado · R$ 2.000", "Ainda sem resposta", "Conversa encerrada" ou "Sem conversa ainda". Reunião hoje deixa o cartão escuro, em destaque. O menu "Mover para" aparece ao passar o mouse.
+  - Os dados vêm da lista de conversas (rede, situação, última mensagem do cliente, reunião), cruzada com os atendimentos pelo cliente. Sem migration e sem mudança na API. Funções puras em `apps/web/lib/jornada.ts`, com teste.
+  - Prévia local: reunião hoje, lead sem resposta e um contrato assinado nos dados de exemplo.
+- **Decisões:** no lugar de "Pergunta 3 de 5" do canvas, "Com a Deyzi · respondeu há X", porque a Deyzi não grava a posição na triagem de um jeito contável (22/12).
+- **Pendências:** "Pergunta X de Y" exige gravar o progresso no motor da Deyzi; a Jornada lê as 200 conversas mais recentes (lead com conversa mais antiga aparece como "Sem conversa ainda").
 
 ## 5. Índice de decisões
 
@@ -1014,3 +1025,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 18/12 | Migração de PC por pacote (`exportar.ps1`/`importar.ps1`), com o PC antigo parado antes do novo subir e a sessão do WhatsApp no pacote | Claude (pedido do dono) | `infra/local/MIGRAR.md`; PR #52 |
 | 21/12 | Recepção da Deyzi em 1 balão; perguntas abertas, lista numerada só quando não entende; emojis 😊 e 🔒; aviso LGPD curto (versão `2026-12-21.1`) | Dono | `packages/juridico/src/triagem/mensagens.ts`; PR #53 |
 | 21/12 | Etapa do funil no topo da conversa; desqualificar usa os mesmos motivos de perda da ficha do atendimento | Dono / Claude | `conversas/seletor-etapa.tsx`, `lib/funil.ts`; PR #54 |
+| 22/12 | Cartão da Jornada mostra rede, tempo e situação (sem valor e data); "respondeu há X" no lugar de "Pergunta X de Y" | Dono | `atendimentos/tela-atendimentos.tsx`, `lib/jornada.ts`; PR #55 |
