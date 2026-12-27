@@ -17,6 +17,8 @@ export const registroAuditoria = pgTable(
     campo: text('campo'),
     valorAnterior: text('valor_anterior'),
     valorNovo: text('valor_novo'),
+    // De onde veio a alteração quando não foi a tela comum (ex.: 'assistente').
+    origem: text('origem'),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

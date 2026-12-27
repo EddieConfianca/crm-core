@@ -19,11 +19,19 @@ export function tokenBearer(req: Request): string | null {
   return m?.[1]?.trim() || null
 }
 
+/**
+ * Origem da ação para a auditoria: só o valor conhecido 'assistente' passa adiante (header
+ * x-crm-origem); o banco grava em registro_auditoria.origem.
+ */
+export function origemDaRequisicao(req: Request): Record<string, string> {
+  return req.headers.get('x-crm-origem') === 'assistente' ? { 'x-crm-origem': 'assistente' } : {}
+}
+
 /** Cliente anon que fala com o banco como o dono do token (sob RLS). */
-export function clienteComToken(token: string): Supabase {
+export function clienteComToken(token: string, extra: Record<string, string> = {}): Supabase {
   const { url, anonKey } = config()
   return createClient(url, anonKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    global: { headers: { Authorization: `Bearer ${token}`, ...extra } },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
 }
@@ -31,9 +39,11 @@ export function clienteComToken(token: string): Supabase {
 export function clienteDaRequisicao(req: Request): Supabase {
   const { url, anonKey } = config()
   const token = tokenBearer(req)
-  if (token) return clienteComToken(token)
+  const origem = origemDaRequisicao(req)
+  if (token) return clienteComToken(token, origem)
   // Sessão por cookie httpOnly (app web). A renovação do cookie fica com o middleware.
   return createServerClient(url, anonKey, {
+    global: { headers: origem },
     cookies: {
       getAll: () =>
         parseCookieHeader(req.headers.get('cookie') ?? '').map((c) => ({

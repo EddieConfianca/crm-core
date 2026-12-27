@@ -18,6 +18,8 @@ export const atividade = pgTable(
     contatoId: uuid('contato_id').references(() => contato.id, { onDelete: 'cascade' }),
     negocioId: uuid('negocio_id').references(() => negocio.id, { onDelete: 'cascade' }),
     dataVencimento: timestamp('data_vencimento', { withTimezone: true }),
+    // Tarefa sem hora: vence no fim do dia (data_vencimento = 23:59 no fuso da conta).
+    diaInteiro: boolean('dia_inteiro').notNull().default(false),
     concluida: boolean('concluida').notNull().default(false),
     concluidaEm: timestamp('concluida_em', { withTimezone: true }),
     resultado: resultadoAtividadeEnum('resultado'),

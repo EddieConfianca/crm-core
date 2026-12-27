@@ -14,7 +14,7 @@ export function textoVencimento(t: Tarefa, fuso?: string, agora = new Date()): s
   const atrasada = !t.concluida && new Date(t.dataVencimento) < agora
   const dia = diaRelativo(t.dataVencimento, fuso, agora)
   if (atrasada && dia !== 'hoje') return `venceu ${dia}`
-  return `${dia} ${hora(t.dataVencimento, fuso)}`
+  return t.diaInteiro ? `${dia} · dia inteiro` : `${dia} ${hora(t.dataVencimento, fuso)}`
 }
 
 export function rodapeTarefa(t: Tarefa, fuso?: string): string {
@@ -114,7 +114,11 @@ export function LinhaTarefa({
           atrasada ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground',
         )}
       >
-        {soHora && t.dataVencimento ? hora(t.dataVencimento, fuso) : textoVencimento(t, fuso)}
+        {soHora && t.dataVencimento
+          ? t.diaInteiro
+            ? 'dia inteiro'
+            : hora(t.dataVencimento, fuso)
+          : textoVencimento(t, fuso)}
       </span>
     </div>
   )

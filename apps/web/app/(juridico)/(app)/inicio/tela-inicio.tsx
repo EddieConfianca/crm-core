@@ -530,9 +530,11 @@ function CartaoTarefa({ t, fuso, destaque }: { t: Tarefa; fuso?: string; destaqu
       ? `Feita às ${hora(t.concluidaEm ?? t.atualizadoEm, fuso)}`
       : atrasoH >= 1
         ? `Atrasada ${atrasoH} h`
-        : t.dataVencimento
-          ? `Até ${hora(t.dataVencimento, fuso)}`
-          : 'Sem horário',
+        : t.diaInteiro
+          ? 'Dia inteiro'
+          : t.dataVencimento
+            ? `Até ${hora(t.dataVencimento, fuso)}`
+            : 'Sem horário',
     t.contato?.nome,
   ]
     .filter(Boolean)

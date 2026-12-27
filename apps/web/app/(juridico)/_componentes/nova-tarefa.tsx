@@ -19,6 +19,7 @@ const schema = z.object({
   tipo: z.enum(Object.keys(TIPOS_TAREFA) as [TipoTarefa, ...TipoTarefa[]]),
   titulo: z.string().trim().min(1, 'Diga o que fazer.').max(200),
   vencimento: z.string(),
+  diaInteiro: z.boolean(),
   cliente: z.object({ id: z.string(), nome: z.string() }).nullable(),
   negocioId: z.string(),
 })
@@ -42,6 +43,7 @@ export function NovaTarefa({
       tipo: 'tarefa',
       titulo: '',
       vencimento: '',
+      diaInteiro: false,
       cliente: cliente ?? null,
       negocioId: negocioId ?? '',
     },
@@ -61,7 +63,11 @@ export function NovaTarefa({
         body: {
           tipo: v.tipo,
           titulo: v.titulo,
-          dataVencimento: localParaIso(v.vencimento),
+          // Dia inteiro: meio-dia local daquela data (o banco põe para 23:59 no fuso da conta).
+          dataVencimento: localParaIso(
+            v.diaInteiro && v.vencimento ? `${v.vencimento.slice(0, 10)}T12:00` : v.vencimento,
+          ),
+          diaInteiro: v.diaInteiro && !!v.vencimento,
           contatoId: v.cliente?.id ?? null,
           negocioId: v.negocioId || null,
         },
@@ -115,8 +121,20 @@ export function NovaTarefa({
             {...form.register('titulo')}
           />
         </Campo>
-        <Campo rotulo="Vencimento" htmlFor="nt-venc">
-          <Texto id="nt-venc" type="datetime-local" {...form.register('vencimento')} />
+        <Campo
+          rotulo="Vencimento"
+          htmlFor="nt-venc"
+          ajuda={
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" {...form.register('diaInteiro')} /> Dia inteiro
+            </label>
+          }
+        >
+          <Texto
+            id="nt-venc"
+            type={form.watch('diaInteiro') ? 'date' : 'datetime-local'}
+            {...form.register('vencimento')}
+          />
         </Campo>
         <Campo rotulo="Cliente" htmlFor="nt-cliente">
           <Controller

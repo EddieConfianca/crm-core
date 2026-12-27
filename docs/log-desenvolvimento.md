@@ -298,6 +298,13 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **PRs:** #40, #41, #45
 - **Entregas previstas:** Google Agenda OAuth por usuário, reuniões criadas pelo bot, aba Agenda. Infra: Google Cloud OAuth (Agenda), README passo 14. Depois: remarcar/cancelar pelo WhatsApp, lembrete no dia, feriados.
 
+### E21 — Assistente
+
+- **Objetivo:** comandos rápidos do escritório numa conversa, sem sair da tela.
+- **Fase:** F1 (pedido do dono em 23/12).
+- **Status:** camada 1 feita (#58); camada 2 (IA) pendente.
+- **PRs:** #58.
+
 ### E13 — Processos e intimações
 
 - **Objetivo:** substituir o LinkLei no acompanhamento de processos.
@@ -968,6 +975,18 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
     - Setup: `DATAJUD_CHAVE` no `.env.example`, no `docker-compose.yml`, aviso no `setup.ps1`, passo 15 no guia do servidor e linhas no caderno de entrega.
 - **Pendências:** prazos com calendário forense (E14) para o cartão "Próximo prazo" da prancha; rascunho da mensagem para o cliente; teste paralelo com o Diário do Amazonas; no PC: cadastrar a OAB do Dr. Antonio e colar a chave do DataJud (guia, passo 15).
 
+### 27/12 — PR #58: assistente, camada 1 sem IA (E21)
+
+- **O que mudou:**
+  - **Botão flutuante** no canto inferior direito de todas as telas, com notinha "Assistente · Ctrl K" no hover; abre um painel de conversa (prancha "Assistente" no canvas, comparação lado a lado feita).
+  - **Comandos sem IA** (`lib/assistente/interpretar.ts`, puro, com testes): criar tarefa ("coloque uma tarefa para reabordar a Maria dia 03/01/2027", "bot, pegue o cliente Fulano e ..."), mover de etapa, desqualificar com motivo, anotar, abrir ficha, processo, agenda do dia, tarefas (hoje, atrasadas, próximas), leads (hoje, semana, mês, por benefício), conversas esperando, publicações novas e ajuda. Entende datas por extenso e numéricas e horas.
+  - **Confirmação:** toda ação que muda dado mostra um cartão com Confirmar, Editar e Cancelar; cliente com nome parecido pergunta qual.
+  - **Auditoria "via Assistente":** coluna `registro_auditoria.origem`; o app repassa o header `x-crm-origem: assistente` ao banco e a função `auditar()` grava (só esse valor é aceito).
+  - **Tarefa de dia inteiro:** coluna `atividade.dia_inteiro`; vence às 23:59 no fuso da conta (trigger); a tela mostra "dia inteiro" e o formulário de nova tarefa ganhou a opção.
+  - Testes: `packages/db/tests/assistente.spec.ts`, `apps/web/tests/assistente.test.ts` e `assistente-api.test.ts`. Prévia local com busca de clientes.
+- **Decisões (27/12):** botão flutuante em vez de botão no menu; tarefa sem hora = dia inteiro; desqualificar pelo assistente liberado.
+- **Pendências:** camada 2 (IA trocável pelo `.env`, sempre traduzindo para os mesmos comandos com confirmação).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -1068,3 +1087,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 27/12 | Ordem: DJEN e diários, assistente, honorários (só campos); Diário do Amazonas só se o DJEN deixar buraco; busca no agendador do app | Dono / Claude | `docs/planejamento/` (Revisão 27/12); PR #57 |
 | 27/12 | Regra 13: setup fácil (configuração na tela; segredo pelo setup ou guia; caderno de entrega) | Dono | `CLAUDE.md`; PR #57 |
 | 27/12 | Andamento pelo DataJud junto com o DJEN no mesmo PR; consulta uma vez por dia; chave pública do CNJ no `.env` | Dono / Claude | `lib/processos/datajud.ts`, `infra/local/README.md` (passo 15); PR #57 |
+| 27/12 | Assistente: botão flutuante com notinha, camada 1 sem IA com confirmação, auditoria com origem; tarefa sem hora = dia inteiro; desqualificar liberado | Dono | `_componentes/assistente.tsx`, `lib/assistente/interpretar.ts`; PR #58 |

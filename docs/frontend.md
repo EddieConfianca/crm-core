@@ -128,6 +128,20 @@ Observações:
 - **Requisitos:** a foto precisa do Playwright para Python e de um Chrome (variável `CHROME` com o caminho, se não for `/usr/bin/google-chrome`).
 - **Comparação:** para comparar, junte a foto com a imagem da prancha lado a lado. O PR #50 tem o exemplo das 6 telas.
 
+## Assistente (E21)
+
+- Botão flutuante no canto inferior direito, em todas as telas (`_componentes/assistente.tsx`,
+  montado na `moldura.tsx`), com notinha no hover e atalho Ctrl+K. Prancha "Assistente" no canvas.
+- **Camada 1, sem IA:** `lib/assistente/interpretar.ts` (puro, testes em
+  `tests/assistente.test.ts`) transforma a frase em comando: tarefa, mover de etapa, desqualificar,
+  anotar, abrir ficha, processo, agenda, tarefas, leads, conversas, publicações, ajuda. Datas
+  ("amanhã", "segunda", "dia 3", "03/01/2027", "daqui a 2 semanas") e horas ("14h", "9:30").
+- A tela procura o cliente (`/contatos?q=`); com mais de um parecido, pergunta qual. Toda ação que
+  muda dado mostra um cartão com **Confirmar** e chama a API com `origem: 'assistente'` (header
+  `x-crm-origem`), que o banco grava em `registro_auditoria.origem`.
+- Tarefa sem hora é de **dia inteiro** (`atividade.dia_inteiro`; vence 23:59 no fuso da conta).
+- Camada 2 (IA, fornecedor trocável pelo `.env`) vem em PR próprio.
+
 ## Telas e de onde vêm os dados
 
 | Tela | Rotas principais |

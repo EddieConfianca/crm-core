@@ -92,6 +92,13 @@
       "when": 1798386752454,
       "tag": "20261227155232_processos_andamento",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798388178790,
+      "tag": "20261227161618_assistente",
+      "breakpoints": true
     }
   ]
 }
