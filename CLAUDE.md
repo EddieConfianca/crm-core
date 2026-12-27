@@ -78,6 +78,12 @@ docs/
     fixos). Chaves e contas ficam no `.env` da instância do cliente, nunca em conta da
     consultoria. Serviço pago (WhatsApp oficial, IA paga, nuvem) é opcional, escolhido e pago
     pelo cliente direto ao fornecedor.
+13. **Setup fácil para o consultor e para o escritório.** Toda funcionalidade nova vem com o jeito
+    de configurar sem programador: o que não é segredo (OAB acompanhada, horários, textos, cores,
+    funis) se configura **na tela de Configurações**; segredo (chave de API, token) entra pelo
+    `setup.ps1` com pergunta guiada ou por um passo do `infra/local/README.md` em PowerShell, e
+    ganha linha no caderno de entrega (`docs/entrega/caderno-de-entrega.md`). Sem a configuração,
+    a tela diz o que falta e onde configurar, em vez de quebrar.
 
 ## Comandos
 

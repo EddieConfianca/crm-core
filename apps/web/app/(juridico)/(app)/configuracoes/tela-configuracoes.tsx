@@ -10,6 +10,7 @@ import { SecaoTextos } from './secao-textos'
 import { SecaoConta } from './secao-conta'
 import { SecaoFunis } from './secao-funis'
 import { SecaoMembros } from './secao-membros'
+import { SecaoPublicacoes } from './secao-publicacoes'
 import { SecaoSeguranca } from './secao-seguranca'
 
 // Configurações (protótipo Configuracoes.dc.html). No MVP: funis e etapas, membros (leitura),
@@ -22,6 +23,7 @@ const SECOES = [
   { id: 'agenda', nome: 'Agenda', Componente: SecaoAgenda },
   { id: 'textos', nome: 'Textos padrão', Componente: SecaoTextos },
   { id: 'lembretes', nome: 'Lembretes (follow-up)', Componente: SecaoLembretes },
+  { id: 'publicacoes', nome: 'Publicações', Componente: SecaoPublicacoes },
   { id: 'campos', nome: 'Campos do escritório' },
   { id: 'nomes', nome: 'Nomes no sistema' },
   { id: 'chaves', nome: 'Integrações e chaves' },

@@ -7,6 +7,164 @@ const NEXT = 'http://127.0.0.1:3001'
 const agora = new Date('2026-12-18T15:20:00-03:00')
 const iso = (h, d = 0) => new Date(agora.getTime() + d * 864e5 + h * 36e5).toISOString()
 const pag = (data) => ({ data, meta: { page: 1, limit: 50, total: data.length, totalPages: 1 } })
+
+// Processo de exemplo (andamento pelo DataJud + publicações do DJEN).
+const processo = {
+  id: 'pr1',
+  numero: '10098762220264013200',
+  tribunal: 'TRF1',
+  orgao: 'JEF de Manaus',
+  classe: 'Juizado Especial Cível',
+  assunto: 'BPC · deficiência',
+  dataAjuizamento: '2026-09-04',
+  consultarAgora: false,
+  consultadoEm: iso(-8),
+  atualizadoNaFonteEm: iso(-8),
+  ultimoErroConsulta: null,
+  criadoEm: iso(-24 * 110),
+  negocio: {
+    id: 'n1',
+    status: 'aberto',
+    servico: { id: 'b2', nome: 'BPC · criança autista' },
+    etapa: { id: 'e3', nome: 'Qualificado', tipo: 'aberta' },
+  },
+  contato: { id: 'ct2', nome: 'Ana Ribeiro' },
+}
+const movimentacoes = [
+  ['m1', '2026-09-04T12:00:00Z', 'Distribuição', 'tipo de distribuição: sorteio'],
+  ['m2', '2026-09-20T12:00:00Z', 'Expedição de citação', null],
+  ['m3', '2026-11-14T13:00:00Z', 'Realização de perícia', null],
+  [
+    'm4',
+    '2026-12-02T15:00:00Z',
+    'Juntada de laudo pericial',
+    'Perito confirmou o diagnóstico e a necessidade de apoio contínuo.',
+  ],
+  [
+    'm5',
+    '2026-12-18T12:00:00Z',
+    'Julgado procedente o pedido',
+    'Sentença com resolução do mérito.',
+  ],
+].map(([id, dataHora, nome, complemento]) => ({ id, dataHora, codigo: null, nome, complemento }))
+const publicacoesDoProcesso = [
+  {
+    id: 'p2',
+    fontes: ['djen'],
+    disponibilizadaEm: iso(0).slice(0, 10),
+    tribunal: 'TRF1',
+    orgao: 'JEF de Manaus',
+    tipoComunicacao: 'Intimação',
+    tipoDocumento: 'Sentença',
+    texto:
+      'Julgo procedente o pedido para condenar o INSS a conceder o benefício assistencial à parte autora desde a data do requerimento administrativo (12/03/2026), com pagamento dos atrasados.',
+    link: 'https://comunica.pje.jus.br/',
+    lidaEm: null,
+  },
+  {
+    id: 'p9',
+    fontes: ['djen'],
+    disponibilizadaEm: '2026-10-20',
+    tribunal: 'TRF1',
+    orgao: 'JEF de Manaus',
+    tipoComunicacao: 'Intimação',
+    tipoDocumento: 'Ato ordinatório',
+    texto: 'Perícia médica designada para 14/11/2026, às 9h, na sede do Juizado.',
+    link: null,
+    lidaEm: '2026-10-20T15:00:00Z',
+  },
+]
+
+// Publicações (DJEN): processos, nomes e textos de exemplo.
+const advogado = { id: 'adv1', nome: 'Antonio Colares', oab: '10728', uf: 'AM' }
+const publicacoes = [
+  [
+    'p1',
+    'TJAM',
+    'Intimação',
+    'Despacho',
+    0,
+    '06012341120268040001',
+    '2ª Vara Cível de Manaus',
+    'Procedimento Comum Cível',
+    'PROCESSO: 0601234-11.2026.8.04.0001 — CLASSE: Procedimento Comum Cível.\n\nDESPACHO: Fica a parte autora intimada para, no prazo de 15 (quinze) dias, manifestar-se sobre a contestação apresentada pelo réu, especialmente quanto às preliminares arguidas.\n\nManaus, 26 de dezembro de 2026.',
+    null,
+  ],
+  [
+    'p2',
+    'TRF1',
+    'Intimação',
+    'Sentença',
+    0,
+    '10098762220264013200',
+    'JEF de Manaus',
+    'Procedimento do Juizado Especial Cível',
+    'Julgo procedente o pedido para condenar o INSS a conceder o benefício assistencial à parte autora desde a data do requerimento administrativo.',
+    { id: 'n1', contato: { id: 'ct2', nome: 'Ana Ribeiro' }, servico: { id: 'b2', nome: 'BPC' } },
+  ],
+  [
+    'p3',
+    'TJAM',
+    'Intimação',
+    'Decisão',
+    1,
+    '06055553320268040001',
+    '1ª Vara da Fazenda',
+    'Procedimento Comum Cível',
+    'Defiro o pedido de tutela de urgência. Intime-se a parte requerida para cumprimento no prazo de 10 dias.',
+    {
+      id: 'n2',
+      contato: { id: 'ct3', nome: 'Carla Mendes' },
+      servico: { id: 'b1', nome: 'Maternidade' },
+    },
+  ],
+  [
+    'p4',
+    'TRF1',
+    'Edital',
+    null,
+    4,
+    '10043214420264013200',
+    'Turma Recursal',
+    'Recurso Inominado',
+    'Pauta de julgamento da sessão virtual com início em 12/01/2027.',
+    null,
+  ],
+].map(
+  (
+    [
+      id,
+      tribunal,
+      tipoComunicacao,
+      tipoDocumento,
+      diasAtras,
+      numero,
+      orgao,
+      classe,
+      texto,
+      negocio,
+    ],
+    i,
+  ) => ({
+    id,
+    fontes: ['djen'],
+    disponibilizadaEm: iso(0, -diasAtras).slice(0, 10),
+    numeroProcesso: numero,
+    tribunal,
+    orgao,
+    tipoComunicacao,
+    tipoDocumento,
+    classe,
+    meio: 'Diário de Justiça Eletrônico Nacional',
+    link: 'https://comunica.pje.jus.br/',
+    texto,
+    lidaEm: i === 3 ? iso(-20) : null,
+    criadoEm: iso(-1),
+    advogado,
+    lidaPorUsuario: null,
+    processo: negocio ? { id: `pr${i}`, numero, negocio } : null,
+  }),
+)
 const U = { id: 'u1', nome: 'Antonio Colares', email: 'antonio@exemplo.com', papel: 'dono' }
 const CONTA = {
   id: 'c1',
@@ -289,6 +447,56 @@ function api(p, q, metodo) {
       ],
     }
   }
+  if (p === '/processos')
+    return {
+      data: [
+        {
+          ...processo,
+          ultimaMovimentacao: {
+            nome: 'Julgado procedente o pedido',
+            dataHora: '2026-12-18T12:00:00Z',
+          },
+        },
+        {
+          ...processo,
+          id: 'pr2',
+          numero: '06012341120268040001',
+          tribunal: 'TJAM',
+          orgao: '2ª Vara Cível de Manaus',
+          ultimaMovimentacao: { nome: 'Conclusos para decisão', dataHora: iso(-30) },
+        },
+      ],
+      datajudConfigurado: true,
+    }
+  if (p.startsWith('/processos/') && !p.startsWith('/processos/advogados'))
+    return {
+      ...processo,
+      movimentacoes: [...movimentacoes].reverse(),
+      publicacoes: publicacoesDoProcesso,
+      datajudConfigurado: true,
+    }
+  if (p === '/publicacoes/contagem') return { novas: publicacoes.filter((x) => !x.lidaEm).length }
+  if (p === '/publicacoes') {
+    const lida = q.get('lida')
+    return pag(
+      publicacoes.filter((x) =>
+        lida === 'false' ? !x.lidaEm : lida === 'true' ? !!x.lidaEm : true,
+      ),
+    )
+  }
+  if (p === '/processos/advogados')
+    return {
+      data: [
+        {
+          ...advogado,
+          ativo: true,
+          sincronizarAgora: false,
+          ultimaSincronizacaoEm: iso(-2.3),
+          ultimoErro: null,
+          criadoEm: iso(-48),
+        },
+      ],
+    }
   if (p === '/negocios') return pag(negocios)
   m = p.match(/^\/negocios\/([^/]+)(\/mover)?$/)
   if (m) return negocios.find((n) => n.id === m[1]) ?? negocios[0]

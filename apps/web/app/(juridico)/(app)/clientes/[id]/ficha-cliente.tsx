@@ -10,6 +10,7 @@ import { Historico } from '../../../_componentes/historico'
 import { LinhaTarefa } from '../../../_componentes/linha-tarefa'
 import { NovaTarefa } from '../../../_componentes/nova-tarefa'
 import { NovoAtendimento } from '../../../_componentes/novo-atendimento'
+import { ProcessosDoCliente } from '../../../_componentes/processos-do-cliente'
 import { Carregando, linha, Painel, Selo, SeloBeneficio, Vazio } from '../../../_componentes/ui'
 import { api, ErroApi, type Pagina } from '../../../_lib/api'
 import { PainelTriagemCliente } from '../../../_componentes/triagem'
@@ -339,6 +340,7 @@ export function FichaCliente({ id }: { id: string }) {
               ))
             )}
           </Painel>
+          <ProcessosDoCliente contatoId={c.id} fuso={fuso} />
         </aside>
       </div>
 

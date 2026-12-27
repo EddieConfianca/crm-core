@@ -202,3 +202,95 @@ export interface Mensagem {
   midiaCaminho: string | null
   criadoEm: string
 }
+
+/** Publicação de diário oficial (E13). */
+export interface Publicacao {
+  id: string
+  fontes: ('djen' | 'dje_am' | 'manual')[]
+  disponibilizadaEm: string
+  numeroProcesso: string | null
+  tribunal: string | null
+  orgao: string | null
+  tipoComunicacao: string | null
+  tipoDocumento: string | null
+  classe: string | null
+  meio: string | null
+  link: string | null
+  texto: string
+  lidaEm: string | null
+  criadoEm: string
+  advogado: { id: string; nome: string; oab: string; uf: string } | null
+  lidaPorUsuario: { id: string; nome: string } | null
+  processo: {
+    id: string
+    numero: string
+    negocio: {
+      id: string
+      contato: { id: string; nome: string } | null
+      servico: { id: string; nome: string } | null
+    } | null
+  } | null
+}
+
+/** Advogado cujas publicações o escritório acompanha. */
+export interface AdvogadoMonitorado {
+  id: string
+  nome: string
+  oab: string
+  uf: string
+  ativo: boolean
+  sincronizarAgora: boolean
+  ultimaSincronizacaoEm: string | null
+  ultimoErro: string | null
+  criadoEm: string
+}
+
+/** Processo judicial (E13). */
+export interface Processo {
+  id: string
+  numero: string
+  tribunal: string | null
+  orgao: string | null
+  classe: string | null
+  assunto: string | null
+  dataAjuizamento: string | null
+  consultarAgora: boolean
+  consultadoEm: string | null
+  atualizadoNaFonteEm: string | null
+  ultimoErroConsulta: string | null
+  criadoEm: string
+  negocio: {
+    id: string
+    status: 'aberto' | 'ganho' | 'perdido'
+    servico: { id: string; nome: string } | null
+    etapa: { id: string; nome: string; tipo: TipoEtapa } | null
+  } | null
+  contato: { id: string; nome: string } | null
+  ultimaMovimentacao?: { nome: string; dataHora: string } | null
+}
+
+export interface Movimentacao {
+  id: string
+  dataHora: string
+  codigo: string | null
+  nome: string
+  complemento: string | null
+}
+
+export interface ProcessoDetalhe extends Processo {
+  movimentacoes: Movimentacao[]
+  publicacoes: Pick<
+    Publicacao,
+    | 'id'
+    | 'fontes'
+    | 'disponibilizadaEm'
+    | 'tribunal'
+    | 'orgao'
+    | 'tipoComunicacao'
+    | 'tipoDocumento'
+    | 'texto'
+    | 'link'
+    | 'lidaEm'
+  >[]
+  datajudConfigurado: boolean
+}
