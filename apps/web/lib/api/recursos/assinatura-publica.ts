@@ -1,4 +1,4 @@
-// Link de assinatura do cliente (/a/:token) e verificação pública (E22). Sem sessão.
+// Link de assinatura do cliente (/a/:token) e verificação pública (E9). Sem sessão.
 // Rodam com service_role: a conta vem do envelope achado pelo hash do token (ou pelo código de
 // verificação / hash do PDF), nunca do corpo da requisição (regra 4).
 import { ApiError, validacao } from '../erros'
@@ -18,7 +18,9 @@ import {
   normalizarCodigoVerificacao,
   novoCodigo,
   sha256,
+  siglaDaConta,
 } from '../../assinatura/seguranca'
+import { tema } from '../../tema'
 import {
   carregarPorToken,
   cidadeDasCoordenadas,
@@ -419,4 +421,25 @@ export const verificar = rotaPublica(async ({ req }) => {
   }
   const { r } = await resumoPorCodigo(codigo!)
   return json(r)
+})
+
+/**
+ * GET /api/publico/verificar: nome e cor do escritório desta instalação (conta mestre, a mais
+ * antiga), para o topo da página pública. Nada além do que já está no site.
+ */
+export const marca = rotaPublica(async () => {
+  const c = checar(
+    await clienteServico()
+      .from('conta')
+      .select('nome, cor_marca, logo')
+      .order('criado_em', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ) as { nome: string; cor_marca: string | null; logo: string | null } | null
+  return json({
+    nome: c?.nome ?? 'Verificação de assinatura',
+    sigla: c ? siglaDaConta(c.nome) : 'AS',
+    cor: tema(c?.cor_marca).marca,
+    logo: c?.logo ?? null,
+  })
 })

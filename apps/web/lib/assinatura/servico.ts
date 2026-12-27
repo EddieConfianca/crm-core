@@ -1,4 +1,4 @@
-// Fluxo da assinatura (E22) com o banco: arquivos cifrados, eventos encadeados, envio pelo
+// Fluxo da assinatura (E9) com o banco: arquivos cifrados, eventos encadeados, envio pelo
 // WhatsApp da Deyzi ou por e-mail e o PDF final com o certificado.
 // O fluxo do cliente roda com service_role: a conta vem do envelope achado pelo hash do token,
 // nunca do corpo da requisição (regra 4). O que o escritório faz passa pela RLS do usuário.
@@ -363,6 +363,8 @@ export interface EstadoPublico {
   resumo: { codigo: string | null; selfie: boolean; local: string | null; nome: string | null }
   assinadoEm: string | null
   codigoVerificacao: string | null
+  /** PDF final (com certificado) pronto para baixar. */
+  pdfAssinado: boolean
 }
 
 export function estadoPublico(env: EnvelopeCompleto): EstadoPublico {
@@ -409,6 +411,7 @@ export function estadoPublico(env: EnvelopeCompleto): EstadoPublico {
     },
     assinadoEm: concluido?.ocorrido_em ?? null,
     codigoVerificacao: passo === 'pronto' ? env.codigo_verificacao : null,
+    pdfAssinado: env.status === 'assinado',
   }
 }
 

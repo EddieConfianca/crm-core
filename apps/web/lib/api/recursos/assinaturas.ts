@@ -1,4 +1,4 @@
-// Assinatura pelo escritório (E22): modelos, prévia, envio, acompanhamento, assinatura do
+// Assinatura pelo escritório (E9): modelos, prévia, envio, acompanhamento, assinatura do
 // escritório e PDF. Tudo pela RLS do usuário; só a finalização (PDF assinado e evidência
 // imutável) usa service_role, com a conta do envelope lido pela RLS.
 import { ApiError, naoEncontrado } from '../erros'
@@ -94,7 +94,18 @@ async function modelosDaConta(ctx: Contexto) {
 }
 
 /** GET /assinaturas/modelos */
-export const listarModelos = rota(async ({ ctx }) => json({ data: await modelosDaConta(ctx) }))
+export const listarModelos = rota(async ({ ctx }) =>
+  json({
+    data: await modelosDaConta(ctx),
+    // Regra 13: a tela de Configurações mostra o que falta configurar no servidor.
+    config: {
+      chave: Boolean(process.env.DADOS_SENSIVEIS_CHAVE),
+      email: emailConfigurado(),
+      whatsapp: Boolean(process.env.EVOLUTION_API_KEY),
+      dominio: Boolean(lerConfigBot().dominioCrm),
+    },
+  }),
+)
 
 /** PUT /assinaturas/modelos/:tipo { nome, conteudo, exigeEscritorio } (dono e admin) */
 export const salvarModelo = rota<{ tipo: string }>(async ({ req, params, ctx }) => {
@@ -534,7 +545,7 @@ export const cancelar = rota<{ id: string }>(async ({ params, ctx }) => {
 })
 
 /** GET /assinaturas/envelopes/:id/pdf: assinado se houver, senão o original. */
-export const baixarPdf = rota<{ id: string }>(async ({ params, ctx }) => {
+export const baixarPdf = rota<{ id: string }>(async ({ req, params, ctx }) => {
   const env = await envelopeDaConta(ctx, params.id)
   const ev = checar(
     await ctx.supabase
@@ -551,7 +562,8 @@ export const baixarPdf = rota<{ id: string }>(async ({ params, ctx }) => {
   return new Response(Buffer.from(a.bytes), {
     headers: {
       'content-type': 'application/pdf',
-      'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`,
+      // ?ver=1: abre no navegador (botão "Certificado"); sem ele, baixa.
+      'content-disposition': `${new URL(req.url).searchParams.get('ver') ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(nome)}`,
       'cache-control': 'private, no-store',
     },
   })

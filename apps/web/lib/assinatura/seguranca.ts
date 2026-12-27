@@ -1,4 +1,4 @@
-// Token do link, código de 6 números e código de verificação (E22). Só o hash vai para o banco.
+// Token do link, código de 6 números e código de verificação (E9). Só o hash vai para o banco.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 
 export const VALIDADE_LINK_DIAS = 7

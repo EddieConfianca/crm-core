@@ -1,4 +1,4 @@
-// PDF do documento e página "Certificado de evidências" (E22), no desenho da prancha
+// PDF do documento e página "Certificado de evidências" (E9), no desenho da prancha
 // "Assinatura · certificado e verificação" do canvas. Puro (sem banco): recebe dados, devolve bytes.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib'
 import QRCode from 'qrcode'
@@ -293,8 +293,8 @@ export async function anexarCertificado(
   y -= 22
 
   const secao = (t: string) => {
-    p.drawText(t, { x: L, y, size: 8.5, font: negrito, color: CINZA })
-    y -= 8
+    p.drawText(t, { x: L, y, size: 9.5, font: negrito, color: CINZA })
+    y -= 9
   }
   const kv = (
     x0: number,
@@ -304,20 +304,20 @@ export async function anexarCertificado(
   ) => {
     const lc = opts.largChave ?? 130
     p.drawLine({ start: { x: x0, y }, end: { x: R, y }, thickness: 0.6, color: LINHA })
-    y -= 13
-    p.drawText(seguro(normal, chave), { x: x0, y, size: 9, font: normal, color: CINZA })
+    y -= 16
+    p.drawText(seguro(normal, chave), { x: x0, y, size: 10, font: normal, color: CINZA })
     const f = opts.monoValor ? mono : negrito
-    const linhas = quebrar(f, valor, opts.monoValor ? 8.5 : 9, R - x0 - lc)
+    const linhas = quebrar(f, valor, opts.monoValor ? 8.5 : 10, R - x0 - lc)
     linhas.forEach((l, i) => {
       p.drawText(l, {
         x: x0 + lc,
-        y: y - i * 11,
-        size: opts.monoValor ? 8.5 : 9,
+        y: y - i * 12,
+        size: opts.monoValor ? 8.5 : 10,
         font: f,
         color: GRAFITE,
       })
     })
-    y -= 6 + (linhas.length - 1) * 11
+    y -= 7 + (linhas.length - 1) * 12
   }
 
   secao('DOCUMENTO')
@@ -331,8 +331,8 @@ export async function anexarCertificado(
   secao('ASSINANTE')
   const topo = y
   const fotoX = L
-  const fotoL = 74
-  const fotoA = 92
+  const fotoL = 84
+  const fotoA = 104
   if (c.selfieJpeg) {
     try {
       const img = await pdf.embedJpg(c.selfieJpeg)
@@ -370,8 +370,8 @@ export async function anexarCertificado(
   kv(x2, 'Local', c.assinante.local ?? 'Não informado (permissão negada)', { largChave: 100 })
   // Assinatura: desenho ou nome digitado.
   p.drawLine({ start: { x: x2, y }, end: { x: R, y }, thickness: 0.6, color: LINHA })
-  y -= 13
-  p.drawText('Assinatura', { x: x2, y, size: 9, font: normal, color: CINZA })
+  y -= 16
+  p.drawText('Assinatura', { x: x2, y, size: 10, font: normal, color: CINZA })
   if (c.desenhoPng) {
     try {
       const img = await pdf.embedPng(c.desenhoPng)
@@ -411,9 +411,9 @@ export async function anexarCertificado(
   y -= 6
   for (const e of c.eventos) {
     if (y < 140) break
-    p.drawText(hora(e.em, c.fuso), { x: L, y, size: 8.5, font: mono, color: CINZA })
-    p.drawText(seguro(normal, e.texto), { x: L + 130, y, size: 9, font: normal, color: GRAFITE })
-    y -= 14
+    p.drawText(hora(e.em, c.fuso), { x: L, y, size: 9.5, font: mono, color: CINZA })
+    p.drawText(seguro(normal, e.texto), { x: L + 130, y, size: 10, font: normal, color: GRAFITE })
+    y -= 17
   }
 
   // Rodapé: como conferir.

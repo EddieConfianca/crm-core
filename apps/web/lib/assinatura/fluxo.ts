@@ -1,4 +1,4 @@
-// Em que passo o cliente está, a partir das opções do envio e dos eventos (E22). Puro.
+// Em que passo o cliente está, a partir das opções do envio e dos eventos (E9). Puro.
 
 /** Espelha OpcoesEnvelope de packages/db (schema/modulos/assinatura.ts). */
 export interface OpcoesEnvelope {

@@ -22,7 +22,7 @@ import {
 import { OPCOES_PADRAO, passoAtual, passosDoEnvio } from '@/lib/assinatura/fluxo'
 import { anexarCertificado, codigoDoPdf, gerarDocumento } from '@/lib/assinatura/pdf'
 
-// Assinatura E22: modelos, segurança do link e do código, passos do cliente e PDF.
+// Assinatura E9: modelos, segurança do link e do código, passos do cliente e PDF.
 
 describe('modelos', () => {
   it('preenche os campos e lista o que falta', () => {

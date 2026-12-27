@@ -1,4 +1,4 @@
-// Modelos dos documentos para assinatura (E22). Puro, sem I/O.
+// Modelos dos documentos para assinatura (E9). Puro, sem I/O.
 // O escritório edita o texto em Configurações › Assinatura (tabela modelo_documento). Sem
 // modelo salvo, vale o padrão abaixo, marcado para revisão: o texto jurídico final é do
 // Dr. Antonio.

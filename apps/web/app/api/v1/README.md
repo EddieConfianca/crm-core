@@ -40,6 +40,24 @@ Decisões de T6 fora do texto da doc:
 { consultarAgora?, negocioId? }`. Movimentações só pelo agendador (`datajud_registrar`), uma vez
   por dia ou com "Atualizar agora"; sem `DATAJUD_CHAVE` o agendador não consulta.
 
+## Assinatura (E9, 27/12)
+
+- `GET /assinaturas/modelos` (os três tipos: salvo ou padrão do código, com `config` do servidor),
+  `PUT /assinaturas/modelos/:tipo { nome, conteudo, exigeEscritorio }` (só dono e admin; nova versão).
+- `GET /assinaturas/previa?negocioId&tipo` (texto preenchido com o CPF mascarado, campos que faltam,
+  WhatsApp e e-mail do cliente). `POST /assinaturas/envelopes { negocioId, tipo, campos?, opcoes?,
+enviar }`: gera o PDF (cifrado em `arquivo_assinatura`), cria o envelope e, com `enviar`, a Deyzi
+  manda o link no WhatsApp; campo digitável faltando = 400 com `details`.
+- `GET /assinaturas/envelopes?contatoId&negocioId`, `GET /assinaturas/envelopes/:id` (linha do
+  tempo), `POST .../:id/assinar` (escritório, quando `aguardando_escritorio`; gera o PDF final e a
+  `evidencia_final` pelo servidor), `POST .../:id/reenviar` (novo token; o antigo deixa de valer),
+  `POST .../:id/cancelar`, `GET .../:id/pdf[?ver=1]` (assinado se houver, senão o original).
+- Público, sem sessão (`/api/publico`, conta achada pelo hash do token): `GET|POST
+/assinatura/:token` (passos `abrir`, `aceitar`, `enviar_codigo`, `validar_codigo`, `selfie`,
+  `nome`, `assinar`; pular passo = 409; código errado = 400, 5 tentativas; reenvio a cada 45 s =
+  429), `GET /assinatura/:token/pdf`, `GET|POST /verificar` (código `CJ-XXXX-XXXX` ou o PDF; diz se
+  o arquivo é igual ao assinado e se a cadeia de eventos confere).
+
 ## Integrações (T7): `/integracoes/atendimento/*`
 
 Chamadas pelo n8n. Contrato em `docs/alinhamento.md` ("Rotas de integração").

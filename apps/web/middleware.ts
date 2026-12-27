@@ -6,7 +6,7 @@ import { veioDoTunel } from '@/lib/bot/tunel'
 // Protege as páginas do app e renova a sessão (cookie httpOnly do Supabase).
 // Rotas da API não são redirecionadas: respondem 401 no formato da API.
 const PUBLICAS = ['/entrar', '/esqueci-senha', '/redefinir-senha', '/verificar']
-// Link de assinatura do cliente (/a/:token): público, sem sessão (E22).
+// Link de assinatura do cliente (/a/:token): público, sem sessão (E9).
 const PREFIXOS_PUBLICOS = ['/a/']
 // Quem já está logado sai destas para /inicio. /redefinir-senha fica aberta mesmo logado
 // (o link do e-mail pode ser aberto num navegador com outra sessão).

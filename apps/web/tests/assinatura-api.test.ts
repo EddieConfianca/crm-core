@@ -13,7 +13,7 @@ import { GET as estado, POST as acao } from '@/app/api/publico/assinatura/[token
 import { POST as verificar } from '@/app/api/publico/verificar/route'
 import { cadastrar, chamar, membroDe, sql, type Usuario } from './apoio'
 
-// Assinatura E22, de ponta a ponta: escritório envia, cliente assina pelo link (código no
+// Assinatura E9, de ponta a ponta: escritório envia, cliente assina pelo link (código no
 // WhatsApp, selfie, nome, localização), escritório assina, PDF com certificado e verificação.
 
 process.env.DADOS_SENSIVEIS_CHAVE ??= 'chave-de-teste-assinatura'
