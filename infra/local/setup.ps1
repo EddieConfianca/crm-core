@@ -303,6 +303,10 @@ if (-not (Valor-Env $envLinhas 'GROQ_API_KEY')) {
     Escrever-Aviso ('Sem GROQ_API_KEY no .env: o bot entende só as palavras-chave e pede para escrever ' +
         'quando chegar áudio (README, passo 12.1).')
 }
+if (-not (Valor-Env $envLinhas 'DATAJUD_CHAVE')) {
+    Escrever-Aviso ('Sem DATAJUD_CHAVE no .env: a página do processo mostra as publicações do DJEN, ' +
+        'mas não as movimentações do tribunal (README, passo 15).')
+}
 if ((Valor-Env $envLinhas 'BOT_ATIVO') -ne 'true') {
     Escrever-Aviso ('BOT_ATIVO=false: as mensagens aparecem em Conversas, mas o bot NÃO responde. ' +
         'Para ligar: README, passo 12.2.')

@@ -302,9 +302,9 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** substituir o LinkLei no acompanhamento de processos.
 - **Fase:** F3 (marco M11); antecipado em 27/12 a pedido do Dr. Antonio.
-- **Status:** em andamento (PR 1 de 3: publicações do DJEN).
-- **PRs:** #57.
-- **Entregas do #57:** advogados monitorados (Configurações › Publicações), busca no DJEN por OAB a cada 6 h pelo agendador do app, caixa "Publicações" (novas, sem caso, lidas), vínculo publicação → processo → atendimento, tarefa "Ler N publicações novas", contador no menu.
+- **Status:** em andamento (publicações do DJEN e andamento pelo DataJud entregues; falta o Diário do Amazonas, só se o teste mostrar buraco).
+- **PRs:** #57 (PR 1 e 2 juntos).
+- **Entregas do #57:** advogados monitorados (Configurações › Publicações), busca no DJEN por OAB a cada 6 h pelo agendador do app, caixa "Publicações" (novas, sem caso, lidas), vínculo publicação → processo → atendimento, tarefa "Ler N publicações novas", contador no menu; andamento pelo DataJud (movimentações uma vez por dia ou "Atualizar agora"), fases do processo, página do processo e cartão "Processos" na ficha do cliente.
 - **Entregas previstas:** cadastro de processo por número CNJ, movimentações pela API DataJud, intimações pelo DJEN por OAB, deduplicação, vínculo com negócio. Infra: API pública DataJud (chave pública do CNJ; só metadados, sem segredo de justiça), consulta ao DJEN por OAB (comunica.pje.jus.br), agendador de jobs (pg_cron ou n8n).
 - **Critério para avançar (F3):** equipe deixa de abrir o LinkLei.
 
@@ -946,7 +946,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - Garantia depois da entrega (90 dias, a confirmar no contrato) e depois só horas sob demanda.
   - Assistente com IA em duas camadas: comandos fixos sem IA e IA só como reserva, com fornecedor trocável e chaves do cliente.
 - **Pendências:** confirmar com o Dr. Antonio a regra de honorários (base contratual, salário-maternidade), a ordem dos épicos E20, DJEN e E21 e a lista de comandos da camada 1 do assistente.
-### 27/12 — PR #57: publicações do DJEN (E13, PR 1 de 3)
+### 27/12 — PR #57: publicações do DJEN e andamento pelo DataJud (E13, PR 1 e 2 juntos)
 
 - **O que mudou:**
   - **Banco:** tabelas `advogado_monitorado`, `processo` e `publicacao` (módulo Processos, `packages/db/schema/modulos/processos.ts`), com `conta_id`, RLS, auditoria e testes (`packages/db/tests/processos.spec.ts`). Publicação só é inserida pela função `djen_registrar` (service_role, autor "Bot"); o usuário só marca como lida e liga a um processo; o texto do diário não pode ser alterado. A mesma publicação vinda de fontes diferentes vira uma só (chave = processo + data + texto normalizado; `fontes` lista de onde veio). Processo cadastrado puxa as publicações do mesmo número.
@@ -959,7 +959,14 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
   - Diário do Amazonas só se o teste de 3 a 4 semanas mostrar buraco no DJEN.
   - A busca do DJEN roda no agendador do app, não no n8n (menos peças para configurar).
   - Regra 13: setup fácil.
-- **Pendências:** PR 2 (andamento pelo DataJud e página do processo); teste paralelo com o Diário do Amazonas; cadastrar a OAB do Dr. Antonio em Configurações › Publicações depois de atualizar o PC.
+  - **Andamento (o que seria o PR 2, junto a pedido do dono):**
+    - Banco: tabela `movimentacao` (só leitura para o usuário; gravação pelo agendador com `datajud_registrar`, sem repetir pela chave) e campos novos no processo (assunto, ajuizamento, consulta, erro). Testes no `processos.spec.ts`.
+    - `lib/processos/datajud.ts`: tribunal pelo número CNJ (TJs, TRFs, TRTs, TREs, STJ), consulta à API pública do DataJud com a chave pública do CNJ, movimentos de todos os graus juntos e sem repetição. `lib/processos/fases.ts`: fases (ação na Justiça, citação, perícia, sentença, trânsito em julgado, pagamento, arquivado) pelos nomes dos movimentos. Testes no `datajud.test.ts`.
+    - Agendador: consulta uma vez por dia (20 h desde a última) ou com "Atualizar agora", até 20 processos por ciclo; sem `DATAJUD_CHAVE` não consulta e a tela avisa.
+    - API `/processos` (lista, cadastro pelo número, detalhe com movimentações e publicações, atualizar agora, vínculo). Testes no `processos.test.ts`.
+    - Telas: página do processo pela prancha "Ficha do cliente · processo" (fases, andamento com filtro Tudo / Publicações / Movimentações, "Última novidade" com "Atualizar agora", processos do cliente); cartão "Processos" na ficha do cliente com "+ Ligar processo"; "Abrir processo" na publicação.
+    - Setup: `DATAJUD_CHAVE` no `.env.example`, no `docker-compose.yml`, aviso no `setup.ps1`, passo 15 no guia do servidor e linhas no caderno de entrega.
+- **Pendências:** prazos com calendário forense (E14) para o cartão "Próximo prazo" da prancha; rascunho da mensagem para o cliente; teste paralelo com o Diário do Amazonas; no PC: cadastrar a OAB do Dr. Antonio e colar a chave do DataJud (guia, passo 15).
 
 ## 5. Índice de decisões
 
@@ -1060,3 +1067,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 23/12 | Assistente com IA em duas camadas (comandos fixos sem IA; IA como reserva, fornecedor trocável, chaves do cliente) | Dono / Claude | `docs/planejamento/` (E21); PR #56 |
 | 27/12 | Ordem: DJEN e diários, assistente, honorários (só campos); Diário do Amazonas só se o DJEN deixar buraco; busca no agendador do app | Dono / Claude | `docs/planejamento/` (Revisão 27/12); PR #57 |
 | 27/12 | Regra 13: setup fácil (configuração na tela; segredo pelo setup ou guia; caderno de entrega) | Dono | `CLAUDE.md`; PR #57 |
+| 27/12 | Andamento pelo DataJud junto com o DJEN no mesmo PR; consulta uma vez por dia; chave pública do CNJ no `.env` | Dono / Claude | `lib/processos/datajud.ts`, `infra/local/README.md` (passo 15); PR #57 |

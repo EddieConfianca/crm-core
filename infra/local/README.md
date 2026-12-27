@@ -534,6 +534,48 @@ do Google (sem e-mail, recebe só o link pelo WhatsApp). O token do Google fica 
 dela, o do escritório e um texto genérico (nada do caso). Para desligar: em
 **Agenda**, **Desconectar** (revoga o acesso no Google).
 
+## Passo 15 — Publicações e andamento dos processos (DJEN e DataJud)
+
+**Publicações (DJEN):** não precisa de conta nem de chave. No CRM, entre como dono ou admin >
+**Configurações** > **Publicações** > preencha o nome do advogado, o número da OAB (só números) e a
+UF > **Acompanhar**. Em até 1 minuto as publicações dos últimos 30 dias aparecem no menu
+**Publicações**; depois o sistema busca sozinho a cada 6 horas.
+
+**Andamento (DataJud):** as movimentações do tribunal vêm da API pública do CNJ, que pede uma
+chave pública, a mesma para todo mundo.
+
+1. Abra no navegador `https://datajud-wiki.cnj.jus.br/api-publica/acesso` e copie a chave que
+   aparece depois de `APIKey` (um texto longo terminando em `==`).
+2. Menu Iniciar > digite "PowerShell" > Enter. Vá para a pasta do servidor:
+
+   ```powershell
+   cd C:\crm-core\infra\local
+   ```
+
+3. Abra o `.env`:
+
+   ```powershell
+   notepad .env
+   ```
+
+4. Na linha `DATAJUD_CHAVE=`, cole a chave logo depois do `=`, sem espaço. Salve (Ctrl+S) e feche.
+5. Aplique:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File setup.ps1 -SemBuild
+   ```
+
+   O setup não mostra mais o aviso "Sem DATAJUD_CHAVE".
+
+6. No CRM, abra um cliente > cartão **Processos** > **+ Ligar processo** > cole o número (20
+   dígitos) > **Ligar**. Em até 1 minuto a página do processo mostra as fases e o andamento.
+   Depois o sistema consulta uma vez por dia (o DataJud costuma ter alguns dias de atraso);
+   **Atualizar agora** consulta na hora.
+
+Se o CNJ trocar a chave, a página do processo mostra "Última consulta falhou: DataJud respondeu
+401": repita os passos 1 a 5 com a chave nova. Processos em segredo de justiça não aparecem no
+DataJud.
+
 ## Mudar o CRM de PC
 
 Para levar tudo (dados, logins, bot e WhatsApp) para outro PC, use o pacote de migração: [MIGRAR.md](MIGRAR.md) (`exportar.ps1` no PC antigo, `importar.ps1` no novo).

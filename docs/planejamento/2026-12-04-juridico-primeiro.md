@@ -128,7 +128,9 @@ Custo previsto até F4: perto de zero (domínio e chip). A F5 introduz custos po
   calculados. Depois: Assinatura (E9) no modelo dos comprovantes do LinkLei (selfie, nome digitado
   ou desenhado, geolocalização, IP, aparelho, hash do documento e das evidências, link público de
   verificação; selo ICP-Brasil opcional, com certificado e-CNPJ em nome do escritório).
-- **E13 PR 1 (#57):** advogados monitorados, busca no DJEN a cada 6 h pelo agendador do app (não
+- **E13 PR 1 e 2 juntos (#57, a pedido do dono):** andamento pelo DataJud (movimentações,
+  fases do processo, página do processo, cartão Processos na ficha, chave pública no `.env`).
+- **E13 PR 1:** advogados monitorados, busca no DJEN a cada 6 h pelo agendador do app (não
   pelo n8n), caixa "Publicações" com vínculo ao caso e tarefa de aviso. A consulta pública do DJEN
   por OAB respondeu do PC do escritório em 27/12 (63 publicações em dezembro).
 - **Diário do Amazonas:** só o DJEN no começo. Teste de 3 a 4 semanas com o Dr. Antonio olhando o

@@ -46,6 +46,7 @@ está pronta.
 | WhatsApp | número do bot: Evolution (não oficial) ou API oficial | Evolution grátis; oficial pago pelo cliente à Meta | | |
 | GitHub (opcional) | monitor de disponibilidade | grátis | | |
 | DJEN (CNJ) | publicações em nome dos advogados | grátis, sem conta: só cadastrar a OAB em Configurações › Publicações | — | — |
+| DataJud (CNJ) | andamento dos processos | grátis, sem conta: chave pública do CNJ no `.env` (guia do servidor, passo 15) | — | — |
 
 Se o cliente optou por algum serviço pago (WhatsApp oficial, IA paga, nuvem), anotar aqui o
 fornecedor, o valor e o cartão **do cliente** usado:
@@ -68,6 +69,7 @@ notepad C:\crm-core\infra\local\.env
 | `CLOUDFLARE_TUNNEL_TOKEN` | Cloudflare › Zero Trust › Tunnels |
 | `RESEND_API_KEY` | Resend › API Keys |
 | `GROQ_API_KEY` | Groq › API Keys |
+| `DATAJUD_CHAVE` | chave pública do CNJ (datajud-wiki.cnj.jus.br/api-publica/acesso) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud › Credenciais |
 | `META_APP_SECRET`, `META_PAGE_TOKEN` e demais `META_*` | Meta for Developers |
 | `EVOLUTION_API_KEY` | gerada pelo setup (WhatsApp não oficial) |
