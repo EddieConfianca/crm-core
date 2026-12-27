@@ -320,6 +320,7 @@ const negocios = nomes
     servico: servicos[i % 3],
     etapa: i === 10 ? etapas[5] : etapas[i ? i % 5 : 3],
   }))
+const q0 = (q, k) => q.get(k) ?? ''
 function api(p, q, metodo) {
   if (p === '/auth/me') return { usuario: U, conta: CONTA, permissoes: {} }
   if (p === '/conta') return CONTA
@@ -543,7 +544,21 @@ function api(p, q, metodo) {
         autor: { id: 'u1', nome: 'Antonio Colares' },
       },
     ])
-  if (p === '/contatos') return pag([])
+  if (p === '/contatos') {
+    const sem = (t) =>
+      t
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+    const busca = sem(q0(q, 'q'))
+    const todos = [
+      ['ct1', 'Maria Souza', '(92) 98123-4567'],
+      ['ct4', 'Maria Oliveira', '(92) 99111-2222'],
+      ['ct2', 'Ana Ribeiro', '(92) 98765-4321'],
+      ['ct3', 'Carla Mendes', '(92) 98222-3333'],
+    ].map(([id, nome, f]) => ({ id, nome, telefonePrincipal: { formatado: f } }))
+    return pag(busca ? todos.filter((c) => sem(c.nome).includes(busca)) : todos)
+  }
   if (p === '/inicio/resumo')
     return {
       leads: {
