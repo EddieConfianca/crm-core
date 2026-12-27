@@ -60,7 +60,9 @@ async function emTransacao<T>(
           await tx.unsafe('set local role service_role')
           return
         }
+        // djen_registrar fixa o autor (request.jwt.claim.sub) até o fim da transação: trocar os dois.
         await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: quem, role: 'authenticated' })}, true)`
+        await tx`select set_config('request.jwt.claim.sub', ${quem}, true)`
         await tx.unsafe('set local role authenticated')
       }
       resultado = await fn(tx, como)
