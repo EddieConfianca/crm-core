@@ -138,3 +138,13 @@ Custo previsto até F4: perto de zero (domínio e chip). A F5 introduz custos po
   fontes pela chave).
 - **Regra 13 nova** no `CLAUDE.md`: setup fácil (configuração na tela; segredo pelo setup ou guia,
   no caderno de entrega).
+
+### Revisão 27/12 (tarde): assistente
+
+- **E21 camada 1 (#58):** botão flutuante no canto inferior direito (notinha no hover, Ctrl+K),
+  painel de conversa, os 12 comandos aprovados sem IA, cartão de confirmação, auditoria "via
+  Assistente". Decisões do dono: tarefa sem hora fica para o dia inteiro; desqualificar pelo
+  assistente liberado.
+- **E21 camada 2 (próximo PR):** IA só quando a camada 1 não entende, traduzindo para os mesmos
+  comandos (sempre com confirmação). Fornecedor no `.env` (endereço, modelo e chave no formato
+  OpenAI, que servem para Groq, Cloudflare Workers AI e modelo local).
