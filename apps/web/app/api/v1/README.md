@@ -34,6 +34,11 @@ Decisões de T6 fora do texto da doc:
 - `GET|POST /processos/advogados`, `PATCH /processos/advogados/:id { nome?, ativo?, sincronizarAgora? }`
   (só admin altera). Publicação só é gravada pelo agendador do app (`lib/processos/sincronizar.ts`,
   função `djen_registrar`, service_role); o usuário só marca como lida e vincula.
+- `GET /processos?contatoId=&negocioId=` (com `ultimaMovimentacao` e `datajudConfigurado`),
+  `POST /processos { numero, negocioId?, contatoId? }` (409 se o número já existe na conta),
+  `GET /processos/:id` (processo + `movimentacoes` + `publicacoes`), `PATCH /processos/:id
+{ consultarAgora?, negocioId? }`. Movimentações só pelo agendador (`datajud_registrar`), uma vez
+  por dia ou com "Atualizar agora"; sem `DATAJUD_CHAVE` o agendador não consulta.
 
 ## Integrações (T7): `/integracoes/atendimento/*`
 
