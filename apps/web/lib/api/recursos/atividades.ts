@@ -19,7 +19,7 @@ import {
 
 const RECURSO = 'Atividade'
 // Vínculos embutidos (nome do cliente, benefício do atendimento, autor) para as listas das telas.
-const COLUNAS = `id, tipo, titulo, descricao, contato_id, negocio_id, data_vencimento, concluida,
+const COLUNAS = `id, tipo, titulo, descricao, contato_id, negocio_id, data_vencimento, dia_inteiro, concluida,
   concluida_em, resultado, criado_por, criado_em, atualizado_em,
   contato:contato_id(id, nome),
   negocio:negocio_id(id, servico:servico_id(id, nome, cor)),
@@ -87,6 +87,8 @@ const criarSchema = z.strictObject({
   contatoId: z.uuid().nullish(),
   negocioId: z.uuid().nullish(),
   dataVencimento: dataHora.nullish(),
+  // Sem hora: vence no fim do dia (o banco ajusta para 23:59 no fuso da conta).
+  diaInteiro: z.boolean().optional(),
 })
 
 export const criar = rota(async ({ req, ctx }) => {
@@ -103,6 +105,7 @@ export const criar = rota(async ({ req, ctx }) => {
         contato_id: b.contatoId ?? null,
         negocio_id: b.negocioId ?? null,
         data_vencimento: b.dataVencimento ?? null,
+        dia_inteiro: b.diaInteiro ?? false,
         criado_por: ctx.usuario.id,
       })
       .select(COLUNAS)
@@ -131,6 +134,7 @@ export const atualizar = rota<{ id: string }>(async ({ req, params, ctx }) => {
             contatoId: 'contato_id',
             negocioId: 'negocio_id',
             dataVencimento: 'data_vencimento',
+            diaInteiro: 'dia_inteiro',
           },
           b,
         ),

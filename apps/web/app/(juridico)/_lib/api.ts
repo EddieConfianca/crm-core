@@ -36,11 +36,21 @@ export function comQuery(caminho: string, query?: Query): string {
 /** Chama /api/v1. Sessão vencida (401) leva de volta para /entrar. */
 export async function api<T = unknown>(
   caminho: string,
-  opcoes: { method?: string; body?: unknown; query?: Query; semRedirecionar?: boolean } = {},
+  opcoes: {
+    method?: string
+    body?: unknown
+    query?: Query
+    semRedirecionar?: boolean
+    /** Origem para a auditoria ("via Assistente"). */
+    origem?: 'assistente'
+  } = {},
 ): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (opcoes.body !== undefined) headers['content-type'] = 'application/json'
+  if (opcoes.origem) headers['x-crm-origem'] = opcoes.origem
   const res = await fetch(`/api/v1${comQuery(caminho, opcoes.query)}`, {
     method: opcoes.method ?? (opcoes.body !== undefined ? 'POST' : 'GET'),
-    headers: opcoes.body !== undefined ? { 'content-type': 'application/json' } : undefined,
+    headers,
     body: opcoes.body !== undefined ? JSON.stringify(opcoes.body) : undefined,
     credentials: 'same-origin',
   })

@@ -87,12 +87,14 @@ export async function chamar(
     query?: Record<string, string | number | boolean>
     method?: string
     rawBody?: string
+    headers?: Record<string, string>
   } = {},
 ): Promise<Resposta> {
   const url = new URL('http://localhost/api/v1/teste')
   for (const [k, v] of Object.entries(opcoes.query ?? {})) url.searchParams.set(k, String(v))
   const headers = new Headers({ 'content-type': 'application/json' })
   if (opcoes.token) headers.set('authorization', `Bearer ${opcoes.token}`)
+  for (const [k, v] of Object.entries(opcoes.headers ?? {})) headers.set(k, v)
   const temCorpo = opcoes.body !== undefined || opcoes.rawBody !== undefined
   const req = new Request(url, {
     method: opcoes.method ?? (temCorpo ? 'POST' : 'GET'),
