@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { SecaoAgenda } from './secao-agenda'
+import { SecaoAssinatura } from './secao-assinatura'
 import { SecaoBeneficios } from './secao-beneficios'
 import { SecaoLembretes } from './secao-lembretes'
 import { SecaoMarca } from './secao-marca'
@@ -24,6 +25,7 @@ const SECOES = [
   { id: 'textos', nome: 'Textos padrão', Componente: SecaoTextos },
   { id: 'lembretes', nome: 'Lembretes (follow-up)', Componente: SecaoLembretes },
   { id: 'publicacoes', nome: 'Publicações', Componente: SecaoPublicacoes },
+  { id: 'assinatura', nome: 'Assinatura', Componente: SecaoAssinatura },
   { id: 'campos', nome: 'Campos do escritório' },
   { id: 'nomes', nome: 'Nomes no sistema' },
   { id: 'chaves', nome: 'Integrações e chaves' },
