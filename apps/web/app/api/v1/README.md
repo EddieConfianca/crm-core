@@ -25,6 +25,16 @@ Decisões de T6 fora do texto da doc:
 - `POST /negocios/:id/mover` aceita `ordem`, mas ignora (negócio não tem posição na etapa).
 - Observação de `POST /atividades/:id/concluir` vai para o fim da descrição.
 
+## Publicações (E13, 27/12)
+
+- `GET /publicacoes?lida=&semProcesso=&q=` (q com 7+ dígitos busca no número do processo; senão no
+  texto), `GET /publicacoes/contagem` (`{ novas }`), `PATCH /publicacoes/:id { lida }`,
+  `POST /publicacoes/lidas { ids }`, `POST /publicacoes/:id/vincular { negocioId }` (cria o processo
+  se preciso e liga todas as publicações do mesmo número).
+- `GET|POST /processos/advogados`, `PATCH /processos/advogados/:id { nome?, ativo?, sincronizarAgora? }`
+  (só admin altera). Publicação só é gravada pelo agendador do app (`lib/processos/sincronizar.ts`,
+  função `djen_registrar`, service_role); o usuário só marca como lida e vincula.
+
 ## Integrações (T7): `/integracoes/atendimento/*`
 
 Chamadas pelo n8n. Contrato em `docs/alinhamento.md` ("Rotas de integração").
