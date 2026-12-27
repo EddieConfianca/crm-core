@@ -45,6 +45,7 @@ está pronta.
 | Meta (Facebook/Instagram) | mensagens do Instagram e do Facebook | grátis | | |
 | WhatsApp | número do bot: Evolution (não oficial) ou API oficial | Evolution grátis; oficial pago pelo cliente à Meta | | |
 | GitHub (opcional) | monitor de disponibilidade | grátis | | |
+| DJEN (CNJ) | publicações em nome dos advogados | grátis, sem conta: só cadastrar a OAB em Configurações › Publicações | — | — |
 
 Se o cliente optou por algum serviço pago (WhatsApp oficial, IA paga, nuvem), anotar aqui o
 fornecedor, o valor e o cartão **do cliente** usado:
