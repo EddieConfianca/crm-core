@@ -329,3 +329,108 @@ describe('RLS', () => {
     })
   })
 })
+
+describe('andamento pelo DataJud', () => {
+  const dados = (movs: { chave: string; nome: string }[]) => ({
+    classe: 'Procedimento do Juizado Especial Cível',
+    orgao: 'JEF de Manaus',
+    assunto: 'Benefício assistencial',
+    dataAjuizamento: '2026-09-04',
+    atualizadoNaFonteEm: '2026-12-18T10:00:00Z',
+    movimentos: movs.map((m, i) => ({
+      ...m,
+      dataHora: `2026-12-${String(10 + i).padStart(2, '0')}T12:00:00Z`,
+      codigo: String(100 + i),
+      complemento: null,
+    })),
+  })
+
+  async function processoA(tx: Tx, extra = {}) {
+    const [p] = await tx<{ id: string }[]>`
+      insert into processo ${tx({ conta_id: f.contaA, numero: PROC, ...extra })} returning id
+    `
+    return p!.id
+  }
+
+  it('só o service_role executa as funções do DataJud', async () => {
+    for (const funcao of [
+      'datajud_pendentes(interval, int)',
+      'datajud_registrar(uuid, uuid, uuid, jsonb, text)',
+    ]) {
+      const [l] = await sql<{ app: boolean; usuario: boolean }[]>`
+        select has_function_privilege('service_role', ${funcao}, 'execute') as app,
+          has_function_privilege('authenticated', ${funcao}, 'execute') as usuario
+      `
+      expect(l).toEqual({ app: true, usuario: false })
+    }
+  })
+
+  it('lista o processo nunca consultado e grava movimentos sem repetir', async () => {
+    await emTransacao(async (tx, como) => {
+      const id = await processoA(tx, { classe: 'Digitada pela equipe' })
+      await como('app')
+      const [l] = await tx<{ r: { id: string; usuarioId: string }[] }[]>`
+        select datajud_pendentes() as r
+      `
+      expect(l!.r.find((x) => x.id === id)).toMatchObject({ usuarioId: bot })
+      const reg = (d: unknown) =>
+        tx<{ r: { novas: number } }[]>`
+          select datajud_registrar(${f.contaA}, ${bot}, ${id}, ${tx.json(d as never)}, null) as r
+        `
+      let [r] = await reg(
+        dados([
+          { chave: 'a', nome: 'Distribuído' },
+          { chave: 'b', nome: 'Citação' },
+        ]),
+      )
+      expect(r!.r).toEqual({ novas: 2 })
+      ;[r] = await reg(
+        dados([
+          { chave: 'a', nome: 'Distribuído' },
+          { chave: 'c', nome: 'Sentença' },
+        ]),
+      )
+      expect(r!.r).toEqual({ novas: 1 })
+      await tx.unsafe('reset role')
+      const [p] = await tx<{ classe: string; orgao: string; consultado: Date | null }[]>`
+        select classe, orgao, consultado_em as consultado from processo where id = ${id}
+      `
+      expect(p).toMatchObject({ classe: 'Digitada pela equipe', orgao: 'JEF de Manaus' })
+      expect(p!.consultado).not.toBeNull()
+      const movs = await tx`select 1 from movimentacao where processo_id = ${id}`
+      expect(movs).toHaveLength(3)
+    })
+  })
+
+  it('erro na consulta fica no processo; usuário só lê movimentos', async () => {
+    await emTransacao(async (tx, como) => {
+      const id = await processoA(tx)
+      await como('app')
+      await tx`select datajud_registrar(${f.contaA}, ${bot}, ${id}, null, 'DataJud respondeu 401')`
+      await tx`select datajud_registrar(${f.contaA}, ${bot}, ${id}, ${tx.json(dados([{ chave: 'a', nome: 'X' }]) as never)}, null)`
+      await como(f.membroA)
+      const e = await erroDe(
+        tx,
+        (sp) =>
+          sp`update movimentacao set nome = 'alterado' where processo_id = ${id} returning id`,
+      )
+      const alteradas = e ? [] : await tx`select 1 from movimentacao where nome = 'alterado'`
+      expect(alteradas).toHaveLength(0)
+      expect(await tx`select 1 from movimentacao where processo_id = ${id}`).toHaveLength(1)
+      await como(f.donoB)
+      expect(await tx`select 1 from movimentacao where processo_id = ${id}`).toHaveLength(0)
+    })
+  })
+
+  it('não grava em processo de outra conta', async () => {
+    await emTransacao(async (tx, como) => {
+      const id = await processoA(tx)
+      await como('app')
+      const e = await erroDe(
+        tx,
+        (sp) => sp`select datajud_registrar(${f.contaB}, ${botB}, ${id}, null, null)`,
+      )
+      expect(e?.code).toBe('CRM04')
+    })
+  })
+})

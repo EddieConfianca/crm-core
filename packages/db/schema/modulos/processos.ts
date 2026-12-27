@@ -50,8 +50,15 @@ export const processo = pgTable(
     tribunal: text('tribunal'),
     orgao: text('orgao'),
     classe: text('classe'),
+    assunto: text('assunto'),
+    dataAjuizamento: date('data_ajuizamento'),
     negocioId: uuid('negocio_id').references(() => negocio.id, { onDelete: 'set null' }),
     contatoId: uuid('contato_id').references(() => contato.id, { onDelete: 'set null' }),
+    // Consulta ao DataJud (andamento): pedido de "Atualizar agora", última consulta e erro.
+    consultarAgora: boolean('consultar_agora').notNull().default(false),
+    consultadoEm: timestamp('consultado_em', { withTimezone: true }),
+    atualizadoNaFonteEm: timestamp('atualizado_na_fonte_em', { withTimezone: true }),
+    ultimoErroConsulta: text('ultimo_erro_consulta'),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
     criadoPor: uuid('criado_por').references(() => usuario.id),
@@ -97,5 +104,29 @@ export const publicacao = pgTable(
     uniqueIndex('unico_publicacao_chave').on(table.contaId, table.chave),
     index('idx_publicacao_conta_lida').on(table.contaId, table.lidaEm, table.disponibilizadaEm),
     index('idx_publicacao_processo').on(table.contaId, table.numeroProcesso),
+  ],
+)
+
+// Movimentação do processo (DataJud). Somente inserção pelo agendador; `chave` evita repetir.
+export const movimentacao = pgTable(
+  'movimentacao',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => conta.id, { onDelete: 'cascade' }),
+    processoId: uuid('processo_id')
+      .notNull()
+      .references(() => processo.id, { onDelete: 'cascade' }),
+    chave: text('chave').notNull(),
+    dataHora: timestamp('data_hora', { withTimezone: true }).notNull(),
+    codigo: text('codigo'),
+    nome: text('nome').notNull(),
+    complemento: text('complemento'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('unico_movimentacao_chave').on(table.processoId, table.chave),
+    index('idx_movimentacao_processo').on(table.processoId, table.dataHora),
   ],
 )
