@@ -61,9 +61,9 @@ function djen(itens: unknown[]): typeof fetch {
 }
 
 beforeAll(async () => {
-  dono = await cadastrar('Dono Pub')
-  membro = await membroDe(dono, 'Membro Pub')
-  outro = await cadastrar('Outro Pub')
+  dono = await cadastrar('dono-pub')
+  membro = await membroDe(dono, 'membro-pub')
+  outro = await cadastrar('outro-pub')
   await sql`
     insert into usuario (id, conta_id, nome, email, papel)
     values (${randomUUID()}, ${dono.contaId}, 'Bot', ${`bot-pub-${randomUUID().slice(0, 6)}@sistema.local`}, 'membro')
