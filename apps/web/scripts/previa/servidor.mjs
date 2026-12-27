@@ -321,7 +321,116 @@ const negocios = nomes
     etapa: i === 10 ? etapas[5] : etapas[i ? i % 5 : 3],
   }))
 const q0 = (q, k) => q.get(k) ?? ''
+
+// Assinatura (E9): envios do cliente, modelos, prévia e as páginas públicas (/a/<passo>).
+const linhaEnvio = (pares) =>
+  pares.map(([tipo, h, texto, detalhe = null]) => ({ tipo, em: iso(h), texto, detalhe }))
+const envioContrato = {
+  id: 'as1',
+  negocioId: 'n1',
+  contatoId: 'ct1',
+  titulo: 'Contrato de honorários',
+  tipo: 'contrato',
+  signatario: 'Maria Souza',
+  status: 'aguardando_escritorio',
+  rotulo: { texto: 'Falta o escritório', tom: 'marca' },
+  exigeEscritorio: true,
+  opcoes: { whatsapp: true, email: true, selfie: true, localizacao: true, govbr: false },
+  codigoVerificacao: 'CJ-7K4Q-92XM',
+  expiraEm: iso(24 * 7 - 2),
+  criadoEm: iso(-2),
+  assinadoEm: null,
+  escritorioAssinouEm: null,
+  linkVerificacao: 'https://crm.colaresjur.com.br/verificar?codigo=CJ-7K4Q-92XM',
+  linha: linhaEnvio([
+    ['enviado', -2, 'Enviado pelo WhatsApp', 'WhatsApp'],
+    ['aberto', -1.78, 'Link aberto · Android 14 · Chrome 131'],
+    ['codigo_validado', -1.77, 'Código confirmado (WhatsApp)', 'WhatsApp'],
+    ['selfie', -1.75, 'Selfie registrada'],
+    ['concluido', -1.73, 'Assinado · IP 189.xx.xx.24 · Manaus, AM', 'Manaus, AM'],
+  ]),
+}
+const envios = [
+  envioContrato,
+  {
+    ...envioContrato,
+    id: 'as2',
+    titulo: 'Procuração',
+    tipo: 'procuracao',
+    status: 'assinado',
+    rotulo: { texto: 'Assinado', tom: 'ok' },
+    exigeEscritorio: false,
+  },
+  {
+    ...envioContrato,
+    id: 'as3',
+    titulo: 'Declaração de hipossuficiência',
+    tipo: 'declaracao',
+    status: 'enviado',
+    rotulo: { texto: 'Aguardando cliente', tom: 'alerta' },
+    exigeEscritorio: false,
+    linha: linhaEnvio([['enviado', -1, 'Enviado pelo WhatsApp', 'WhatsApp']]),
+  },
+]
+const modelosAssinatura = [
+  ['contrato', 'Contrato de honorários', true, 2],
+  ['procuracao', 'Procuração', false, 0],
+  ['declaracao', 'Declaração de hipossuficiência', false, 0],
+].map(([tipo, nome, exigeEscritorio, versao]) => ({
+  tipo,
+  nome,
+  exigeEscritorio,
+  versao,
+  padrao: versao === 0,
+  conteudo: `CONTRATANTE: {nome}, CPF {cpf}, residente em {endereco}.\n\nCONTRATADO: {escritorio}.\n\n1. Objeto. Serviços de advocacia para requerer o benefício de {beneficio}.\n\n2. Honorários: {honorarios}.\n\n{cidade}, {data}.`,
+}))
+function apiAssinatura(p, q) {
+  if (p === '/assinaturas/modelos')
+    return {
+      data: modelosAssinatura,
+      config: { chave: true, email: true, whatsapp: true, dominio: true },
+    }
+  if (p === '/assinaturas/previa')
+    return {
+      titulo: 'Contrato de honorários',
+      texto:
+        'CONTRATANTE: Maria Souza, CPF •••.482.317-••, residente em ____________________.\n\nCONTRATADO: ColaresJur Advocacia.\n\n1. Objeto. Serviços de advocacia para requerer o benefício de Aposentadoria por idade.',
+      faltando: q.get('tipo') === 'contrato' ? [] : [],
+      exigeEscritorio: q.get('tipo') === 'contrato',
+      padrao: false,
+      preenchidos: ['nome', 'cpf', 'beneficio'],
+      contato: { nome: 'Maria Souza', whatsapp: '5592981234567', email: 'maria.souza@exemplo.com' },
+      emailConfigurado: true,
+      whatsappConfigurado: true,
+    }
+  if (p === '/assinaturas/envelopes') return { data: envios }
+  const m = p.match(/^\/assinaturas\/envelopes\/([^/]+)$/)
+  if (m) return envios.find((e) => e.id === m[1]) ?? envioContrato
+  return null
+}
+function estadoAssinatura(passo) {
+  const passos = ['ler', 'codigo', 'selfie', 'nome', 'revisar']
+  const pronto = passo === 'pronto' || passo === 'pronto-final'
+  return {
+    escritorio: { nome: 'ColaresJur', sigla: 'CJ', cor: '#7c3aed', logo: null },
+    documento: { titulo: 'Contrato de honorários' },
+    signatario: { nome: 'Maria Souza' },
+    passo: pronto ? 'pronto' : passo,
+    passos,
+    opcoes: { whatsapp: true, email: true, selfie: true, localizacao: true, govbr: false },
+    destino: { whatsapp: '(92) •••••-4471', email: 'ma•••@exemplo.com' },
+    emailDisponivel: true,
+    codigo: { enviadoEm: iso(0), esperaS: 42, canal: 'whatsapp' },
+    resumo: { codigo: 'WhatsApp', selfie: true, local: 'Manaus, AM', nome: 'Maria Souza' },
+    assinadoEm: '2026-12-27T14:18:00Z',
+    codigoVerificacao: pronto ? 'CJ-7K4Q-92XM' : null,
+    pdfAssinado: passo !== 'pronto',
+  }
+}
+
 function api(p, q, metodo) {
+  const assinatura = apiAssinatura(p, q)
+  if (assinatura) return assinatura
   if (p === '/auth/me') return { usuario: U, conta: CONTA, permissoes: {} }
   if (p === '/conta') return CONTA
   if (p === '/membros')
@@ -596,6 +705,29 @@ http
           created_at: iso(-900),
         }),
       )
+    }
+    if (u.pathname.startsWith('/api/publico/')) {
+      const sub = u.pathname.slice('/api/publico/'.length)
+      const m = sub.match(/^assinatura\/([^/]+)$/)
+      let r = null
+      if (m) r = estadoAssinatura(m[1])
+      else if (sub === 'verificar' && req.method === 'GET')
+        r = { nome: 'ColaresJur Advocacia', sigla: 'CJ', cor: '#7c3aed', logo: null }
+      else if (sub === 'verificar')
+        r = {
+          encontrado: true,
+          integro: true,
+          codigo: 'CJ-7K4Q-92XM',
+          documento: 'Contrato de honorários',
+          escritorio: 'ColaresJur Advocacia',
+          assinaturas: [
+            { quem: 'Maria Souza', em: '2026-12-27T14:18:00Z' },
+            { quem: 'ColaresJur Advocacia', em: '2026-12-27T15:40:00Z' },
+          ],
+          cadeiaIntegra: true,
+        }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(r))
     }
     if (u.pathname.startsWith('/api/v1/')) {
       const r = api(u.pathname.slice(7), u.searchParams, req.method)
