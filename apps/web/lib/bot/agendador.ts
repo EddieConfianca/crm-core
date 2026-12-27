@@ -1,5 +1,8 @@
-// Agendador do bot (18/12): a cada minuto, manda os lembretes vencidos (follow-up). Um por
+// Agendador do app (18/12): a cada minuto, manda os lembretes vencidos (follow-up) e busca as
+// publicações do DJEN de quem está sem busca há 6 h ou pediu "Buscar agora" (27/12). Um por
 // processo do app, iniciado em instrumentation.ts. Falha num ciclo só vai para o log.
+import { clienteServico } from '../api/supabase-servico'
+import { sincronizarDjen } from '../processos/sincronizar'
 import { botDoProcesso } from './processo'
 
 const MINUTO_MS = 60_000
@@ -20,5 +23,20 @@ export function iniciarAgendador(): void {
       rodando = false
     }
   }
-  setInterval(() => void ciclo(), MINUTO_MS).unref()
+  let buscandoDjen = false
+  const cicloDjen = async () => {
+    if (buscandoDjen) return
+    buscandoDjen = true
+    try {
+      await sincronizarDjen(clienteServico())
+    } catch (e) {
+      console.error(`[agendador] DJEN: ${(e as Error).message}`)
+    } finally {
+      buscandoDjen = false
+    }
+  }
+  setInterval(() => {
+    void ciclo()
+    void cicloDjen()
+  }, MINUTO_MS).unref()
 }
