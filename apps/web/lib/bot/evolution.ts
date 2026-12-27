@@ -159,6 +159,13 @@ export function lerWebhook(corpo: unknown): LeituraWebhook {
 export interface Evolution {
   /** Manda um texto mostrando "digitando..." antes; devolve o id da mensagem enviada. */
   enviarTexto(numero: string, texto: string, digitandoMs: number): Promise<string | null>
+  /** Manda um arquivo (PDF assinado). Opcional: fakes de teste não precisam implementar. */
+  enviarDocumento?(
+    numero: string,
+    base64: string,
+    nomeArquivo: string,
+    legenda: string,
+  ): Promise<string | null>
   /** Áudio da mensagem recebida, em base64. `null` se não deu para baixar. */
   baixarMidia(mensagemId: string): Promise<{ base64: string; mimetype: string } | null>
 }
@@ -183,6 +190,21 @@ export function clienteEvolution(cfg: ConfigBot): Evolution {
         '/message/sendText',
         { number: numero, text: texto, delay: digitandoMs },
         digitandoMs + 20_000,
+      )
+      return str(obj(r?.key)?.id)
+    },
+    async enviarDocumento(numero, base64, nomeArquivo, legenda) {
+      const r = await pedir(
+        '/message/sendMedia',
+        {
+          number: numero,
+          mediatype: 'document',
+          mimetype: 'application/pdf',
+          media: base64,
+          fileName: nomeArquivo,
+          caption: legenda,
+        },
+        60_000,
       )
       return str(obj(r?.key)?.id)
     },
