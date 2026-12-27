@@ -153,6 +153,7 @@ const TRIGGERS_IMUTAVEIS = [
   ['evento_assinatura', 'trg_evento_assinatura_imutavel'],
   ['evidencia_final', 'trg_evidencia_final_imutavel'],
   ['documento_assinavel', 'trg_documento_assinavel_imutavel'],
+  ['arquivo_assinatura', 'trg_arquivo_assinatura_imutavel'],
   ['roteiro_versao', 'trg_roteiro_publicado_imutavel'],
 ] as const
 

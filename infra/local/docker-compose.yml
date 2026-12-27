@@ -270,7 +270,14 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DOMINIO_CRM: ${DOMINIO_CRM}
       # Chave do pgcrypto para CPF e laudo (dado_sensivel). Perder = não abrir mais esses dados.
+      # Também cifra os PDFs e as selfies da assinatura (arquivo_assinatura).
       DADOS_SENSIVEIS_CHAVE: ${DADOS_SENSIVEIS_CHAVE:-}
+      # Assinatura (E22): código por e-mail pela API do Resend (mesma chave do passo 10).
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
+      EMAIL_NOME: ${EMAIL_NOME:-}
+      # Cidade a partir da localização do celular (OpenStreetMap, grátis). Vazio = só coordenadas.
+      GEOCODIFICACAO_URL: ${GEOCODIFICACAO_URL-https://nominatim.openstreetmap.org/reverse}
     ports:
       - 127.0.0.1:${PORTA_APP:-13000}:3000
     deploy:

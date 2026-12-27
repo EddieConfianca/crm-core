@@ -99,6 +99,13 @@
       "when": 1798388178790,
       "tag": "20261227161618_assistente",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798391236573,
+      "tag": "20261227170716_assinatura",
+      "breakpoints": true
     }
   ]
 }

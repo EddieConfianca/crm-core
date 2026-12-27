@@ -296,3 +296,56 @@ export interface ProcessoDetalhe extends Processo {
   >[]
   datajudConfigurado: boolean
 }
+
+// ---------------------------------------------------------------- Assinatura (E9)
+
+export type TipoDocumento = 'contrato' | 'procuracao' | 'declaracao'
+
+export interface OpcoesAssinatura {
+  whatsapp: boolean
+  email: boolean
+  selfie: boolean
+  localizacao: boolean
+  govbr: boolean
+}
+
+export interface ModeloAssinatura {
+  tipo: TipoDocumento
+  nome: string
+  conteudo: string
+  exigeEscritorio: boolean
+  versao: number
+  padrao: boolean
+}
+
+export interface PreviaAssinatura {
+  titulo: string
+  texto: string
+  faltando: { campo: string; rotulo: string; digitavel: boolean }[]
+  exigeEscritorio: boolean
+  padrao: boolean
+  preenchidos: string[]
+  contato: { nome: string; whatsapp: string | null; email: string | null }
+  emailConfigurado: boolean
+  whatsappConfigurado: boolean
+}
+
+export interface EnvioAssinatura {
+  id: string
+  negocioId: string
+  contatoId: string
+  titulo: string
+  tipo: TipoDocumento
+  signatario: string
+  status: 'enviado' | 'aberto' | 'aguardando_escritorio' | 'assinado' | 'expirado' | 'cancelado'
+  rotulo: { texto: string; tom: 'marca' | 'ok' | 'alerta' | 'neutro' }
+  exigeEscritorio: boolean
+  opcoes: OpcoesAssinatura
+  codigoVerificacao: string
+  expiraEm: string
+  criadoEm: string
+  assinadoEm: string | null
+  escritorioAssinouEm: string | null
+  linha: { tipo: string; em: string; texto: string; detalhe: string | null }[]
+  linkVerificacao?: string
+}

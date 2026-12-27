@@ -85,7 +85,7 @@ os textos e ligar a chave. **M8 fechado em 09/12, ~16:30:** o dono ligou `BOT_AT
 | 18/12 | Visual grafite + violeta, Kit de Marca, menu no topo e telas fiéis ao canvas (E10) | feito | #48, #50, #51 |
 | 18/12 | Docs do frontend, manual de identidade visual e pacote de migração para outro PC (E7, E10) | feito | #52 |
 | — | M9 MVP lançado: bot + CRM com leads reais (F1) | pendente | — |
-| — | M10 Primeiro contrato assinado pelo CRM (F2) | pendente | — |
+| — | M10 Primeiro contrato assinado pelo CRM (F2) | pronto para testar (#59): falta o primeiro contrato real | #59 |
 | — | M11 Intimações e prazos no CRM (LinkLei desligado) (F3) | pendente | — |
 | — | M12 Primeiro honorário recebido pelo CRM (F4) | pendente | — |
 | — | M13 Core extraído e primeiro cliente externo (F5) | pendente | — |
@@ -258,8 +258,8 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **Objetivo:** envelopes, link de uso único, código por WhatsApp e evidência final.
 - **Fase:** F2 (marco M10) — inalterado no replanejamento de 04/12.
-- **Status:** pendente (tabelas prontas em E3).
-- **PRs:** —
+- **Status:** núcleo feito (#59, modelo LinkLei, grátis); opcionais (gov.br, lacre, carimbo de tempo, selo ICP) no próximo PR.
+- **PRs:** #59.
 - **Entregas previstas:** rotas `/a/:token`, `/a/:token/codigo`, `/a/:token/assinar`, geração de evidência, guarda de 5 anos. Pela F2: assinatura digital própria, geração de contrato, geração de PDF no servidor, carimbo de tempo (OpenTimestamps ou TSA RFC 3161 gratuita), armazenamento de evidências por 5 anos.
 - **Critério para avançar (F2):** contrato assinado de ponta a ponta.
 
@@ -987,6 +987,19 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões (27/12):** botão flutuante em vez de botão no menu; tarefa sem hora = dia inteiro; desqualificar pelo assistente liberado.
 - **Pendências:** camada 2 (IA trocável pelo `.env`, sempre traduzindo para os mesmos comandos com confirmação).
 
+### 27/12 — PR #59: assinatura digital grátis no modelo LinkLei (E9)
+
+- **O que mudou:**
+  - **Escritório:** cartão **Documentos** na ficha do cliente; janela **Enviar para assinatura** (contrato de honorários, procuração, declaração de hipossuficiência; liga ou desliga código no WhatsApp, código por e-mail, selfie e localização; gov.br aparece como opcional "em breve"); campos que a ficha não tem (CPF, endereço, honorários, cidade) são pedidos na hora; **Enviar pela Deyzi** ou **Copiar link**. Acompanhamento com linha do tempo, **Assinar como escritório** (contrato), Baixar PDF, Certificado, Link de verificação, Reenviar e Cancelar.
+  - **Cliente no celular** (`/a/:token`, sem conta): ler e aceitar, código de 6 números (WhatsApp ou e-mail, 5 tentativas, reenvio a cada 45 s), selfie pela câmera (ou foto do aparelho), nome digitado ou desenhado, localização (pode negar), revisar e assinar; tela final com o código de verificação e o PDF.
+  - **PDF:** documento gerado no servidor (`pdf-lib`) com rodapé e código; página **Certificado de evidências** no fim (hash do original, hash da cadeia de evidências, assinante com CPF mascarado, selfie, aparelho, local, assinatura, escritório, linha do tempo, QR do link de verificação). Cópia vai ao cliente pelo WhatsApp.
+  - **Verificação pública** (`/verificar`): código `CJ-XXXX-XXXX` ou o PDF; diz "íntegro" ou "arquivo diferente do assinado" e confere a cadeia de eventos. Sem dados pessoais.
+  - **Banco:** `modelo_documento` (texto editável, versão), `arquivo_assinatura` (PDFs, selfie e desenho cifrados com pgcrypto, só inserção, vão no backup), novos eventos e status `aguardando_escritorio`; hash de cada evento calculado no banco (trigger, relógio do servidor) e função que confere a cadeia; escritório só registra os eventos dele; evidência final só pelo servidor. Auditoria em envelope, documento e modelo.
+  - **Configurações › Assinatura:** textos dos modelos com os campos e o cartão "No servidor" (chave, WhatsApp, e-mail, endereço). Guia do servidor passo 16, caderno de entrega e `.env.example` (`GEOCODIFICACAO_URL`, OpenStreetMap grátis para a cidade).
+  - Testes: `packages/db/tests/assinatura.spec.ts`, `apps/web/tests/assinatura.test.ts` e `assinatura-api.test.ts` (fluxo inteiro, do envio à verificação). Prévia local com os passos (`/a/ler` … `/a/pronto-final`). Comparação lado a lado canvas × código das três pranchas.
+- **Decisões (27/12):** tudo grátis, assinatura eletrônica avançada (Lei 14.063/2020, MP 2.200-2 art. 10 §2); arquivos no próprio Postgres, cifrados; logotipos do ITI e da ICP-Brasil não entram (selos só em texto; o de ICP só quando houver e-CNPJ); o certificado mostra o "hash das evidências" no lugar do "hash final" (um PDF não consegue conter o próprio hash; o hash final fica guardado e é o que a verificação compara); contrato de honorários exige a assinatura do escritório, procuração e declaração não.
+- **Pendências:** próximo PR com gov.br (devolver o PDF assinado e conferir), lacre do PDF com certificado próprio, carimbo de tempo gratuito e selo ICP com e-CNPJ A1; textos reais dos modelos (Dr. Antonio); primeiro contrato real (M10).
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -1088,3 +1101,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 27/12 | Regra 13: setup fácil (configuração na tela; segredo pelo setup ou guia; caderno de entrega) | Dono | `CLAUDE.md`; PR #57 |
 | 27/12 | Andamento pelo DataJud junto com o DJEN no mesmo PR; consulta uma vez por dia; chave pública do CNJ no `.env` | Dono / Claude | `lib/processos/datajud.ts`, `infra/local/README.md` (passo 15); PR #57 |
 | 27/12 | Assistente: botão flutuante com notinha, camada 1 sem IA com confirmação, auditoria com origem; tarefa sem hora = dia inteiro; desqualificar liberado | Dono | `_componentes/assistente.tsx`, `lib/assistente/interpretar.ts`; PR #58 |
+| 27/12 | Assinatura grátis no modelo LinkLei (avançada, evidências em cadeia de hash, arquivos cifrados no Postgres); gov.br, lacre, carimbo e selo ICP como opcionais no PR seguinte; sem logotipos do ITI/ICP | Dono / Claude | `lib/assinatura/`, `infra/local/README.md` (passo 16); PR #59 |

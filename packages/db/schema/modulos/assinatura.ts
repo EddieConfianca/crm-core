@@ -11,6 +11,7 @@ import {
   timestamp,
   integer,
   bigserial,
+  boolean,
   primaryKey,
   uniqueIndex,
   index,
@@ -27,6 +28,7 @@ export const statusEnvelopeEnum = pgEnum('status_envelope', [
   'aberto',
   'assinado',
   'expirado',
+  'aguardando_escritorio', // cliente assinou; falta o escritório (contrato de honorários)
   'cancelado',
 ])
 
@@ -39,7 +41,66 @@ export const tipoEventoAssinaturaEnum = pgEnum('tipo_evento_assinatura', [
   'aceite',
   'concluido',
   'expirado',
+  // E9 (assinatura no modelo LinkLei):
+  'selfie',
+  'nome',
+  'localizacao',
+  'escritorio_assinou',
+  'cancelado',
+  'reenviado',
+  'govbr_enviado',
+  'govbr_conferido',
 ])
+
+/** Opções escolhidas no envio (o que o cliente precisa fazer). */
+export interface OpcoesEnvelope {
+  whatsapp: boolean
+  email: boolean
+  selfie: boolean
+  localizacao: boolean
+  govbr: boolean
+}
+
+// Modelos editáveis em Configurações › Assinatura (regra 13). Sem linha: vale o modelo padrão do
+// código (lib/assinatura/modelos.ts). Campos no texto: {nome}, {cpf}, {endereco}, {beneficio}...
+export const modeloDocumento = pgTable(
+  'modelo_documento',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => conta.id, { onDelete: 'cascade' }),
+    tipo: tipoDocumentoEnum('tipo').notNull(),
+    nome: text('nome').notNull(),
+    conteudo: text('conteudo').notNull(),
+    exigeEscritorio: boolean('exige_escritorio').notNull().default(false),
+    versao: integer('versao').notNull().default(1),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('unico_modelo_documento_tipo').on(table.contaId, table.tipo)],
+)
+
+// PDFs (original, assinado), selfie e desenho da assinatura, sempre cifrados (pgcrypto, chave
+// DADOS_SENSIVEIS_CHAVE): o PDF tem CPF e a selfie é dado biométrico (regra 6). Fica no Postgres
+// para ir junto no backup.ps1 e na migração de PC. Somente inserção.
+export const arquivoAssinatura = pgTable(
+  'arquivo_assinatura',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => conta.id, { onDelete: 'cascade' }),
+    envelopeId: uuid('envelope_id'),
+    tipo: text('tipo').notNull(), // 'original' | 'assinado' | 'selfie' | 'desenho' | 'govbr'
+    mime: text('mime').notNull(),
+    sha256: text('sha256').notNull(),
+    tamanho: integer('tamanho').notNull(),
+    conteudoCifrado: text('conteudo_cifrado').notNull(),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_arquivo_assinatura_envelope').on(table.envelopeId, table.tipo)],
+)
 
 export const documentoAssinavel = pgTable('documento_assinavel', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -53,6 +114,7 @@ export const documentoAssinavel = pgTable('documento_assinavel', {
     .notNull()
     .references(() => contato.id, { onDelete: 'restrict' }),
   tipo: tipoDocumentoEnum('tipo').notNull(),
+  titulo: text('titulo'),
   versaoModelo: text('versao_modelo').notNull(),
   caminhoPdf: text('caminho_pdf').notNull(), // armazenamento de objetos, bucket com retenção
   sha256: text('sha256').notNull(),
@@ -75,7 +137,17 @@ export const envelope = pgTable(
       .references(() => contato.id, { onDelete: 'restrict' }),
     nomeSignatario: text('nome_signatario').notNull(),
     cpfSignatarioCifrado: text('cpf_signatario_cifrado'), // pgcrypto
-    numeroWhatsapp: text('numero_whatsapp').notNull(), // mesmo número da triagem
+    numeroWhatsapp: text('numero_whatsapp'), // mesmo número da triagem; sem número, só e-mail
+    email: text('email'),
+    opcoes: jsonb('opcoes')
+      .$type<OpcoesEnvelope>()
+      .notNull()
+      .default({ whatsapp: true, email: true, selfie: true, localizacao: true, govbr: false }),
+    exigeEscritorio: boolean('exige_escritorio').notNull().default(false),
+    codigoVerificacao: text('codigo_verificacao'), // CJ-XXXX-XXXX, impresso no certificado
+    codigoEnviadoEm: timestamp('codigo_enviado_em', { withTimezone: true }),
+    escritorioAssinouEm: timestamp('escritorio_assinou_em', { withTimezone: true }),
+    escritorioAssinouPor: uuid('escritorio_assinou_por').references(() => usuario.id),
     tokenHash: text('token_hash').notNull(), // só o hash do token do link
     codigoHash: text('codigo_hash'), // código de 6 dígitos, só o hash
     codigoExpiraEm: timestamp('codigo_expira_em', { withTimezone: true }),
@@ -88,6 +160,8 @@ export const envelope = pgTable(
   },
   (table) => [
     uniqueIndex('unico_envelope_token').on(table.tokenHash),
+    uniqueIndex('unico_envelope_codigo_verificacao').on(table.codigoVerificacao),
+    index('idx_envelope_contato').on(table.contaId, table.contatoId),
     index('idx_envelope_conta_status').on(table.contaId, table.status),
   ],
 )

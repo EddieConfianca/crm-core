@@ -47,6 +47,8 @@ está pronta.
 | GitHub (opcional) | monitor de disponibilidade | grátis | | |
 | DJEN (CNJ) | publicações em nome dos advogados | grátis, sem conta: só cadastrar a OAB em Configurações › Publicações | — | — |
 | DataJud (CNJ) | andamento dos processos | grátis, sem conta: chave pública do CNJ no `.env` (guia do servidor, passo 15) | — | — |
+| Assinatura digital | contrato, procuração e declaração pelo celular | grátis, sem conta: usa o WhatsApp da Deyzi, o Resend e a chave dos dados sensíveis; modelos em Configurações › Assinatura (guia do servidor, passo 16) | — | — |
+| OpenStreetMap (Nominatim) | cidade da assinatura a partir da localização | grátis, sem conta; `GEOCODIFICACAO_URL` vazio desliga | — | — |
 
 Se o cliente optou por algum serviço pago (WhatsApp oficial, IA paga, nuvem), anotar aqui o
 fornecedor, o valor e o cartão **do cliente** usado:
@@ -73,7 +75,7 @@ notepad C:\crm-core\infra\local\.env
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud › Credenciais |
 | `META_APP_SECRET`, `META_PAGE_TOKEN` e demais `META_*` | Meta for Developers |
 | `EVOLUTION_API_KEY` | gerada pelo setup (WhatsApp não oficial) |
-| `DADOS_SENSIVEIS_CHAVE` | gerada pelo setup; **sem ela, CPF e dados de saúde não podem ser lidos** |
+| `DADOS_SENSIVEIS_CHAVE` | gerada pelo setup; **sem ela, CPF, dados de saúde, PDFs assinados e selfies não podem ser lidos** |
 | `POSTGRES_PASSWORD`, `JWT_SECRET` e chaves do Supabase | geradas pelo setup |
 
 O `.env` também vai dentro do pacote de migração (`infra/local/MIGRAR.md`), que só pode ficar num

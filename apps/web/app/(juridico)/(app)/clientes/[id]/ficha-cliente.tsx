@@ -11,6 +11,7 @@ import { LinhaTarefa } from '../../../_componentes/linha-tarefa'
 import { NovaTarefa } from '../../../_componentes/nova-tarefa'
 import { NovoAtendimento } from '../../../_componentes/novo-atendimento'
 import { ProcessosDoCliente } from '../../../_componentes/processos-do-cliente'
+import { DocumentosDoCliente } from '../../../_componentes/assinatura/documentos-do-cliente'
 import { Carregando, linha, Painel, Selo, SeloBeneficio, Vazio } from '../../../_componentes/ui'
 import { api, ErroApi, type Pagina } from '../../../_lib/api'
 import { PainelTriagemCliente } from '../../../_componentes/triagem'
@@ -341,6 +342,10 @@ export function FichaCliente({ id }: { id: string }) {
             )}
           </Painel>
           <ProcessosDoCliente contatoId={c.id} fuso={fuso} />
+          <DocumentosDoCliente
+            cliente={{ id: c.id, nome: c.nome }}
+            atendimentos={lista.map((a) => ({ id: a.id, beneficio: a.servico?.nome ?? null }))}
+          />
         </aside>
       </div>
 

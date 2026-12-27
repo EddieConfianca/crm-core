@@ -148,3 +148,15 @@ Custo previsto até F4: perto de zero (domínio e chip). A F5 introduz custos po
 - **E21 camada 2 (próximo PR):** IA só quando a camada 1 não entende, traduzindo para os mesmos
   comandos (sempre com confirmação). Fornecedor no `.env` (endereço, modelo e chave no formato
   OpenAI, que servem para Groq, Cloudflare Workers AI e modelo local).
+
+### Revisão 27/12 (noite): assinatura no modelo LinkLei
+
+- **E9 (#59), tudo grátis:** assinatura eletrônica avançada própria. Escritório envia pela ficha
+  (contrato, procuração, declaração; modelos editáveis em Configurações); cliente assina pelo
+  celular com código no WhatsApp (ou e-mail), selfie, nome digitado ou desenhado e localização;
+  escritório assina o contrato depois; PDF com página "Certificado de evidências" (hashes, linha do
+  tempo, QR) e página pública de verificação. Arquivos cifrados no Postgres (vão no backup).
+- **Próximo PR (#60), opcionais:** assinar pelo gov.br (cliente devolve o PDF assinado no app gov.br
+  e o CRM confere), lacre do PDF com certificado próprio do escritório, carimbo de tempo gratuito e
+  selo ICP-Brasil com e-CNPJ A1 do escritório (só se configurado).
+- **Camada 2 do assistente (IA)** ficou para depois, a pedido do dono.
