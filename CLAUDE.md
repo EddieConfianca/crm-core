@@ -1,9 +1,12 @@
 # CRM Core — instruções para o Claude Code
 
-CRM multi-tenant para pequenos negócios, vendido como SaaS. A primeira conta (conta mestre,
-plano `interno`) é o escritório ColaresJur, que usa também os módulos de Atendimento (bot de
-triagem no WhatsApp) e Assinatura. O objetivo de longo prazo é virar o hub de operações
-advocatícias.
+CRM multi-tenant entregue **sob medida por uma consultoria de automação**: o cliente paga uma vez
+(pode parcelar), fica dono do sistema e roda tudo na **infraestrutura dele**, sem mensalidade
+obrigatória (ver "Modelo de entrega" em `docs/core/tese-de-produto.md`). Não é SaaS de assinatura.
+O `conta_id` e a RLS continuam em tudo (segurança e reuso dos kits). O primeiro cliente
+(conta mestre, plano `interno`) é o escritório ColaresJur, que usa também os módulos de
+Atendimento (bot de triagem no WhatsApp) e Assinatura. O objetivo de longo prazo é virar o hub de
+operações advocatícias.
 
 ## Produto atual (replanejamento de 04/12)
 
@@ -22,15 +25,17 @@ advocatícias.
 - `docs/frontend.md` — como o app web é montado, regras, Kit de Marca e prévia local para conferir telas.
 - `docs/identidade-visual.md` — manual do visual (cores, tipos, componentes, movimento, voz). Toda tela segue o canvas e passa por comparação lado a lado antes do merge.
 - `infra/local/MIGRAR.md` — levar a operação para outro PC (`exportar.ps1` / `importar.ps1`).
+- `docs/entrega/caderno-de-entrega.md` — modelo do caderno que o cliente recebe na entrega (contas, chaves, backup, garantia).
 - `docs/planejamento/` — planos de fase; o vigente é `2026-12-04-juridico-primeiro.md` (fases F0 a F5).
 
 ## Stack
 
 Next.js 15 + TypeScript, shadcn/ui + Tailwind, TanStack Query + Zustand, React Hook Form + Zod,
 Supabase (auto-hospedado) com Postgres + RLS, Drizzle + Supabase CLI, Vitest.
-Hospedagem (decisão de 07/12): PC Windows 11 do escritório com Docker Desktop (WSL2), publicado
-pelo Cloudflare Tunnel em `crm.colaresjur.com.br`; pacote em `infra/local/`. Só piloto fechado;
-plano B: Hostinger mensal. Oracle cancelada. NÃO usar Vercel. pnpm workspaces.
+Hospedagem (decisões de 07/12 e 23/12): **na infraestrutura do cliente**. Na ColaresJur, PC
+Windows 11 do escritório com Docker Desktop (WSL2), publicado pelo Cloudflare Tunnel em
+`crm.colaresjur.com.br`; pacote em `infra/local/`. Nuvem (ex.: Hostinger) só se o cliente quiser,
+contratada e paga por ele. Oracle cancelada. NÃO usar Vercel. pnpm workspaces.
 
 Exceção única à regra da Vercel: `apps/demo-triagem`, demo estática para revisão interna, sem
 backend e sem dados (ver o README do app). A regra continua valendo para o produto e para
@@ -66,6 +71,13 @@ docs/
 9. **Erros da API** no formato único da doc (`{ error: { code, message, details } }`).
 10. Nomes: tabelas no singular em snake_case; TypeScript em camelCase; textos de UI em português.
 11. **Log de desenvolvimento em todo PR.** Todo PR atualiza `docs/log-desenvolvimento.md` no mesmo PR: entrada no registro cronológico (data, PR, épico, o que mudou, decisões, pendências), status do épico, tabela de marcos e índice de decisões quando houver decisão nova. O CI (job `log`) falha se o PR alterar código (qualquer arquivo fora de `docs/` que não seja `.md`) sem tocar no log.
+12. **Nenhum custo mensal obrigatório para o cliente.** Toda dependência nova precisa de plano
+    grátis **em nome do cliente** e de um jeito de trocar de fornecedor só por configuração (sem
+    mudar código). Se o plano grátis acabar ou o limite do dia estourar, o sistema perde só
+    aquele recurso e o resto segue funcionando (ex.: assistente sem IA continua com os comandos
+    fixos). Chaves e contas ficam no `.env` da instância do cliente, nunca em conta da
+    consultoria. Serviço pago (WhatsApp oficial, IA paga, nuvem) é opcional, escolhido e pago
+    pelo cliente direto ao fornecedor.
 
 ## Comandos
 

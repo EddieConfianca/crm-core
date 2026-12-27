@@ -13,7 +13,7 @@ Fork: por ora o jurídico segue neste repositório; código só do jurídico vai
 | F2 Fechamento | Contrato sem sair do WhatsApp | Assinatura digital própria, geração de contrato, Google Agenda para reuniões | Contrato assinado de ponta a ponta |
 | F3 Processos | Substituir o LinkLei | Processos (DataJud), intimações (DJEN), prazos com calendário forense, agenda de audiências e perícias, alertas | Equipe deixa de abrir o LinkLei |
 | F4 Financeiro e cliente | Cobrança e transparência | Financeiro (Pix Cora, honorários, destaque de RPV), página do cliente, relatórios | Honorário recebido pelo CRM |
-| F5 Previdenciário e Core | Diferencial e SaaS | Leitura de CNIS, acompanhamento no INSS, extração do Core genérico, multi-cliente com API oficial do WhatsApp | Primeiro cliente externo |
+| F5 Previdenciário e Core | Diferencial e kit reutilizável | Leitura de CNIS, acompanhamento no INSS, extração do Core genérico, kit de implantação na infraestrutura do cliente, API oficial do WhatsApp como opção | Primeiro cliente externo |
 
 ### Épicos novos
 
@@ -29,7 +29,7 @@ Fork: por ora o jurídico segue neste repositório; código só do jurídico vai
 - E15 Financeiro (F4): honorários contratuais e de êxito, cobrança Pix (Cora), destaque de honorários em RPV, conciliação.
 - E16 Página do cliente (F4): link seguro por caso, status em linguagem simples.
 - E17 Previdenciário (F5): leitura do CNIS em PDF, períodos e qualidade de segurado, acompanhamento de requerimento no INSS.
-- E18 Extração do Core (F5): separar núcleo genérico, repositório próprio, planos e cobrança do SaaS.
+- E18 Extração do Core (F5): separar núcleo genérico, repositório próprio e kit de implantação por cliente (sem cobrança recorrente; ver "Revisão 23/12").
 
 ### Marcos
 
@@ -50,7 +50,7 @@ Fork: por ora o jurídico segue neste repositório; código só do jurídico vai
 - F2: geração de PDF no servidor, carimbo de tempo (OpenTimestamps ou TSA RFC 3161 gratuita), armazenamento de evidências por 5 anos, Google Cloud OAuth (Agenda).
 - F3: API pública DataJud (chave pública do CNJ; só metadados, sem segredo de justiça), consulta ao DJEN por OAB (comunica.pje.jus.br), agendador de jobs (pg_cron ou n8n), tabela de feriados forenses por tribunal mantida pelo escritório.
 - F4: API da Cora (Pix e webhooks), relatórios.
-- F5: extração de texto de PDF (e OCR se o CNIS vier escaneado), API oficial do WhatsApp (Cloud API) para clientes externos, cobrança do SaaS.
+- F5: extração de texto de PDF (e OCR se o CNIS vier escaneado), API oficial do WhatsApp (Cloud API) como opção paga pelo cliente direto à Meta.
 
 Custo previsto até F4: perto de zero (domínio e chip). A F5 introduz custos por cliente (IA paga, API oficial do WhatsApp).
 
@@ -93,3 +93,30 @@ Custo previsto até F4: perto de zero (domínio e chip). A F5 introduz custos po
   - Primeiro passo da F3: levantar com a ColaresJur o que o LinkLei entrega hoje e o que a equipe
     ainda confere na mão.
 
+### Revisão 23/12: modelo de entrega e pedidos novos
+
+- **Modelo de entrega:** pagamento único, infraestrutura do cliente e nenhum custo mensal
+  obrigatório (`docs/core/tese-de-produto.md`, "Revisão 23/12"; regra 12 do `CLAUDE.md`). A
+  linha "Custo previsto" acima vale assim: o custo que existir é do cliente, pago direto ao
+  fornecedor, e sempre opcional.
+- **Pedidos do Dr. Antonio (áudios de 23/12), propostos e ainda sem ordem aprovada:**
+  - **E20 Honorários por serviço:** regra de honorários em cada benefício (percentual, base,
+    parcelas vincendas, texto para o cliente), copiada para o atendimento quando o caso é
+    criado e editável caso a caso; a Deyzi responde sobre honorários com o texto aprovado, sem
+    calcular valor nem prometer resultado. Base para a projeção de recebíveis da F4.
+  - **DJEN antecipado** da F3 (E13): o advogado diz que é o que mais precisa. O TJAM conta prazo
+    pelo DJEN desde 16/05/2025, então o Diário estadual provavelmente não precisa de captura
+    separada (confirmar com ele).
+  - **Entrada pelo relatório** (Drive/Gemini/videochamada): colar ou subir o relatório; a IA só
+    sugere campos e a equipe confere antes de salvar. CPF e dados de saúde nunca vão para IA de
+    fora.
+  - **Caso "Tipo — Nome"**, área e descrição vinda do relatório.
+  - **Financeiro (F4):** alvarás e recebíveis, depois da reunião sobre a regra de honorários
+    (30% + 12 vincendas nos benefícios de trato sucessivo; só 30% no salário-maternidade).
+- **E21 Assistente (proposto):** painel de chat no CRM em duas camadas. Camada 1: comandos fixos
+  interpretados em código, sem IA (ex.: "tarefa para reabordar a Maria dia 03/01/2027", mover de
+  etapa, leads da semana, agenda de amanhã). Camada 2: IA só quando a camada 1 não entende ou
+  para análises abertas, com fornecedores trocáveis por configuração (Groq com chave própria,
+  separada da Deyzi; Cloudflare Workers AI; modelo local na placa de vídeo). Age com o login de
+  quem usa, toda ação que muda dado pede confirmação, auditoria "via Assistente", CPF e saúde
+  nunca vão para a IA. Lista de comandos da camada 1 a aprovar antes do código.

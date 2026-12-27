@@ -931,6 +931,20 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões:** no lugar de "Pergunta 3 de 5" do canvas, "Com a Deyzi · respondeu há X", porque a Deyzi não grava a posição na triagem de um jeito contável (22/12).
 - **Pendências:** "Pergunta X de Y" exige gravar o progresso no motor da Deyzi; a Jornada lê as 200 conversas mais recentes (lead com conversa mais antiga aparece como "Sem conversa ainda").
 
+### 23/12 — PR #56: modelo de entrega na documentação (só docs)
+
+- **O que mudou:** só documentação, a pedido do dono.
+  - `CLAUDE.md`: o CRM deixa de ser descrito como "vendido como SaaS"; passa a ser entregue sob medida pela consultoria, com pagamento único e na infraestrutura do cliente. Hospedagem: infraestrutura do cliente (nuvem só se ele quiser e pagar). Regra 12 nova: nenhum custo mensal obrigatório.
+  - `docs/core/tese-de-produto.md`: seção "Revisão 23/12" em "Modelo de entrega" (substitui "hospedagem inclusa" e "instância em nuvem" de 13/12).
+  - `docs/planejamento/`: F5 sem "SaaS"; "Revisão 23/12" com os pedidos do Dr. Antonio (E20 Honorários por serviço, DJEN antecipado, entrada pelo relatório, caso "Tipo — Nome", financeiro) e o E21 Assistente em duas camadas, todos propostos e sem ordem aprovada.
+  - `docs/alinhamento.md` e `infra/local/README.md`: notas de estado; contas sempre em nome do escritório; o risco "só para piloto fechado" vira "um servidor só", com as medidas para reduzir o risco.
+  - Novo `docs/entrega/caderno-de-entrega.md`: modelo do caderno que o cliente recebe (máquina, contas, onde ficam as chaves, backup, garantia, riscos assinados).
+- **Decisões (23/12):**
+  - Entrega sob medida, pagamento único (pode parcelar), sem mensalidade da consultoria.
+  - Infraestrutura do cliente por padrão; contas criadas já no nome do cliente; nenhum custo mensal obrigatório (regra 12).
+  - Garantia depois da entrega (90 dias, a confirmar no contrato) e depois só horas sob demanda.
+  - Assistente com IA em duas camadas: comandos fixos sem IA e IA só como reserva, com fornecedor trocável e chaves do cliente.
+- **Pendências:** confirmar com o Dr. Antonio a regra de honorários (base contratual, salário-maternidade), a ordem dos épicos E20, DJEN e E21 e a lista de comandos da camada 1 do assistente.
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -1026,3 +1040,5 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 21/12 | Recepção da Deyzi em 1 balão; perguntas abertas, lista numerada só quando não entende; emojis 😊 e 🔒; aviso LGPD curto (versão `2026-12-21.1`) | Dono | `packages/juridico/src/triagem/mensagens.ts`; PR #53 |
 | 21/12 | Etapa do funil no topo da conversa; desqualificar usa os mesmos motivos de perda da ficha do atendimento | Dono / Claude | `conversas/seletor-etapa.tsx`, `lib/funil.ts`; PR #54 |
 | 22/12 | Cartão da Jornada mostra rede, tempo e situação (sem valor e data); "respondeu há X" no lugar de "Pergunta X de Y" | Dono | `atendimentos/tela-atendimentos.tsx`, `lib/jornada.ts`; PR #55 |
+| 23/12 | Entrega sob medida com pagamento único, na infraestrutura do cliente; nenhum custo mensal obrigatório (regra 12); contas no nome do cliente; garantia e depois horas | Dono | `CLAUDE.md`, `docs/core/tese-de-produto.md` ("Revisão 23/12"), `docs/entrega/caderno-de-entrega.md`; PR #56 |
+| 23/12 | Assistente com IA em duas camadas (comandos fixos sem IA; IA como reserva, fornecedor trocável, chaves do cliente) | Dono / Claude | `docs/planejamento/` (E21); PR #56 |

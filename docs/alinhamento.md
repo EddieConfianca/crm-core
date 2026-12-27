@@ -2,6 +2,11 @@
 
 Nov 30, 2026 · @Jonas
 
+> **Revisão 23/12/2026.** O CRM não é vendido como SaaS: é entregue sob medida pela consultoria,
+> com pagamento único, na infraestrutura do cliente e sem custo mensal obrigatório. Onde este
+> documento fala em "SaaS", "plano" ou "operação vendável", leia "kit reutilizável instalado em
+> cada cliente" (ver `docs/core/tese-de-produto.md`, "Revisão 23/12").
+>
 > **Estado em 13/12/2026.** Hospedagem: PC do escritório (ver a nota em "Hospedagem").
 > WhatsApp: a ColaresJur usa a Evolution API desde 09/12; o plano para clientes externos é a API
 > oficial com a consultoria como Tech Provider, ou a Evolution como opção mais barata, escolhida
@@ -217,7 +222,7 @@ Com isso, o bot entra no ar 1 a 2 semanas depois do que previa o plano de automa
 
 | Pergunta | Resposta | Consequência |
 | --- | --- | --- |
-| O CRM será vendido? | Sim, o CRM e toda a operação | Módulos multi-tenant (seção Operação vendável) |
+| O CRM será vendido? | Sim, o CRM e toda a operação | Módulos multi-tenant (seção Operação vendável). **23/12:** entregue sob medida, pagamento único, na infraestrutura de cada cliente |
 | Plano da ColaresJur | Conta mestre, sem limites | Plano `interno` |
 | Onde fica o Supabase | Auto-hospedado no Oracle | Backup, e-mail SMTP e monitoramento por nossa conta |
 | Quem administra o servidor | O product owner, com apoio do Claude | Ver abaixo |

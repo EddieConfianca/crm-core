@@ -20,8 +20,12 @@ internet acessa direto. Só o que você cadastrar no túnel (passo 6) fica públ
 Os números das portas ficam no `.env` e podem ser trocados (ver "Erro de porta" mais abaixo). Os
 endereços deste guia usam os padrões; se você trocou alguma porta, use o seu número.
 
-> **Leia antes os riscos (final da página).** PC desligado = sistema fora do ar. Use só para o
-> piloto fechado.
+> **Leia antes os riscos (final da página).** PC desligado = sistema fora do ar.
+
+> **Contas sempre em nome do escritório.** Cloudflare, Resend, Groq, Google e o domínio são
+> criados no e-mail do escritório, que liga a verificação em duas etapas no celular dele. Nada
+> fica em conta da consultoria, e nenhum passo deste guia exige plano pago. Anote cada conta no
+> caderno de entrega (`docs/entrega/caderno-de-entrega.md`).
 
 ---
 
@@ -604,8 +608,9 @@ docker compose up -d               # sobe tudo de novo
 
 - **PC desligado, sem internet, sem luz ou reiniciando = sistema fora do ar** (CRM, bot e
   automações). Não há segundo servidor.
-- **Só para piloto fechado.** Antes de abrir para tráfego real, voltar a avaliar servidor em
-  nuvem (plano B: Hostinger mensal).
+- **Um servidor só.** Para reduzir o risco: nobreak, PC sempre ligado (passo 7), backup externo
+  semanal e o monitor de disponibilidade (passo 11). Nuvem (ex.: Hostinger) só se o escritório
+  quiser contratar e pagar direto.
 - A internet do escritório vira a internet do sistema: upload lento ou instável deixa o CRM lento.
 - O PC precisa ficar com usuário logado; quem usar o PC no dia a dia não pode desligar o Docker
   Desktop nem "Encerrar" o Windows no fim do dia.

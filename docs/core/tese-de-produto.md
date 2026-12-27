@@ -1,5 +1,8 @@
 # Tese de Produto — CRM Core
 
+> **Revisão 23/12/2026:** o modelo de entrega foi refinado (infraestrutura do cliente, pagamento
+> único, nenhum custo mensal obrigatório). Ver "Revisão 23/12" dentro de "Modelo de entrega".
+>
 > **Estado em 13/12/2026 — leia antes do resto.** Esta tese (30/11) descreve o CRM Core genérico.
 > Desde então: o produto atual é o **CRM Jurídico** da ColaresJur (replanejamento de 04/12,
 > `docs/planejamento/`), no ar em `crm.colaresjur.com.br` com a Deyzi (bot de triagem no
@@ -618,6 +621,38 @@ dia e por minuto por instância; nenhuma tela de disparo em massa; modelos de ma
 desligados de fábrica; pausa automática de envios se a Meta rebaixar a qualidade do número; todo
 envio ativo em `registro_auditoria`. As mesmas regras, mais rígidas, valem para a Evolution.
 Regras de uso também no contrato.
+
+### **Revisão 23/12: infraestrutura do cliente e nenhum custo mensal obrigatório**
+
+Decisões do dono em 23/12. Onde conflitar com as seções acima (13/12), vale esta.
+
+- **Pagamento único, pode parcelar.** O cliente paga a implantação e fica com os próprios
+  sistemas, CRM incluído. Não há mensalidade da consultoria. O preço cobre o trabalho e a
+  implantação, sem embutir anos de infraestrutura.
+- **Infraestrutura do cliente por padrão.** A instância roda no PC ou servidor do escritório
+  (pacote `infra/local/`, como na ColaresJur). Se o cliente não tiver máquina, a implantação
+  inclui a compra de um mini PC, pago uma vez. Nuvem só se o cliente quiser, contratada e paga
+  por ele direto ao fornecedor. Substitui o "hospedagem inclusa" e a "instância em nuvem" de
+  13/12.
+- **Nenhum custo mensal obrigatório.** Toda peça usa plano grátis em nome do cliente:
+  Cloudflare Tunnel, Resend (e-mail), Groq e Cloudflare Workers AI (IA), Google (Agenda),
+  Evolution (WhatsApp não oficial). Custo recorrente que sobra: domínio (anual, pago pelo
+  cliente), internet e energia, que o escritório já tem. Serviço pago é opcional e o cliente
+  paga direto: WhatsApp oficial (Meta, por conversa), IA paga, nuvem. Virou a regra 12 do
+  `CLAUDE.md`.
+- **Contas em nome do cliente desde o primeiro dia.** A consultoria cria as contas durante a
+  implantação, já no e-mail do escritório, e o cliente liga a verificação em duas etapas no
+  celular dele. Não há chave para "transferir" depois. Tudo listado no caderno de entrega
+  (`docs/entrega/caderno-de-entrega.md`).
+- **Garantia e horas.** Depois da entrega, um período de garantia com correções incluídas (90
+  dias, a confirmar no contrato). Depois, suporte e atualização só sob demanda (pacote de horas
+  ou hora avulsa). O contrato diz que, sem manutenção contratada, as atualizações de segurança
+  depois da garantia são responsabilidade do cliente.
+- **Monitoramento opcional.** O monitor de disponibilidade roda numa conta do cliente (ex.:
+  GitHub dele) ou não roda; a consultoria não fica no caminho dos dados.
+- **IA da instância.** As chaves de IA são do cliente e ficam no `.env` da instância. Sem chave,
+  o sistema funciona sem os recursos de IA. Em máquina com placa de vídeo (o PC da ColaresJur tem
+  RTX 3060), dá para rodar um modelo local, grátis e sem os dados saírem do escritório.
 
 ### **Agente com trilhos**
 
