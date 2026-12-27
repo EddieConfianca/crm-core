@@ -19,6 +19,7 @@ export const chaves = {
   conversas: ['conversas'] as const,
   conta: ['conta'] as const,
   publicacoes: ['publicacoes'] as const,
+  processos: ['processos'] as const,
 }
 
 export interface Conta {

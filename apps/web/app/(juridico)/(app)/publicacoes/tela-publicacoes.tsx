@@ -243,10 +243,10 @@ function Detalhe({ p, aoMudar }: { p: Publicacao; aoMudar: () => void }) {
           <span className="text-[13px] text-muted-foreground">Caso:</span>
           <CasoLigado p={p} />
           <Link
-            href={`/atendimentos/${caso.id}`}
+            href={`/processos/${p.processo!.id}`}
             className="ml-auto text-[13px] font-semibold text-accent-foreground hover:underline"
           >
-            Abrir caso →
+            Abrir processo →
           </Link>
         </div>
       ) : (

@@ -244,3 +244,53 @@ export interface AdvogadoMonitorado {
   ultimoErro: string | null
   criadoEm: string
 }
+
+/** Processo judicial (E13). */
+export interface Processo {
+  id: string
+  numero: string
+  tribunal: string | null
+  orgao: string | null
+  classe: string | null
+  assunto: string | null
+  dataAjuizamento: string | null
+  consultarAgora: boolean
+  consultadoEm: string | null
+  atualizadoNaFonteEm: string | null
+  ultimoErroConsulta: string | null
+  criadoEm: string
+  negocio: {
+    id: string
+    status: 'aberto' | 'ganho' | 'perdido'
+    servico: { id: string; nome: string } | null
+    etapa: { id: string; nome: string; tipo: TipoEtapa } | null
+  } | null
+  contato: { id: string; nome: string } | null
+  ultimaMovimentacao?: { nome: string; dataHora: string } | null
+}
+
+export interface Movimentacao {
+  id: string
+  dataHora: string
+  codigo: string | null
+  nome: string
+  complemento: string | null
+}
+
+export interface ProcessoDetalhe extends Processo {
+  movimentacoes: Movimentacao[]
+  publicacoes: Pick<
+    Publicacao,
+    | 'id'
+    | 'fontes'
+    | 'disponibilizadaEm'
+    | 'tribunal'
+    | 'orgao'
+    | 'tipoComunicacao'
+    | 'tipoDocumento'
+    | 'texto'
+    | 'link'
+    | 'lidaEm'
+  >[]
+  datajudConfigurado: boolean
+}
