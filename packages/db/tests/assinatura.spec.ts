@@ -11,7 +11,7 @@ import {
   type Tx,
 } from './helpers'
 
-// Assinatura E22 (supabase/migrations/*_assinatura_regras.sql): cadeia de hash no banco, arquivos
+// Assinatura E9 (supabase/migrations/*_assinatura_regras.sql): cadeia de hash no banco, arquivos
 // cifrados, modelos editáveis só por admin e eventos que o escritório pode registrar.
 const sql = conectar()
 let f: Fixture

@@ -132,7 +132,7 @@ describe('somente inserção: quem insere', () => {
   it.each(['evento_assinatura', 'evidencia_final'])(
     'usuário logado não insere %s (só service_role)',
     async (tabela) => {
-      // Evento do cliente (concluido): só o servidor. O escritório só registra os dele (E22).
+      // Evento do cliente (concluido): só o servidor. O escritório só registra os dele (E9).
       const linha = {
         ...(await novaLinha(sql, f, tabela, 'A')),
         ...(tabela === 'evento_assinatura' ? { tipo: 'concluido' } : {}),

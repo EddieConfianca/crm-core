@@ -41,7 +41,7 @@ export const tipoEventoAssinaturaEnum = pgEnum('tipo_evento_assinatura', [
   'aceite',
   'concluido',
   'expirado',
-  // E22 (assinatura no modelo LinkLei):
+  // E9 (assinatura no modelo LinkLei):
   'selfie',
   'nome',
   'localizacao',

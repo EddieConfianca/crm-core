@@ -1,4 +1,4 @@
--- Assinatura no modelo LinkLei (E22): modelos editáveis, arquivos cifrados, cadeia de hash dos
+-- Assinatura no modelo LinkLei (E9): modelos editáveis, arquivos cifrados, cadeia de hash dos
 -- eventos calculada no banco e as policies do envio pelo escritório.
 -- O fluxo do cliente (link público /a/:token) roda no servidor com service_role e acha a conta
 -- pelo hash do token, nunca pelo corpo da requisição (regra 4).
