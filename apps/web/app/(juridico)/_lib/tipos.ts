@@ -100,6 +100,8 @@ export interface Tarefa {
   contatoId: string | null
   negocioId: string | null
   dataVencimento: string | null
+  /** Sem hora: vence no fim do dia. */
+  diaInteiro?: boolean
   concluida: boolean
   concluidaEm: string | null
   resultado: string | null

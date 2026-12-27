@@ -1,6 +1,7 @@
 'use client'
 
 import { useConversasAguardando, usePublicacoesNovas, useTarefas } from '../_lib/consultas'
+import { Assistente } from './assistente'
 import { MenuSuperior } from './menu-superior'
 import { TemaDaConta } from './tema-da-conta'
 
@@ -16,12 +17,13 @@ export function Moldura({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen p-4 md:p-6">
+    <div className="min-h-screen p-4 pb-24 md:p-6 md:pb-28">
       <TemaDaConta />
       <div className="mx-auto flex max-w-[1392px] flex-col gap-5">
         <MenuSuperior contadores={contadores} />
         <main className="flex min-w-0 flex-col gap-5">{children}</main>
       </div>
+      <Assistente />
     </div>
   )
 }
