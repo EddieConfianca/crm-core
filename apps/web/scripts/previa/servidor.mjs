@@ -7,6 +7,97 @@ const NEXT = 'http://127.0.0.1:3001'
 const agora = new Date('2026-12-18T15:20:00-03:00')
 const iso = (h, d = 0) => new Date(agora.getTime() + d * 864e5 + h * 36e5).toISOString()
 const pag = (data) => ({ data, meta: { page: 1, limit: 50, total: data.length, totalPages: 1 } })
+
+// Publicações (DJEN): processos, nomes e textos de exemplo.
+const advogado = { id: 'adv1', nome: 'Antonio Colares', oab: '10728', uf: 'AM' }
+const publicacoes = [
+  [
+    'p1',
+    'TJAM',
+    'Intimação',
+    'Despacho',
+    0,
+    '06012341120268040001',
+    '2ª Vara Cível de Manaus',
+    'Procedimento Comum Cível',
+    'PROCESSO: 0601234-11.2026.8.04.0001 — CLASSE: Procedimento Comum Cível.\n\nDESPACHO: Fica a parte autora intimada para, no prazo de 15 (quinze) dias, manifestar-se sobre a contestação apresentada pelo réu, especialmente quanto às preliminares arguidas.\n\nManaus, 26 de dezembro de 2026.',
+    null,
+  ],
+  [
+    'p2',
+    'TRF1',
+    'Intimação',
+    'Sentença',
+    0,
+    '10098762220264013200',
+    'JEF de Manaus',
+    'Procedimento do Juizado Especial Cível',
+    'Julgo procedente o pedido para condenar o INSS a conceder o benefício assistencial à parte autora desde a data do requerimento administrativo.',
+    { id: 'n1', contato: { id: 'ct2', nome: 'Ana Ribeiro' }, servico: { id: 'b2', nome: 'BPC' } },
+  ],
+  [
+    'p3',
+    'TJAM',
+    'Intimação',
+    'Decisão',
+    1,
+    '06055553320268040001',
+    '1ª Vara da Fazenda',
+    'Procedimento Comum Cível',
+    'Defiro o pedido de tutela de urgência. Intime-se a parte requerida para cumprimento no prazo de 10 dias.',
+    {
+      id: 'n2',
+      contato: { id: 'ct3', nome: 'Carla Mendes' },
+      servico: { id: 'b1', nome: 'Maternidade' },
+    },
+  ],
+  [
+    'p4',
+    'TRF1',
+    'Edital',
+    null,
+    4,
+    '10043214420264013200',
+    'Turma Recursal',
+    'Recurso Inominado',
+    'Pauta de julgamento da sessão virtual com início em 12/01/2027.',
+    null,
+  ],
+].map(
+  (
+    [
+      id,
+      tribunal,
+      tipoComunicacao,
+      tipoDocumento,
+      diasAtras,
+      numero,
+      orgao,
+      classe,
+      texto,
+      negocio,
+    ],
+    i,
+  ) => ({
+    id,
+    fontes: ['djen'],
+    disponibilizadaEm: iso(0, -diasAtras).slice(0, 10),
+    numeroProcesso: numero,
+    tribunal,
+    orgao,
+    tipoComunicacao,
+    tipoDocumento,
+    classe,
+    meio: 'Diário de Justiça Eletrônico Nacional',
+    link: 'https://comunica.pje.jus.br/',
+    texto,
+    lidaEm: i === 3 ? iso(-20) : null,
+    criadoEm: iso(-1),
+    advogado,
+    lidaPorUsuario: null,
+    processo: negocio ? { id: `pr${i}`, numero, negocio } : null,
+  }),
+)
 const U = { id: 'u1', nome: 'Antonio Colares', email: 'antonio@exemplo.com', papel: 'dono' }
 const CONTA = {
   id: 'c1',
@@ -289,6 +380,28 @@ function api(p, q, metodo) {
       ],
     }
   }
+  if (p === '/publicacoes/contagem') return { novas: publicacoes.filter((x) => !x.lidaEm).length }
+  if (p === '/publicacoes') {
+    const lida = q.get('lida')
+    return pag(
+      publicacoes.filter((x) =>
+        lida === 'false' ? !x.lidaEm : lida === 'true' ? !!x.lidaEm : true,
+      ),
+    )
+  }
+  if (p === '/processos/advogados')
+    return {
+      data: [
+        {
+          ...advogado,
+          ativo: true,
+          sincronizarAgora: false,
+          ultimaSincronizacaoEm: iso(-2.3),
+          ultimoErro: null,
+          criadoEm: iso(-48),
+        },
+      ],
+    }
   if (p === '/negocios') return pag(negocios)
   m = p.match(/^\/negocios\/([^/]+)(\/mover)?$/)
   if (m) return negocios.find((n) => n.id === m[1]) ?? negocios[0]
