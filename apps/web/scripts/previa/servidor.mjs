@@ -32,8 +32,8 @@ const conversas = nomes.map(([n, c, s, d, u], i) => ({
   contatoId: 'ct' + i,
   canal: c,
   numeroWhatsapp: c === 'whatsapp' ? '559298123456' + i : null,
-  ultimaDoClienteEm: iso(-i),
-  reuniaoEm: d === 'reuniao' ? iso(18 + i * 2) : null,
+  ultimaDoClienteEm: i === 3 ? null : iso(-i),
+  reuniaoEm: d === 'reuniao' ? iso(i ? 18 + i * 2 : 1.7) : null,
   status: s,
   assumidaPor: s === 'humano' && i !== 1 ? 'u1' : null,
   assumidaEm: null,
@@ -43,7 +43,7 @@ const conversas = nomes.map(([n, c, s, d, u], i) => ({
   assumidaPorNome: s === 'humano' && i !== 1 ? 'Antonio Colares' : null,
   ultimaConteudo: u,
   ultimaTipo: 'texto',
-  ultimaAutor: 'cliente',
+  ultimaAutor: i === 3 ? 'bot' : 'cliente',
   ultimaEm: iso(-i * 1.3),
   triagemId: 't' + i,
   triagemRoteiro: i % 2 ? 'bpc' : 'planejamento',
@@ -150,7 +150,7 @@ const negocios = nomes
     valor: i % 3 ? 2000 : 300,
     moeda: 'BRL',
     dataFechamentoPrevista: null,
-    status: 'aberto',
+    status: i === 10 ? 'ganho' : 'aberto',
     motivoPerda: null,
     observacoes: null,
     responsavelId: 'u1',
@@ -160,7 +160,7 @@ const negocios = nomes
     contato: { id: 'ct' + i, nome: n },
     empresa: null,
     servico: servicos[i % 3],
-    etapa: etapas[i ? i % 5 : 3],
+    etapa: i === 10 ? etapas[5] : etapas[i ? i % 5 : 3],
   }))
 function api(p, q, metodo) {
   if (p === '/auth/me') return { usuario: U, conta: CONTA, permissoes: {} }

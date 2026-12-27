@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, Ellipsis, Plus, Search, SlidersHorizontal, Star } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,11 +16,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { intensidadeDaEtapa } from '@/lib/funil'
+import { conversaPorCliente, leadsDaSemana, montarCartao, type CartaoJornada } from '@/lib/jornada'
 import { cn } from '@/lib/utils'
 import { AbasVidro } from '../../_componentes/abas-vidro'
 import { Selecao } from '../../_componentes/campos'
 import { NovoAtendimento } from '../../_componentes/novo-atendimento'
-import { Carregando, Selo, SeloBeneficio, Vazio } from '../../_componentes/ui'
+import { Carregando, SeloBeneficio, Vazio } from '../../_componentes/ui'
 import { api, mensagemDeErro, type Pagina } from '../../_lib/api'
 import {
   chaves,
@@ -30,20 +33,42 @@ import {
   useResponsaveis,
 } from '../../_lib/consultas'
 import { diaMes, moeda, primeiroNome } from '../../_lib/formato'
-import type { Atendimento, Etapa, Funil } from '../../_lib/tipos'
+import type { Atendimento, ConversaResumo, Etapa, Funil } from '../../_lib/tipos'
 
-const COR_ETAPA = { aberta: 'bg-primary', ganha: 'bg-emerald-600', perdida: 'bg-red-600' }
+const NOME_REDE = { whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook' }
+
+/** Bolinha da coluna: a mesma régua do seletor de etapa da conversa. */
+function PontoEtapa({ e, indice, total }: { e: Etapa; indice: number; total: number }) {
+  if (e.tipo !== 'aberta')
+    return (
+      <span
+        aria-hidden="true"
+        className={cn(
+          'size-2.5 rounded-full',
+          e.tipo === 'ganha' ? 'bg-emerald-600' : 'bg-red-600',
+        )}
+      />
+    )
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('size-2.5 rounded-full', !e.cor && 'bg-primary')}
+      style={e.cor ? { background: e.cor } : { opacity: intensidadeDaEtapa(indice, total) }}
+    />
+  )
+}
 
 interface PropsCartao {
   a: Atendimento
+  k: CartaoJornada
   etapas: Etapa[]
-  fuso?: string
   arrastando: boolean
   aoArrastar: (id: string | null) => void
   aoMover: (etapaId: string) => void
 }
 
-function Cartao({ a, etapas, fuso, arrastando, aoArrastar, aoMover }: PropsCartao) {
+function Cartao({ a, k, etapas, arrastando, aoArrastar, aoMover }: PropsCartao) {
+  const nome = a.contato?.nome ?? 'Sem cliente'
   return (
     <article
       draggable
@@ -54,50 +79,67 @@ function Cartao({ a, etapas, fuso, arrastando, aoArrastar, aoMover }: PropsCarta
       }}
       onDragEnd={() => aoArrastar(null)}
       className={cn(
-        'flex cursor-grab flex-col gap-2 rounded-[18px] border bg-card p-3.5 active:cursor-grabbing',
+        'group/cartao relative flex cursor-grab flex-col items-start gap-2 rounded-[18px] p-3.5 active:cursor-grabbing',
+        k.destaque
+          ? 'bg-foreground text-background shadow-[0_14px_28px_-16px_rgba(18,18,22,.6)]'
+          : 'border bg-card',
         arrastando && 'opacity-50',
       )}
     >
-      <div className="flex items-start gap-1">
+      <div className="flex w-full items-center gap-2">
+        {k.canal && (
+          <Image
+            src={`/redes/${k.canal}.png`}
+            alt={NOME_REDE[k.canal]}
+            width={16}
+            height={16}
+            className="shrink-0"
+            unoptimized
+          />
+        )}
         <Link
           href={`/atendimentos/${a.id}`}
-          className="flex-1 text-sm font-medium text-foreground hover:text-primary"
+          className="min-w-0 truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-[18px] hover:underline"
         >
-          {a.contato?.nome ?? 'Sem cliente'}
+          {nome}
         </Link>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`Mover ${a.contato?.nome ?? 'atendimento'}`}
-            className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"
-          >
-            <Ellipsis className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Mover para</DropdownMenuLabel>
-            {etapas.map((e) => (
-              <DropdownMenuItem
-                key={e.id}
-                disabled={e.id === a.etapa?.id}
-                onSelect={() => aoMover(e.id)}
-              >
-                {e.id === a.etapa?.id ? <Check /> : <span className="size-4" />}
-                {e.nome}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <span className="ml-auto shrink-0 text-[11px] opacity-70">{k.quando}</span>
       </div>
-      <div>
-        {a.servico ? (
-          <SeloBeneficio nome={a.servico.nome} cor={a.servico.cor} />
-        ) : (
-          <Selo>Sem benefício</Selo>
-        )}
-      </div>
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{a.valor !== null ? moeda(a.valor) : '—'}</span>
-        <span>{diaMes(a.criadoEm, fuso)}</span>
-      </div>
+      {a.servico && (
+        <span
+          className={cn(
+            'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+            k.destaque ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground',
+          )}
+        >
+          {a.servico.nome}
+        </span>
+      )}
+      <span className="text-xs opacity-75">{k.nota}</span>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={`Mover ${nome}`}
+          className={cn(
+            'absolute top-2.5 right-2.5 z-10 flex size-6 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/cartao:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100',
+            k.destaque ? 'bg-foreground hover:bg-background/15' : 'bg-card hover:bg-accent',
+          )}
+        >
+          <Ellipsis className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Mover para</DropdownMenuLabel>
+          {etapas.map((e) => (
+            <DropdownMenuItem
+              key={e.id}
+              disabled={e.id === a.etapa?.id}
+              onSelect={() => aoMover(e.id)}
+            >
+              {e.id === a.etapa?.id ? <Check /> : <span className="size-4" />}
+              {e.nome}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </article>
   )
 }
@@ -122,6 +164,11 @@ export function TelaAtendimentos() {
   const [arrastando, setArrastando] = useState<string | null>(null)
   const [sobre, setSobre] = useState<string | null>(null)
   const [novo, setNovo] = useState<{ etapaId?: string } | null>(null)
+  const [agora, setAgora] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 60_000)
+    return () => clearInterval(t)
+  }, [])
 
   const lista = funis.data ?? []
   const funil: Funil | undefined =
@@ -137,6 +184,24 @@ export function TelaAtendimentos() {
       }),
     enabled: !!funil,
   })
+
+  // Rede, situação e reunião de cada lead vêm da conversa do cliente.
+  const conversas = useQuery({
+    queryKey: [...chaves.conversas, 'jornada'],
+    queryFn: () =>
+      api<Pagina<ConversaResumo>>('/atendimento/conversas', {
+        query: { limit: 200, orderBy: 'ultimaEm', order: 'desc' },
+      }),
+    retry: false,
+  })
+  const porCliente = useMemo(() => conversaPorCliente(conversas.data?.data ?? []), [conversas.data])
+  const cartaoDe = (a: Atendimento) =>
+    montarCartao(
+      a,
+      (a.contato && porCliente.get(a.contato.id)) || null,
+      agora,
+      fuso ?? 'America/Manaus',
+    )
 
   const mover = useMutation({
     mutationFn: (m: { id: string; etapaId: string }) =>
@@ -193,6 +258,9 @@ export function TelaAtendimentos() {
   }, [atendimentos.data, texto, servicoId, responsavelId])
 
   const porEtapa = (id: string) => filtrados.filter((a) => a.etapa?.id === id)
+  const daSemana = leadsDaSemana(atendimentos.data?.data ?? [], agora)
+  const abertasDoFunil = etapas.filter((e) => e.tipo === 'aberta')
+  const ativos = (beneficios.data ?? []).filter((b) => b.ativo)
 
   function escolherFunil(id: string) {
     router.replace(`${caminho}?funil=${id}`, { scroll: false })
@@ -224,82 +292,100 @@ export function TelaAtendimentos() {
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-3 px-1 pt-1">
-        <h1 className="font-display text-[30px] leading-tight font-medium tracking-[-0.02em]">
-          Jornada
-        </h1>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" aria-label="Escolher funil">
-              {funil?.nome ?? 'Funil'}
-              <ChevronDown />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-64">
-            <DropdownMenuLabel>Funis</DropdownMenuLabel>
-            {lista.map((f) => (
-              <DropdownMenuItem key={f.id} onSelect={() => escolherFunil(f.id)}>
-                {f.id === funil?.id ? <Check /> : <span className="size-4" />}
-                {f.nome}
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {f.padrao ? 'padrão · ' : ''}
-                  {f.etapas?.length ?? 0} etapas
-                </span>
+      <header className="flex flex-col gap-3 px-1 pt-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-[260px] flex-1">
+            <h1 className="font-display text-[32px] leading-tight font-medium tracking-[-0.02em]">
+              Jornada
+            </h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {daSemana === 1 ? '1 lead nesta semana' : `${daSemana} leads nesta semana`}, do
+              primeiro “oi” ao contrato.
+            </p>
+          </div>
+          {ativos.length > 0 && (
+            <div
+              role="group"
+              aria-label="Assunto"
+              className="flex flex-wrap gap-0.5 rounded-full border bg-card p-1 text-[13px]"
+            >
+              {[{ id: '', nome: 'Todas' }, ...ativos].map((b) => (
+                <button
+                  key={b.id || 'todas'}
+                  type="button"
+                  aria-pressed={servicoId === b.id}
+                  onClick={() => setServicoId(b.id)}
+                  className={cn(
+                    'rounded-full px-3 py-[7px] transition-colors',
+                    servicoId === b.id
+                      ? 'bg-foreground font-medium text-background'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {b.nome}
+                </button>
+              ))}
+            </div>
+          )}
+          <Button size="lg" className="h-11 px-5" onClick={() => setNovo({})}>
+            <Plus />
+            Novo lead
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" aria-label="Escolher funil" className="h-9">
+                {funil?.nome ?? 'Funil'}
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-64">
+              <DropdownMenuLabel>Funis</DropdownMenuLabel>
+              {lista.map((f) => (
+                <DropdownMenuItem key={f.id} onSelect={() => escolherFunil(f.id)}>
+                  {f.id === funil?.id ? <Check /> : <span className="size-4" />}
+                  {f.nome}
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {f.padrao ? 'padrão · ' : ''}
+                    {f.etapas?.length ?? 0} etapas
+                  </span>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              {funil && !funil.padrao && (
+                <DropdownMenuItem onSelect={() => padrao.mutate(funil.id)}>
+                  <Star />
+                  Definir como padrão
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem asChild>
+                <Link href="/configuracoes">
+                  <SlidersHorizontal />
+                  Criar, renomear e arquivar funis
+                </Link>
               </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            {funil && !funil.padrao && (
-              <DropdownMenuItem onSelect={() => padrao.mutate(funil.id)}>
-                <Star />
-                Definir como padrão
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem asChild>
-              <Link href="/configuracoes">
-                <SlidersHorizontal />
-                Criar, renomear e arquivar funis
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <AbasVidro
-          rotulo="Visualização"
-          ativa={vista}
-          aoEscolher={setVista}
-          abas={[
-            { id: 'kanban' as const, conteudo: 'Kanban' },
-            { id: 'lista' as const, conteudo: 'Lista' },
-          ]}
-        />
-        <label className="vidro flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full px-3.5 focus-within:ring-[3px] focus-within:ring-ring/50">
-          <Search className="size-4 text-muted-foreground" />
-          <input
-            aria-label="Buscar cliente"
-            placeholder="Buscar cliente"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <AbasVidro
+            rotulo="Visualização"
+            ativa={vista}
+            aoEscolher={setVista}
+            abas={[
+              { id: 'kanban' as const, conteudo: 'Kanban' },
+              { id: 'lista' as const, conteudo: 'Lista' },
+            ]}
           />
-        </label>
-        <Button onClick={() => setNovo({})}>
-          <Plus />
-          Novo atendimento
-        </Button>
-        <div className="flex w-full flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-          <span>Filtros</span>
-          <Selecao
-            aria-label="Benefício"
-            value={servicoId}
-            onChange={(e) => setServicoId(e.target.value)}
-            className="h-9 w-auto rounded-full border-border bg-card"
-          >
-            <option value="">Benefício</option>
-            {beneficios.data?.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.nome}
-              </option>
-            ))}
-          </Selecao>
+          <label className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full border bg-card px-3.5 focus-within:ring-[3px] focus-within:ring-ring/50 sm:max-w-[320px]">
+            <Search className="size-4 text-muted-foreground" />
+            <input
+              aria-label="Buscar cliente"
+              placeholder="Buscar cliente"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              className="h-full flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+          </label>
           <Selecao
             aria-label="Responsável"
             value={responsavelId}
@@ -313,7 +399,6 @@ export function TelaAtendimentos() {
               </option>
             ))}
           </Selecao>
-          <span className="ml-auto">{etapas.length} de 9 etapas</span>
         </div>
       </header>
 
@@ -361,7 +446,7 @@ export function TelaAtendimentos() {
       ) : (
         <section
           aria-label="Etapas do funil"
-          className="flex items-start gap-3 overflow-x-auto pb-2"
+          className="flex items-start gap-3.5 overflow-x-auto pb-2"
         >
           {visiveis.map((e) => {
             const itens = porEtapa(e.id)
@@ -370,16 +455,21 @@ export function TelaAtendimentos() {
                 key={e.id}
                 {...destino(e)}
                 className={cn(
-                  'flex w-[260px] shrink-0 flex-col gap-2.5 rounded-[24px] p-1 transition-shadow',
+                  'flex min-w-[196px] flex-1 basis-0 flex-col gap-2.5 rounded-[24px] p-1 transition-shadow',
                   sobre === e.id && 'ring-2 ring-primary',
                 )}
               >
                 <div className="flex items-center gap-2 px-1">
-                  <span className={cn('size-2 rounded-full', COR_ETAPA[e.tipo])} />
-                  <h2 className="flex-1 truncate text-sm font-semibold">{e.nome}</h2>
-                  {e.tipo === 'ganha' && (
-                    <Selo className="bg-emerald-50 text-emerald-800">ganha</Selo>
-                  )}
+                  <PontoEtapa
+                    e={e}
+                    indice={abertasDoFunil.findIndex((x) => x.id === e.id)}
+                    total={abertasDoFunil.length}
+                  />
+                  <h2 className="min-w-0 truncate text-sm font-semibold">{e.nome}</h2>
+                  <span className="rounded-full border bg-card px-2 py-px text-xs font-semibold text-muted-foreground">
+                    {itens.length}
+                  </span>
+                  <span className="flex-1" />
                   {e.tipo === 'perdida' && (
                     <button
                       type="button"
@@ -389,16 +479,13 @@ export function TelaAtendimentos() {
                       recolher
                     </button>
                   )}
-                  <span className="rounded-full border bg-card px-2 py-px text-xs font-semibold text-muted-foreground">
-                    {itens.length}
-                  </span>
                 </div>
                 {itens.map((a) => (
                   <Cartao
                     key={a.id}
                     a={a}
+                    k={cartaoDe(a)}
                     etapas={etapas}
-                    fuso={fuso}
                     arrastando={arrastando === a.id}
                     aoArrastar={(id) => {
                       setArrastando(id)
@@ -430,7 +517,7 @@ export function TelaAtendimentos() {
                   onClick={() => setAbertas((x) => [...x, e.id])}
                   aria-label={`${e.nome}, ${porEtapa(e.id).length} atendimentos, coluna recolhida`}
                   className={cn(
-                    'glass rounded-[24px] px-4 py-3 text-left text-sm font-medium text-foreground/80 hover:bg-secondary',
+                    'rounded-[18px] border bg-card px-3 py-2.5 text-left text-[13px] font-medium text-muted-foreground hover:text-foreground',
                     sobre === e.id && 'ring-2 ring-red-600',
                   )}
                 >
