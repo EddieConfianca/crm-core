@@ -1,6 +1,6 @@
 'use client'
 
-import { useConversasAguardando, useTarefas } from '../_lib/consultas'
+import { useConversasAguardando, usePublicacoesNovas, useTarefas } from '../_lib/consultas'
 import { MenuSuperior } from './menu-superior'
 import { TemaDaConta } from './tema-da-conta'
 
@@ -8,7 +8,12 @@ import { TemaDaConta } from './tema-da-conta'
 export function Moldura({ children }: { children: React.ReactNode }) {
   const hoje = useTarefas({ vencimento: 'hoje', concluida: false, limit: 1 })
   const aguardando = useConversasAguardando()
-  const contadores = { tarefas: hoje.data?.meta.total, conversas: aguardando.data?.meta.total }
+  const publicacoes = usePublicacoesNovas()
+  const contadores = {
+    tarefas: hoje.data?.meta.total,
+    conversas: aguardando.data?.meta.total,
+    publicacoes: publicacoes.data?.novas,
+  }
 
   return (
     <div className="min-h-screen p-4 md:p-6">

@@ -202,3 +202,45 @@ export interface Mensagem {
   midiaCaminho: string | null
   criadoEm: string
 }
+
+/** Publicação de diário oficial (E13). */
+export interface Publicacao {
+  id: string
+  fontes: ('djen' | 'dje_am' | 'manual')[]
+  disponibilizadaEm: string
+  numeroProcesso: string | null
+  tribunal: string | null
+  orgao: string | null
+  tipoComunicacao: string | null
+  tipoDocumento: string | null
+  classe: string | null
+  meio: string | null
+  link: string | null
+  texto: string
+  lidaEm: string | null
+  criadoEm: string
+  advogado: { id: string; nome: string; oab: string; uf: string } | null
+  lidaPorUsuario: { id: string; nome: string } | null
+  processo: {
+    id: string
+    numero: string
+    negocio: {
+      id: string
+      contato: { id: string; nome: string } | null
+      servico: { id: string; nome: string } | null
+    } | null
+  } | null
+}
+
+/** Advogado cujas publicações o escritório acompanha. */
+export interface AdvogadoMonitorado {
+  id: string
+  nome: string
+  oab: string
+  uf: string
+  ativo: boolean
+  sincronizarAgora: boolean
+  ultimaSincronizacaoEm: string | null
+  ultimoErro: string | null
+  criadoEm: string
+}

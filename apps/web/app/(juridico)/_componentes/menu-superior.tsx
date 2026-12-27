@@ -24,23 +24,22 @@ import { PAPEIS } from '../_lib/rotulos'
 // A pílula grafite desliza até a página escolhida com mola (passa um pouco e assenta) e estica
 // como uma gota no caminho, no estilo das abas do iOS. Sem animação com "reduzir movimento".
 
-const PAGINAS: { href: string; rotulo: string; contador?: 'conversas' | 'tarefas' }[] = [
+type Contador = 'conversas' | 'tarefas' | 'publicacoes'
+
+const PAGINAS: { href: string; rotulo: string; contador?: Contador }[] = [
   { href: '/inicio', rotulo: 'Início' },
   { href: '/conversas', rotulo: 'Conversas', contador: 'conversas' },
   { href: '/atendimentos', rotulo: 'Jornada' },
   { href: '/clientes', rotulo: 'Clientes' },
   { href: '/tarefas', rotulo: 'Tarefas', contador: 'tarefas' },
   { href: '/agenda', rotulo: 'Agenda' },
+  { href: '/publicacoes', rotulo: 'Publicações', contador: 'publicacoes' },
 ]
 
 const botaoRedondo =
   'relative flex size-11 shrink-0 items-center justify-center rounded-full border bg-card outline-none hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-[18px]'
 
-export function MenuSuperior({
-  contadores,
-}: {
-  contadores: { conversas?: number; tarefas?: number }
-}) {
+export function MenuSuperior({ contadores }: { contadores: Partial<Record<Contador, number>> }) {
   const caminho = usePathname()
   const router = useRouter()
   const eu = useEu()
@@ -153,7 +152,7 @@ export function MenuSuperior({
                 <span
                   className={cn(
                     'rounded-full px-[7px] py-px text-[11px] font-semibold',
-                    p.contador === 'conversas'
+                    p.contador === 'conversas' || p.contador === 'publicacoes'
                       ? 'bg-primary text-primary-foreground'
                       : ativa
                         ? 'bg-white/15'

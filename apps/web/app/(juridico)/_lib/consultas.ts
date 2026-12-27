@@ -18,6 +18,7 @@ export const chaves = {
   funis: ['funis'] as const,
   conversas: ['conversas'] as const,
   conta: ['conta'] as const,
+  publicacoes: ['publicacoes'] as const,
 }
 
 export interface Conta {
@@ -143,6 +144,16 @@ export function useConversasAguardando() {
       }),
     refetchInterval: 30_000,
     // Sem módulo Atendimento a API responde 403: a barra só não mostra o número.
+    retry: false,
+  })
+}
+
+/** Publicações ainda não lidas (contador do menu). */
+export function usePublicacoesNovas() {
+  return useQuery({
+    queryKey: [...chaves.publicacoes, 'contagem'],
+    queryFn: () => api<{ novas: number }>('/publicacoes/contagem'),
+    refetchInterval: 60_000,
     retry: false,
   })
 }
