@@ -1,6 +1,7 @@
 // Sincronização do DJEN (E13): o agendador chama a cada minuto; só busca quem está sem busca há
 // mais de 6 h ou pediu "Buscar agora". Grava pelo djen_registrar (autor "Bot" da conta).
 import type { Supabase } from '../api/supabase'
+import { buscarDatajud } from './datajud'
 import { buscarDjen, periodoDaBusca } from './djen'
 
 interface Monitorado {
@@ -51,6 +52,45 @@ export async function sincronizarDjen(
       const msg = (e as Error).message || 'Falha na busca'
       log.error(`[djen] OAB ${m.oab}/${m.uf}: ${msg}`)
       await db.rpc('djen_registrar', { ...base, p_publicacoes: [], p_erro: msg })
+    }
+  }
+}
+
+interface Pendente {
+  id: string
+  contaId: string
+  usuarioId: string
+  numero: string
+}
+
+/**
+ * Andamento pelo DataJud: consulta os processos sem consulta há 20 h ou com "Atualizar agora".
+ * Sem DATAJUD_CHAVE não faz nada (a tela avisa). Até 20 por ciclo, um de cada vez.
+ */
+export async function sincronizarDatajud(
+  db: Supabase,
+  opcoes: {
+    chave?: string | null
+    buscar?: typeof fetch
+    log?: Pick<Console, 'info' | 'error'>
+  } = {},
+): Promise<void> {
+  const chave = opcoes.chave === undefined ? process.env.DATAJUD_CHAVE?.trim() : opcoes.chave
+  if (!chave) return
+  const log = opcoes.log ?? console
+  const r = await db.rpc('datajud_pendentes', { p_limite: 20 })
+  if (r.error) throw new Error(r.error.message)
+  for (const p of (r.data ?? []) as unknown as Pendente[]) {
+    const base = { p_conta_id: p.contaId, p_usuario_id: p.usuarioId, p_processo_id: p.id }
+    try {
+      const dados = await buscarDatajud(p.numero, chave, opcoes.buscar)
+      const g = await db.rpc('datajud_registrar', { ...base, p_dados: dados })
+      if (g.error) throw new Error(g.error.message)
+      log.info(`[datajud] ${p.numero}: ${(g.data as { novas: number }).novas} movimentos novos`)
+    } catch (e) {
+      const msg = (e as Error).message || 'Falha na consulta'
+      log.error(`[datajud] ${p.numero}: ${msg}`)
+      await db.rpc('datajud_registrar', { ...base, p_dados: null, p_erro: msg })
     }
   }
 }
