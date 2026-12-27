@@ -142,6 +142,19 @@ Observações:
 - Tarefa sem hora é de **dia inteiro** (`atividade.dia_inteiro`; vence 23:59 no fuso da conta).
 - Camada 2 (IA, fornecedor trocável pelo `.env`) vem em PR próprio.
 
+## Assinatura (E9)
+
+- Ficha do cliente › cartão **Documentos** (`_componentes/assinatura/`): lista os envios, abre a
+  janela **Enviar para assinatura** e o acompanhamento (linha do tempo, assinar como escritório,
+  PDF, certificado, link de verificação). Pranchas "Assinatura · escritório" no canvas.
+- Páginas públicas, fora do grupo `(juridico)` e sem sessão (`middleware.ts`): `/a/[token]` (passo a
+  passo do cliente no celular, `components/assinatura/tela-assinatura.tsx`) e `/verificar`
+  (`tela-verificar.tsx`). Pranchas "Assinatura · cliente no celular" e "certificado e verificação".
+  Chamam só `/api/publico/*`; a cor e a logo vêm do Kit de Marca da conta do envio.
+- Configurações › **Assinatura**: textos dos modelos e o que falta configurar no servidor.
+- Prévia local: `/a/ler`, `/a/codigo`, `/a/selfie`, `/a/nome`, `/a/revisar`, `/a/pronto-final`
+  mostram cada passo com dados de exemplo; `/clientes/ct1` tem os três envios.
+
 ## Telas e de onde vêm os dados
 
 | Tela | Rotas principais |

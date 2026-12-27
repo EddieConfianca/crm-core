@@ -576,6 +576,26 @@ Se o CNJ trocar a chave, a página do processo mostra "Última consulta falhou: 
 401": repita os passos 1 a 5 com a chave nova. Processos em segredo de justiça não aparecem no
 DataJud.
 
+## Passo 16 — Assinatura digital (contrato, procuração, declaração)
+
+Não precisa de conta nova: usa o WhatsApp da Deyzi (passo 12), o e-mail do Resend (passo 10, como
+reserva do código) e a chave dos dados sensíveis que o setup já criou (cifra os PDFs e as selfies).
+
+1. No CRM, entre como dono ou admin > **Configurações** > **Assinatura**. O cartão **No servidor**
+   mostra um ✓ verde em cada item pronto. Item com "falta configurar" diz em qual passo resolver.
+2. Ainda em **Assinatura**, abra cada documento (Contrato de honorários, Procuração, Declaração),
+   troque o texto de exemplo pelo texto do escritório e clique em **Salvar modelo**. Os campos entre
+   chaves, como `{nome}` e `{cpf}`, viram os dados da ficha.
+3. Para testar: abra um cliente com WhatsApp > cartão **Documentos** > **+ Enviar para assinatura** >
+   escolha o documento > **Enviar pela Deyzi**. O cliente recebe o link no WhatsApp e assina pelo
+   celular (código, selfie, nome e localização). O cartão mostra cada passo.
+4. Quem recebe um documento assinado confere em `https://crm.colaresjur.com.br/verificar` com o
+   código do certificado ou enviando o PDF.
+
+A cidade no certificado vem do OpenStreetMap (grátis). Para desligar e mostrar só as coordenadas:
+`notepad .env` > linha `GEOCODIFICACAO_URL=` vazia > salvar > `powershell -ExecutionPolicy Bypass
+-File setup.ps1 -SemBuild`.
+
 ## Mudar o CRM de PC
 
 Para levar tudo (dados, logins, bot e WhatsApp) para outro PC, use o pacote de migração: [MIGRAR.md](MIGRAR.md) (`exportar.ps1` no PC antigo, `importar.ps1` no novo).
