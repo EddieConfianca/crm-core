@@ -256,6 +256,7 @@ services:
       EVOLUTION_INSTANCIA: ${EVOLUTION_INSTANCIA:-colaresjur}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODELO: ${GROQ_MODELO:-}
+      GROQ_MAX_TOKENS: ${GROQ_MAX_TOKENS:-}
       DATAJUD_CHAVE: ${DATAJUD_CHAVE:-}
       # Instagram e Facebook (README, passo 13): app da Meta no portfólio do próprio cliente.
       # Webhook público https://<domínio>/api/webhooks/meta, conferido pela assinatura do app.

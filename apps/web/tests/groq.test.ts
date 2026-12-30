@@ -27,6 +27,15 @@ describe('pedido à Groq', () => {
     expect(c).not.toHaveProperty('reasoning_effort')
   })
 
+  it('GROQ_MAX_TOKENS troca o limite (0 ou vazio = automático)', () => {
+    expect(lerConfigBot({ GROQ_MAX_TOKENS: '2048' }).groqMaxTokens).toBe(2048)
+    expect(lerConfigBot({ GROQ_MAX_TOKENS: 'abc' }).groqMaxTokens).toBe(0)
+    expect(corpoExtracao('openai/gpt-oss-120b', [], 2048)).toMatchObject({
+      max_completion_tokens: 2048,
+    })
+    expect(corpoExtracao('llama-3.1-8b-instant', [], 200)).toMatchObject({ max_tokens: 200 })
+  })
+
   it('lê o JSON mesmo com texto ou cerca de código em volta', () => {
     expect(lerJsonDaResposta('{"valor":"sim"}')).toEqual({ valor: 'sim' })
     expect(lerJsonDaResposta('```json\n{"valor":"15/03/2025"}\n```')).toEqual({

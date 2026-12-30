@@ -21,16 +21,17 @@ export class ErroGroq extends Error {}
  * responder: com o limite curto do llama, a resposta vinha vazia. Para eles, esforço baixo, sem
  * devolver o raciocínio e um limite que cabe o raciocínio e o JSON.
  */
-export function corpoExtracao(modelo: string, messages: unknown) {
+export function corpoExtracao(modelo: string, messages: unknown, maxTokens = 0) {
   const raciocina = /^openai\/gpt-oss/i.test(modelo)
+  const limite = maxTokens > 0 ? maxTokens : raciocina ? 1024 : 60
   return {
     model: modelo,
     messages,
     temperature: 0,
     response_format: { type: 'json_object' },
     ...(raciocina
-      ? { reasoning_effort: 'low', include_reasoning: false, max_completion_tokens: 1024 }
-      : { max_tokens: 60 }),
+      ? { reasoning_effort: 'low', include_reasoning: false, max_completion_tokens: limite }
+      : { max_tokens: limite }),
   }
 }
 
@@ -55,7 +56,11 @@ export function clienteGroq(cfg: ConfigBot): Ia | null {
         method: 'POST',
         headers: { ...cabecalho, 'content-type': 'application/json' },
         body: JSON.stringify(
-          corpoExtracao(cfg.groqModelo, promptExtracao(pergunta, resposta, hoje)),
+          corpoExtracao(
+            cfg.groqModelo,
+            promptExtracao(pergunta, resposta, hoje),
+            cfg.groqMaxTokens,
+          ),
         ),
         signal: AbortSignal.timeout(15_000),
       })

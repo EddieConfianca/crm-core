@@ -1004,7 +1004,7 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 
 - **O que mudou:**
   - **Kong:** depois que o `setup.ps1` recriou o serviço de login, o kong continuou no endereço antigo e respondia 502; o CRM aceitava a senha e deslogava em seguida (visto em 30/12 com o login do dono). O `setup.ps1` e o `iniciar.ps1` agora reiniciam o kong no fim. Guia do servidor: "Entra e desloga logo em seguida".
-  - **IA da Deyzi:** a Groq desligou o `llama-3.3-70b-versatile` em 16/08/2026 e a Deyzi estava sem IA (`Groq chat: HTTP 404`), só com as regras fixas. Padrão agora `openai/gpt-oss-120b`; para modelos que raciocinam, o pedido usa esforço baixo, não devolve o raciocínio e tem limite de 1024 tokens (com 60, a resposta vinha vazia). Leitura do JSON tolera texto em volta. `.env.example` e guia do servidor (item 12.1) explicam a troca pelo `GROQ_MODELO`. Teste: `apps/web/tests/groq.test.ts`.
+  - **IA da Deyzi:** a Groq desligou o `llama-3.3-70b-versatile` em 16/08/2026 e a Deyzi estava sem IA (`Groq chat: HTTP 404`), só com as regras fixas. Padrão agora `openai/gpt-oss-120b`; para modelos que raciocinam, o pedido usa esforço baixo, não devolve o raciocínio e tem limite de 1024 tokens (com 60, a resposta vinha vazia). Limite ajustável sem PR pelo `GROQ_MAX_TOKENS` (vazio = automático). Leitura do JSON tolera texto em volta. `.env.example` e guia do servidor (item 12.1) explicam a troca pelo `GROQ_MODELO`. Teste: `apps/web/tests/groq.test.ts`.
 - **Decisões (30/12):** reiniciar o kong sempre no fim do setup e do início automático (barato e evita o 502).
 - **Pendências:** conferir no PC que a Deyzi volta a usar a IA com o modelo novo; pacote de migração para outra máquina; monitoramento e manutenção remota ("overwatch").
 
