@@ -52,7 +52,7 @@ export function lerConfigBot(env: Record<string, string | undefined> = process.e
     evolutionChave: env.EVOLUTION_API_KEY ?? '',
     instancia: env.EVOLUTION_INSTANCIA || 'colaresjur',
     groqChave: env.GROQ_API_KEY ?? '',
-    groqModelo: env.GROQ_MODELO || 'llama-3.3-70b-versatile',
+    groqModelo: env.GROQ_MODELO || 'openai/gpt-oss-120b',
     groqModeloAudio: env.GROQ_MODELO_AUDIO || 'whisper-large-v3-turbo',
     esperaMs: Number.isFinite(espera) && espera >= 0 ? Math.min(espera, 30) * 1000 : 4000,
     chaveCifra: env.DADOS_SENSIVEIS_CHAVE ?? '',
