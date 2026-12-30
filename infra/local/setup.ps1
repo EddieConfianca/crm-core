@@ -287,6 +287,10 @@ Compose up -d --remove-orphans
 # apontando para o contêiner antigo e o domínio dá erro 524 (tempo esgotado). Reiniciar o
 # cloudflared depois de subir tudo resolve.
 if ($perfis -contains 'tunel') { Compose restart cloudflared }
+# O kong guarda o endereço interno do auth. Quando o auth é recriado (setup, troca do .env), o
+# endereço muda e o kong responde 502: o login entra e desloga em seguida. Reiniciar o kong depois
+# de subir tudo faz ele achar o endereço novo (problema visto em 30/12).
+Compose restart kong
 Compose ps
 
 # ------------------------------------------------------------------ 8. bot do WhatsApp

@@ -89,6 +89,8 @@ try {
     # Sem --build: usa as imagens já montadas pelo setup.ps1. Os perfis (ex.: túnel) vêm do
     # COMPOSE_PROFILES do .env.
     Compose up -d --remove-orphans
+    # Mesmo motivo do setup.ps1: se o auth foi recriado, o kong precisa achar o endereço novo.
+    Compose restart kong
     Registrar-Log 'ok: CRM no ar'
 } catch {
     Registrar-Log "FALHOU: $($_.Exception.Message)"
