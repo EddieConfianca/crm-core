@@ -1000,6 +1000,14 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 - **Decisões (27/12):** tudo grátis, assinatura eletrônica avançada (Lei 14.063/2020, MP 2.200-2 art. 10 §2); arquivos no próprio Postgres, cifrados; logotipos do ITI e da ICP-Brasil não entram (selos só em texto; o de ICP só quando houver e-CNPJ); o certificado mostra o "hash das evidências" no lugar do "hash final" (um PDF não consegue conter o próprio hash; o hash final fica guardado e é o que a verificação compara); contrato de honorários exige a assinatura do escritório, procuração e declaração não.
 - **Pendências:** próximo PR com gov.br (devolver o PDF assinado e conferir), lacre do PDF com certificado próprio, carimbo de tempo gratuito e selo ICP com e-CNPJ A1; textos reais dos modelos (Dr. Antonio); primeiro contrato real (M10).
 
+### 30/12 — PR #60: login que desloga (kong) e modelo novo da IA da Deyzi (E11)
+
+- **O que mudou:**
+  - **Kong:** depois que o `setup.ps1` recriou o serviço de login, o kong continuou no endereço antigo e respondia 502; o CRM aceitava a senha e deslogava em seguida (visto em 30/12 com o login do dono). O `setup.ps1` e o `iniciar.ps1` agora reiniciam o kong no fim. Guia do servidor: "Entra e desloga logo em seguida".
+  - **IA da Deyzi:** a Groq desligou o `llama-3.3-70b-versatile` em 16/08/2026 e a Deyzi estava sem IA (`Groq chat: HTTP 404`), só com as regras fixas. Padrão agora `openai/gpt-oss-120b`; para modelos que raciocinam, o pedido usa esforço baixo, não devolve o raciocínio e tem limite de 1024 tokens (com 60, a resposta vinha vazia). Leitura do JSON tolera texto em volta. `.env.example` e guia do servidor (item 12.1) explicam a troca pelo `GROQ_MODELO`. Teste: `apps/web/tests/groq.test.ts`.
+- **Decisões (30/12):** reiniciar o kong sempre no fim do setup e do início automático (barato e evita o 502).
+- **Pendências:** conferir no PC que a Deyzi volta a usar a IA com o modelo novo; pacote de migração para outra máquina; monitoramento e manutenção remota ("overwatch").
+
 ## 5. Índice de decisões
 
 | Data | Decisão | Quem decidiu | Onde está no código |
@@ -1102,3 +1110,4 @@ F4 = E15, E16; F5 = E17, E18. E0 a E6 são anteriores ao replanejamento e estão
 | 27/12 | Andamento pelo DataJud junto com o DJEN no mesmo PR; consulta uma vez por dia; chave pública do CNJ no `.env` | Dono / Claude | `lib/processos/datajud.ts`, `infra/local/README.md` (passo 15); PR #57 |
 | 27/12 | Assistente: botão flutuante com notinha, camada 1 sem IA com confirmação, auditoria com origem; tarefa sem hora = dia inteiro; desqualificar liberado | Dono | `_componentes/assistente.tsx`, `lib/assistente/interpretar.ts`; PR #58 |
 | 27/12 | Assinatura grátis no modelo LinkLei (avançada, evidências em cadeia de hash, arquivos cifrados no Postgres); gov.br, lacre, carimbo e selo ICP como opcionais no PR seguinte; sem logotipos do ITI/ICP | Dono / Claude | `lib/assinatura/`, `infra/local/README.md` (passo 16); PR #59 |
+| 30/12 | Setup e início automático reiniciam o kong no fim; IA da Deyzi passa para `openai/gpt-oss-120b` (Groq desligou o llama 3.3) | Dono / Claude | `infra/local/setup.ps1`, `lib/bot/groq.ts`; PR #60 |
