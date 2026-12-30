@@ -13,6 +13,8 @@ export interface ConfigBot {
   /** Chave do Groq. Vazia: sem IA (só palavras-chave) e sem transcrição de áudio. */
   groqChave: string
   groqModelo: string
+  /** Limite de tokens da resposta da IA; 0 = automático (60 em modelo comum, 1024 nos que raciocinam). */
+  groqMaxTokens: number
   groqModeloAudio: string
   /** Espera depois da última mensagem antes de responder, para juntar mensagens seguidas. */
   esperaMs: number
@@ -52,7 +54,8 @@ export function lerConfigBot(env: Record<string, string | undefined> = process.e
     evolutionChave: env.EVOLUTION_API_KEY ?? '',
     instancia: env.EVOLUTION_INSTANCIA || 'colaresjur',
     groqChave: env.GROQ_API_KEY ?? '',
-    groqModelo: env.GROQ_MODELO || 'llama-3.3-70b-versatile',
+    groqModelo: env.GROQ_MODELO || 'openai/gpt-oss-120b',
+    groqMaxTokens: Math.max(0, Math.min(8192, Number.parseInt(env.GROQ_MAX_TOKENS ?? '', 10) || 0)),
     groqModeloAudio: env.GROQ_MODELO_AUDIO || 'whisper-large-v3-turbo',
     esperaMs: Number.isFinite(espera) && espera >= 0 ? Math.min(espera, 30) * 1000 : 4000,
     chaveCifra: env.DADOS_SENSIVEIS_CHAVE ?? '',

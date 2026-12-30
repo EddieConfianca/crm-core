@@ -94,6 +94,18 @@ O setup:
 Pode rodar o setup de novo quando quiser (depois de atualizar o código, por exemplo): ele não
 troca senhas que já existem, não repete migrations e não duplica a conta.
 
+### Entra e desloga logo em seguida
+
+Sintoma: o login aceita a senha, mas na tela seguinte volta para **Entrar**; o log do CRM
+(`docker compose logs app --tail 30`) mostra `AuthRetryableFetchError` com `status: 502`. O kong
+ficou com o endereço antigo do serviço de login. Na pasta `C:\crm-core\infra\local`:
+
+```powershell
+docker compose restart kong
+```
+
+O `setup.ps1` e o `iniciar.ps1` já fazem isso no fim; o comando acima resolve sem rodar o setup.
+
 ### Erro de porta ocupada ou reservada
 
 Antes de subir qualquer coisa, o setup confere se cada porta do `.env` está livre. O Windows
@@ -419,6 +431,11 @@ nunca a IA.
    ```
 
    Deve aparecer `Container crm-app-1  Started` (ou `Running`).
+
+7. Se o log mostrar `[bot] IA indisponível: Groq chat: HTTP 404` (`docker compose logs app --tail
+30`), o modelo foi desligado pela Groq. Troque a linha `GROQ_MODELO=` do `.env` por um modelo
+   da lista em `https://console.groq.com/docs/models` (padrão hoje: `openai/gpt-oss-120b`) e repita
+   o item 6.
 
 ### 12.2 Ligar e desligar o bot
 

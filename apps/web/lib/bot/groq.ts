@@ -16,6 +16,37 @@ export interface Ia {
 
 export class ErroGroq extends Error {}
 
+/**
+ * Corpo do pedido de extração. Modelos que raciocinam (gpt-oss) gastam tokens pensando antes de
+ * responder: com o limite curto do llama, a resposta vinha vazia. Para eles, esforço baixo, sem
+ * devolver o raciocínio e um limite que cabe o raciocínio e o JSON.
+ */
+export function corpoExtracao(modelo: string, messages: unknown, maxTokens = 0) {
+  const raciocina = /^openai\/gpt-oss/i.test(modelo)
+  const limite = maxTokens > 0 ? maxTokens : raciocina ? 1024 : 60
+  return {
+    model: modelo,
+    messages,
+    temperature: 0,
+    response_format: { type: 'json_object' },
+    ...(raciocina
+      ? { reasoning_effort: 'low', include_reasoning: false, max_completion_tokens: limite }
+      : { max_tokens: limite }),
+  }
+}
+
+/** JSON da resposta, tolerando texto ou cerca de código em volta. */
+export function lerJsonDaResposta(texto: string): unknown {
+  try {
+    return JSON.parse(texto)
+  } catch {
+    const i = texto.indexOf('{')
+    const f = texto.lastIndexOf('}')
+    if (i < 0 || f <= i) throw new Error('sem JSON')
+    return JSON.parse(texto.slice(i, f + 1))
+  }
+}
+
 export function clienteGroq(cfg: ConfigBot): Ia | null {
   if (!cfg.groqChave) return null
   const cabecalho = { authorization: `Bearer ${cfg.groqChave}` }
@@ -24,21 +55,21 @@ export function clienteGroq(cfg: ConfigBot): Ia | null {
       const res = await fetch(`${URL_GROQ}/chat/completions`, {
         method: 'POST',
         headers: { ...cabecalho, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          model: cfg.groqModelo,
-          messages: promptExtracao(pergunta, resposta, hoje),
-          temperature: 0,
-          max_tokens: 60,
-          response_format: { type: 'json_object' },
-        }),
-        signal: AbortSignal.timeout(10_000),
+        body: JSON.stringify(
+          corpoExtracao(
+            cfg.groqModelo,
+            promptExtracao(pergunta, resposta, hoje),
+            cfg.groqMaxTokens,
+          ),
+        ),
+        signal: AbortSignal.timeout(15_000),
       })
       if (!res.ok) throw new ErroGroq(`Groq chat: HTTP ${res.status}`)
       const corpo = (await res.json()) as { choices?: { message?: { content?: string } }[] }
       const texto = corpo.choices?.[0]?.message?.content
       if (!texto) return null
       try {
-        return textoDaExtracao(pergunta, JSON.parse(texto))
+        return textoDaExtracao(pergunta, lerJsonDaResposta(texto))
       } catch {
         return null
       }
